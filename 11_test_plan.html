@@ -1,0 +1,767 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WK-L 試験計画書</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <h1>WK-L(KRSサーボ+Arduino UNO R4 案)試験計画書</h1>
+  <p>要求を、どの試験で、何を測って、どの値なら合格とするかを決める文書です。試験 T-01〜T-12(と任意の T-13)、段階ごとのゲート、シミュレーションの値との比べ方、測定の不確かさ、記録用紙を載せています。2026-12-17 作成、2026-12-18 改訂(CAD rev.2.2、予算 約1万円、股のストッパ方式、最終シミュレーションの値、床脚だけの試験機の段階ゲートの提案)。<b>試験はまだ一つも行っていません。</b>この文書に測定結果はありません。</p>
+</header>
+<nav class="toc">
+  <a href="index.html">概要</a><a href="01_requirements.html">要求仕様</a><a href="02_concepts.html">機構案</a><a href="03_selection.html">選定</a><a href="04_design.html">詳細設計</a><a href="05_calculations.html">設計計算書</a><a href="06_drawings.html">図面・CAD</a><a href="07_bom_cost.html">部品表・見積</a><a href="08_assembly.html">組立手順</a><a href="09_control_electrical.html">制御・電装</a><a href="10_fmea_safety.html">FMEA・安全</a><a class="here" href="11_test_plan.html">試験計画</a><a href="12_plan_review.html">開発計画・DR</a><a href="https://github.com/kazuumi-fuwa/jumpbot/blob/1a1d99c7241d0675ba1b79dd56a34640675f9a07/WallKick_QDD/docs/index.html">前案WK-1(QDD)</a>
+</nav>
+<main>
+
+<h2 id="intro">0. この文書の読み方</h2>
+<div class="card">
+<ul>
+<li>試験は 12 個(と任意の T-13)です。<b>ばねを使わない試験 → 爪だけの試験 → 台の上での発射 → 糸でつないだ跳躍 → 落下 → 壁蹴り</b>の順に、危険の小さい方から進みます。段階の境目にゲート G0〜G4 を置き、合格するまで次へ進みません(2 章)。ゲートの番号は <a href="12_plan_review.html">開発計画・DR</a> と同じです。</li>
+<li>合否の基準は <a href="01_requirements.html">要求仕様書</a> の番号(L-FR、L-PR、L-DC、L-SR、L-IF)に結びつけています。要求仕様書は rev.2 の前提に改訂済みです。</li>
+<li>比べる相手の「シミュレーションの値」は、最終シミュレーション(sim/RESULTS_FINAL.md、CAD rev.2.2、438.5 g、たわむストッパ)の値です。垂直跳び 604 mm、壁蹴り後 645 mm(+41 mm)。平面モデルの計算で、成立性の目安であり保証ではありません。</li>
+<li><b>壁蹴りの得(+41 mm)は、ばね効率の不確かさ(垂直跳び 505〜671 mm)より小さい値です。</b>そのため合否は、同じ日に測った垂直跳びとの差で決めます。効率は T-06 の頂点から出します(8 章)。</li>
+<li><b>測るのはスマートフォンの動画と家にある道具が基本です。</b>基準構成には IMU も ICS 通信も無いので、機体の動きも脚の角度も、機体の側には記録が残りません。何をどの道具で測るかは 2 章の「測る道具」に、どこまで読めるかは 7 章にあります。</li>
+<li>ばねを仕込む試験(T-02 以降)は、<a href="10_fmea_safety.html">FMEA・安全</a> の 6 章(仕込みの手順)、7 章(運用の決まり)、9 章(点検表)に従います。全員が保護めがねを掛けます(L-SR-01)。</li>
+<li>回数と合格の数(「5 回中 3 回」など)は、要求仕様書の値をそのまま使っています。そこに無い回数は「提案」と書きました。</li>
+</ul>
+</div>
+
+<h2 id="vmodel">1. 要求と試験の対応(V 字の図)</h2>
+<figure>
+<svg viewBox="0 0 980 390" xmlns="http://www.w3.org/2000/svg" font-family="sans-serif" font-size="12.5">
+  <defs><marker id="v1" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0,0 L10,4 L0,8 z" fill="#1f6fb5"/></marker></defs>
+  <rect width="980" height="390" fill="#fff"/>
+  <g>
+    <rect x="20" y="30" width="300" height="54" rx="8" fill="#1c2430"/><text x="32" y="52" fill="#fff" font-weight="700">依頼</text><text x="32" y="72" fill="#c9d0da">床から跳び、壁を 1 回蹴って上へ</text>
+    <rect x="70" y="104" width="300" height="54" rx="8" fill="#eef5fb" stroke="#1f6fb5"/><text x="82" y="126" font-weight="700">機体全体の要求</text><text x="82" y="146">L-FR-01、02、13、L-PR-01〜06、13</text>
+    <rect x="120" y="178" width="300" height="54" rx="8" fill="#eef5fb" stroke="#1f6fb5"/><text x="132" y="200" font-weight="700">機能ごとの要求</text><text x="132" y="220">L-FR-03〜05、07、08、L-PR-08〜10</text>
+    <rect x="170" y="252" width="300" height="54" rx="8" fill="#eef5fb" stroke="#1f6fb5"/><text x="182" y="274" font-weight="700">部品の要求</text><text x="182" y="294">L-PR-07、11、15、L-DC-05、09</text>
+    <rect x="340" y="326" width="300" height="44" rx="8" fill="#eef1f5" stroke="#333"/><text x="490" y="353" text-anchor="middle" font-weight="700">設計、製作、組立、立上げ</text>
+  </g>
+  <g>
+    <rect x="510" y="252" width="300" height="54" rx="8" fill="#e9f6ee" stroke="#1f8a4c"/><text x="522" y="274" font-weight="700">部品の試験</text><text x="522" y="294">T-01 ばね、T-02 爪、T-04 質量、T-08 摩擦</text>
+    <rect x="560" y="178" width="300" height="54" rx="8" fill="#e9f6ee" stroke="#1f8a4c"/><text x="572" y="200" font-weight="700">機能の試験(台の上)</text><text x="572" y="220">T-03 台上発射、T-05 サーボ(T-13)、T-09 トリガ</text>
+    <rect x="610" y="104" width="300" height="54" rx="8" fill="#e9f6ee" stroke="#1f8a4c"/><text x="622" y="126" font-weight="700">機体の試験</text><text x="622" y="146">T-06 跳躍、T-07 ピッチ、T-11 落下</text>
+    <rect x="660" y="30" width="300" height="54" rx="8" fill="#d9661a"/><text x="672" y="52" fill="#fff" font-weight="700">確かめたいこと</text><text x="672" y="72" fill="#fff">T-10 壁を 1 回蹴って、垂直跳びより高く</text>
+  </g>
+  <g stroke="#1f6fb5" stroke-width="1.5" stroke-dasharray="6 4" fill="none">
+    <path d="M320 57 H656" marker-end="url(#v1)"/><path d="M370 131 H606" marker-end="url(#v1)"/><path d="M420 205 H556" marker-end="url(#v1)"/><path d="M470 279 H506" marker-end="url(#v1)"/>
+  </g>
+  <text x="488" y="48" text-anchor="middle" fill="#1f6fb5" font-size="11.5">ここで確かめる</text>
+</svg>
+<figcaption>図1-1 左が要求(上ほど大きい話)、右が試験(下から順に行う)。同じ高さの箱が対応します。下の段の試験に合格してから上の段へ進みます。</figcaption></figure>
+
+<h3>要求ごとの対応表</h3>
+<table>
+<tr><th>要求</th><th>内容(要約)</th><th>確かめる試験</th><th>合格の基準</th></tr>
+<tr><td>L-FR-01、L-PR-01</td><td>床から自分のばねで跳ぶ。上昇量</td><td>T-06</td><td>初期の重心位置から 0.40 m 以上</td></tr>
+<tr><td>L-FR-02、L-PR-03、04、05</td><td>壁を 1 回蹴り、上向きの速さが増える。頂点。成功率</td><td>T-10</td><td>Δvz &gt; 0、頂点が同じ日の垂直跳びより高い。5 回中 3 回以上(理想 10 回中 8 回以上)</td></tr>
+<tr><td>L-FR-03、L-PR-09</td><td>壁脚は接触で機械的に発射する</td><td>T-09</td><td>電源を切った状態で 20 回中 20 回。ノーズの力 7.5 N 以下(計算値 6.1 N。要求仕様書の表記は 7 N で、7.5 N に直す予定)、壁向きの速さ 0.5 m/s 以下で発射する</td></tr>
+<tr><td>L-FR-04、L-PR-15</td><td>床脚は S1 で発射。爪の保持と解除</td><td>T-02、T-03</td><td>床 150 N、壁 102 N を保持。解除のトルク 0.34 N·m 以下。指令で毎回外れる</td></tr>
+<tr><td>L-FR-05、12、L-PR-10</td><td>壁脚の向きを股のストッパで決める(基準は機体座標 25.8° = 穴 30° + シム 2 mm)。S2 は軽く押し付けるだけで動かさない</td><td>T-05、T-10</td><td>ストッパの角度が 25.8 ± 2°。壁に着く直前の世界角が成立範囲 31〜52°</td></tr>
+<tr><td>L-FR-07、L-SR-02</td><td>安全ピンを入れている間は発射しない</td><td>T-02、T-09</td><td>ピンを入れ、ノーズを 21 N 以上で押しても外れない</td></tr>
+<tr><td>L-FR-08、L-SR-04、L-IF-06</td><td>発射の順序、カウントダウン、中止</td><td>T-05</td><td>ばね無しで全部の遷移が仕様どおり。途中で止められる</td></tr>
+<tr><td>L-FR-09(任意)</td><td>IMU の記録を取り出せる</td><td>T-07</td><td>IMU を付けた場合だけ。付けない場合は動画から読む</td></tr>
+<tr><td>L-PR-02</td><td>壁までの距離の許容</td><td>T-10</td><td>基準の距離から ±20 mm でも成立</td></tr>
+<tr><td>L-PR-06</td><td>壁での足のすべり(理想)</td><td>T-10</td><td>5 mm 以下</td></tr>
+<tr><td>L-PR-07、L-EN-02、03</td><td>足ゴムと壁材、床材の摩擦</td><td>T-08</td><td>μ ≥ 0.6(計算では 0.4 以上で成立)</td></tr>
+<tr><td>L-PR-08</td><td>離床時のピッチ角速度</td><td>T-07</td><td><b>絶対値 1 rad/s 以下。</b>超えたら、まず重心を合わせ、それでも超えるなら IMU を足す</td></tr>
+<tr><td>L-PR-11、L-DC-09</td><td>ばねの蓄積エネルギー、使用範囲</td><td>T-01</td><td>設計値(床 2.86 J、壁 1.55 J)の ±15 % 以内。荷重 47.9 N/本 以下</td></tr>
+<tr><td>L-PR-13、L-FR-13</td><td>着地、落下への耐性</td><td>T-11</td><td>着地面へ 0.65 m から任意の姿勢で落として、機能に響く破損が無い</td></tr>
+<tr><td>L-PR-14、L-SR-10</td><td>発射の衝撃 32 g(316 m/s²)で外れない、部品が飛ばない</td><td>T-03、T-06</td><td>発射の後、外れた部品、ずれた部品が無い</td></tr>
+<tr><td>L-DC-05</td><td>質量</td><td>T-04</td><td>構成A 450 g 以下、構成B 500 g 以下</td></tr>
+<tr><td>L-IF-01、04、L-SR-06</td><td>サーボの信号、電源、ヒューズ</td><td>T-05</td><td>サーボ 2 個が PWM の指令どおりに動く。ヒューズ 5 A(構成A)。ICS と IMU はオプション</td></tr>
+<tr><td>L-FR-10、L-PR-12(将来)</td><td>2 回蹴り(構成B)</td><td>T-12</td><td>保留(行わない)</td></tr>
+</table>
+
+<h2 id="list">2. 試験の一覧とゲート</h2>
+<table>
+<tr><th>番号</th><th>試験</th><th>ばね</th><th>主な道具</th><th class="num">回数</th><th>ゲート</th></tr>
+<tr><td>T-01</td><td>ばね定数と力の確認</td><td>単体</td><td>おもり(水)と台所はかり、定規</td><td class="num">全数 × 2 点</td><td>G1</td></tr>
+<tr><td>T-02</td><td>爪の保持と解除力</td><td>仕込む(台の上)</td><td>おもり(水)、台所はかり、時計</td><td class="num">各 5 回</td><td>G1</td></tr>
+<tr><td>T-03</td><td>脚モジュール単体の台上発射</td><td>仕込む(台の上)</td><td>発泡材、動画</td><td class="num">各 20 回</td><td>G1</td></tr>
+<tr><td>T-09</td><td>接触トリガの信頼性</td><td>壁脚(台の上、振り子)</td><td>おもり(水)、振り子、動画</td><td class="num">20 回 + 条件ごとに 10 回</td><td>G1</td></tr>
+<tr><td>T-04</td><td>質量と重心</td><td>なし</td><td>台所はかり、定規、糸</td><td class="num">3 回</td><td>G2</td></tr>
+<tr><td>T-05</td><td>サーボ(PWM)、ストッパ、発射の順序</td><td>なし</td><td>傾斜計か分度器、動画、(テスター)</td><td class="num">項目ごと</td><td>G2(a〜d は G1 の前)</td></tr>
+<tr><td>T-06</td><td>糸でつないだ垂直跳びの高さ</td><td>床脚</td><td>目盛り板、動画</td><td class="num">5 回</td><td>G3</td></tr>
+<tr><td>T-07</td><td>離床時のピッチ角速度(IMU を足すかの判定)</td><td>床脚</td><td>動画</td><td class="num">T-06 と同じ 5 回</td><td>G3</td></tr>
+<tr><td>T-08</td><td>壁材、床材に対する足ゴムの摩擦係数</td><td>なし</td><td>板、定規</td><td class="num">組合せごとに 5 回</td><td>G4</td></tr>
+<tr><td>T-11</td><td>着地、落下への耐性</td><td>なし(伸びた状態)</td><td>定規、着地面</td><td class="num">3 高さ × 5 姿勢</td><td>G4</td></tr>
+<tr><td>T-10</td><td>壁蹴り(構成A)</td><td>全部</td><td>目盛り板、動画 2 方向</td><td class="num">5 回、のち 10 回</td><td>G4</td></tr>
+<tr><td>T-12</td><td>2 回蹴り(構成B)</td><td>全部</td><td>T-10 と同じ</td><td class="num">―</td><td>保留(将来の研究)</td></tr>
+<tr><td>T-13</td><td>サーボ巻き上げの机上試験</td><td>なし</td><td>印刷したドラム、おもり、動画</td><td class="num">重さごとに 3 回</td><td>なし(任意)</td></tr>
+</table>
+<figure>
+<svg viewBox="0 0 980 320" xmlns="http://www.w3.org/2000/svg" font-family="sans-serif" font-size="12">
+  <defs><marker id="g1" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0,0 L10,4 L0,8 z" fill="#333"/></marker><marker id="g2" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0,0 L10,4 L0,8 z" fill="#c0392b"/></marker></defs>
+  <rect width="980" height="320" fill="#fff"/>
+  <g>
+    <rect x="20" y="30" width="160" height="150" rx="8" fill="#cfe9d8" stroke="#1f8a4c"/><text x="32" y="54" font-weight="700" font-size="13">G0 採寸・DR</text><text x="32" y="78">借用サーボと電池の実寸</text><text x="32" y="98">試し刷りのはめあい</text><text x="32" y="118">重大度 A の方針</text><text x="32" y="148" fill="#5b6675" font-size="11.5">ばねは使わない</text>
+    <rect x="214" y="30" width="160" height="150" rx="8" fill="#fbe9b8" stroke="#b7791f"/><text x="226" y="54" font-weight="700" font-size="13">G1 脚モジュール</text><text x="226" y="78">T-05 の a〜d(先に)</text><text x="226" y="98">T-01 → T-02 → T-03</text><text x="226" y="118">→ T-09</text><text x="226" y="148" fill="#5b6675" font-size="11.5">台の上で仕込む(治具)</text>
+    <rect x="408" y="30" width="160" height="150" rx="8" fill="#cfe9d8" stroke="#1f8a4c"/><text x="420" y="54" font-weight="700" font-size="13">G2 機体</text><text x="420" y="78">T-04 質量、重心</text><text x="420" y="98">T-05 の e〜h</text><text x="420" y="118">(T-13 任意)</text><text x="420" y="148" fill="#5b6675" font-size="11.5">ばねは仕込まない</text>
+    <rect x="602" y="30" width="160" height="150" rx="8" fill="#f8c9c4" stroke="#c0392b"/><text x="614" y="54" font-weight="700" font-size="13">G3 床ジャンプ</text><text x="614" y="78">T-06 上昇 0.40 m 以上</text><text x="614" y="98">T-07 ±1 rad/s 以内なら</text><text x="614" y="118">IMU なしで進む</text><text x="614" y="148" fill="#5b6675" font-size="11.5">機体が飛ぶ。糸でつなぐ</text>
+    <rect x="796" y="30" width="164" height="150" rx="8" fill="#f8c9c4" stroke="#c0392b"/><text x="808" y="54" font-weight="700" font-size="13">G4 壁蹴り</text><text x="808" y="78">T-08 → T-11 → T-10</text><text x="808" y="98">頂点 &gt; 垂直跳び</text><text x="808" y="118">10 回中 8 回以上</text><text x="808" y="148" fill="#5b6675" font-size="11.5">必須要件は 5 回中 3 回</text>
+  </g>
+  <g stroke="#333" stroke-width="1.6" fill="none"><path d="M180 105 H211" marker-end="url(#g1)"/><path d="M374 105 H405" marker-end="url(#g1)"/><path d="M568 105 H599" marker-end="url(#g1)"/><path d="M762 105 H793" marker-end="url(#g1)"/></g>
+  <path d="M878 180 V226 H488 V184" fill="none" stroke="#c0392b" stroke-width="1.8" stroke-dasharray="6 4" marker-end="url(#g2)"/><line x1="682" y1="180" x2="682" y2="226" stroke="#c0392b" stroke-width="1.8" stroke-dasharray="6 4"/>
+  <text x="683" y="246" text-anchor="middle" fill="#c0392b">否のとき: 原因を直し、ソフトや部品を変えたら T-05(ばね無しの通し)からやり直す</text>
+  <text x="20" y="282" fill="#5b6675">箱の中は要点だけです。全部の条件は各試験の「合否」の欄です。合否は用紙(6 章)に書き、2 人で確かめます。</text>
+  <text x="20" y="302" fill="#5b6675">T-03 の床脚は S1 で撃つので、その前に T-05 の a〜d(サーボの動き、電源投入、順序)を済ませます。</text>
+</svg>
+<figcaption>図2-1 ゲートの流れ(番号は開発計画・DR と同じ)。緑は「ばねを仕込まない」、黄は「台の上で仕込む」、赤は「機体が飛ぶ」です。G4 の中では、摩擦(T-08)と落下(T-11)を先に行い、壁蹴り(T-10)を最後にします。</figcaption></figure>
+<h3 id="g25">提案: 床脚だけの試験機で先に判定する(段階ゲート G2.5)</h3>
+<div class="note"><b>提案です。採るかどうかはユーザーが決めてください。</b>最終シミュレーションでは、壁蹴りの得(+41 mm)が、ばね効率の不確かさによる垂直跳びの幅(505〜671 mm)より小さくなりました。そこで、壁脚(焼入れシャフト、ブッシュ 4 個、柔らかいゴムなど、約 4,130 円)を買う前に、床脚だけで跳ぶ試験機で効率と回転を測り、壁脚を足すかを決める段階を挟めます。費用は全部新品で 16,665 円の見込みです(内訳は<a href="index.html">概要</a>の提案)。</div>
+<table>
+<tr><th>項目</th><th>内容</th></tr>
+<tr><td>試験機</td><td>胴体 L01、床足 L03、爪 L05 1 個、発射台 L07(前傾 0°)、電池トレー L08、S1、UNO R4、電池。壁脚モジュールの代わりに約 95 g のおもり(手持ちのナットなど)を股に付け、質量と重心を構成A(438.5 g)に合わせる</td></tr>
+<tr><td>行う試験</td><td>T-01(床ばね 3 本)、T-02・T-03(床脚の爪)、T-04、T-05 の a〜d、<b>T-06 を 10 回</b>、T-07、T-11 の一部</td></tr>
+<tr><td>測る量</td><td>頂点の平均とばらつき(標準偏差)、離床の速さ、効率(= 質量 × 9.81 × 離床後の上昇 ÷ 2.86 J)、離床のピッチ角速度</td></tr>
+<tr><td>比べる値</td><td>頂点 604 mm(効率 55 % で 505、80 % で 671)。効率から壁蹴りの得の見込みが決まる(55 %: +25 mm、70 %: +41、80 %: +50。最終シミュレーション)</td></tr>
+<tr><td>壁脚を足す目安(提案)</td><td>(1) T-06 の上昇が 0.40 m 以上(G3 と同じ)。(2) 離床のピッチ角速度が ±1 rad/s 以内、または IMU を足す決定をした。(3) 10 回の頂点のばらつき(標準偏差)が、効率から見込んだ得の半分程度以下(例: 得 +41 mm なら約 20 mm 以下)。3 つとも満たせば壁脚を足して G1(壁脚)→ G4 へ。満たさなければ、案内の渋り・重心を直すか、壁脚をやめて計画を見直す</td></tr>
+<tr><td>この段階で分からないこと</td><td>壁脚のトリガ、壁での摩擦と横力、股のストッパの傷み。これらは壁脚を足した後の T-09・T-10 で見る</td></tr>
+</table>
+<h3 id="tools">測る道具(予算に合わせて)</h3>
+<div class="grid g2">
+<div class="card">
+<h4>これだけで必須の試験は全部できる</h4>
+<table>
+<tr><th>道具</th><th>使い道</th></tr>
+<tr><td>スマートフォン(240 コマ/秒)</td><td>高さ、速さ、ピッチ角速度、接触のコマ数、傾斜計</td></tr>
+<tr><td>台所はかり(1 g 単位)</td><td>部品と機体の質量、おもりの重さ</td></tr>
+<tr><td>ペットボトルと水</td><td>力をかけるおもり。1 N = 102 g。はかりで量ってから吊る</td></tr>
+<tr><td>定規、糸、方眼紙、分度器</td><td>長さ、重心、摩擦の角度、目盛り板</td></tr>
+<tr><td>段ボール、発泡材、布団やクッション</td><td>足の受け、着地面(条件は T-11)</td></tr>
+</table>
+</div>
+<div class="card">
+<h4>あると楽になる(無くてもよい)</h4>
+<table>
+<tr><th>道具</th><th>楽になること</th></tr>
+<tr><td>吊りはかり</td><td>T-01、T-02 の力を直接読める</td></tr>
+<tr><td>体重計</td><td>仕込み力の最大値(T-01 (b))</td></tr>
+<tr><td>テスター</td><td>電池の電圧、サーボが動いたときの電圧の落ち込み(T-05 c)。<b>借用の電池をつなぐ前の電圧確認には要る</b>ので、借りられるものを探します</td></tr>
+<tr><td>2 台目のスマートフォン</td><td>T-10 の正面からの動画(片当たり)</td></tr>
+</table>
+</div>
+</div>
+<h3>回数と、そこから言えること</h3>
+<table>
+<tr><th>結果</th><th class="num">見かけの成功率</th><th class="num">成功率の下限(片側 95 %)</th><th>使う場面</th></tr>
+<tr><td>5 回中 3 回</td><td class="num">60 %</td><td class="num">19 %</td><td>T-10 の必須の基準(L-PR-05)。「できることがある」を示すだけ</td></tr>
+<tr><td>10 回中 8 回</td><td class="num">80 %</td><td class="num">49 %</td><td>T-10 の理想の基準</td></tr>
+<tr><td>10 回中 10 回</td><td class="num">100 %</td><td class="num">74 %</td><td>T-09 の条件ごとの確認</td></tr>
+<tr><td>20 回中 20 回</td><td class="num">100 %</td><td class="num">86 %</td><td>T-03、T-09(L-PR-09)</td></tr>
+</table>
+<p><small class="src">下限は二項分布の正確な計算(クロッパー・ピアソン)。n 回中 n 回の場合は 0.05^(1/n) で、20 回なら 0.05^(1/20) = 0.861。</small> 少ない回数で言えることは限られます。シミュレーションの「成功 100 %」と比べるときは、この下限で比べます。</p>
+
+<h2 id="simtable">3. 比べる相手: シミュレーションの値</h2>
+<p>値は最終シミュレーション <a href="https://github.com/kazuumi-fuwa/jumpbot/blob/1a1d99c7241d0675ba1b79dd56a34640675f9a07/WallKick_KRS/sim/RESULTS_FINAL.md">sim/RESULTS_FINAL.md</a>(CAD rev.2.2、ゴムを挟んだたわむストッパ 40 N·m/rad)です。条件は 438.5 g、効率 70 %、μ = 0.8、前傾 20°、床脚の軸から壁面まで 300 mm、ストッパ 機体角 25.8°(穴 30° + シム 2 mm)、ノーズ 6.1 N、平面モデルです。「rev.2 の値」と書いた行だけは以前の計算(401.7 g、sim/RESULTS_REV2.md)で、最終版では計算していません。頂点は床からの重心の高さ(発射台 20 mm 込み)です。比べ方の決まりは次のとおりです。(1) 実測が幅に入っていれば、モデルは使えると見ます。(2) 幅の外なら、8 章の手順で仮定を直してから先へ進みます。(3) 合否は要求の値で決め、シミュレーションの値では決めません。</p>
+<table>
+<tr><th>量</th><th class="num">基準</th><th>幅(条件)</th><th>測る試験</th><th>測り方</th></tr>
+<tr><td>垂直跳びの上昇量(初期の重心から)</td><td class="num">500 mm</td><td>400 mm(効率 55 %)〜566 mm(80 %)</td><td>T-06</td><td>動画と目盛り板</td></tr>
+<tr><td><b>垂直跳びの頂点(重心高さ)</b></td><td class="num"><b>604 mm</b></td><td>505 mm(効率 55 %)〜671 mm(80 %)。<b>効率を測る主な量</b></td><td>T-06</td><td>動画と目盛り板</td></tr>
+<tr><td>離床の速さ</td><td class="num">3.02 m/s</td><td>2.68〜3.23 m/s(同)</td><td>T-06</td><td>離床直後の 5 コマの移動量</td></tr>
+<tr><td>床脚の伸長時間</td><td class="num">19.0 ms</td><td>18.5〜20.1 ms</td><td>T-06</td><td>動画で 4〜5 コマ</td></tr>
+<tr><td>重心の最大加速度</td><td class="num">25 g</td><td>25〜26 g</td><td>(測れない)</td><td>基準構成に加速度計は無い</td></tr>
+<tr><td>離床ピッチ角速度(垂直跳び)</td><td class="num">+0.06 rad/s(ずれ 0)</td><td>重心ずれとの関係は rev.2 の値: −5 mm: −1.01、−2 mm: −0.44、+2 mm: +0.33、+5 mm: +0.91</td><td>T-07</td><td>動画。足が床ですべらない前提</td></tr>
+<tr><td>壁に着くときの速さ(水平、鉛直)</td><td class="num">+1.00、+1.48 m/s</td><td>壁に着く時刻 160 ms</td><td>T-10</td><td>動画</td></tr>
+<tr><td>壁を離れるときの速さ(水平、鉛直)</td><td class="num">−1.52、+1.80 m/s</td><td>―</td><td>T-10</td><td>動画</td></tr>
+<tr><td>Δvz</td><td class="num">+0.33 m/s</td><td>IMU ありでは +0.35</td><td>T-10</td><td>上の 2 つの差(目標は +0.2 以上)</td></tr>
+<tr><td>壁との接触時間</td><td class="num">25 ms</td><td>―</td><td>T-10</td><td>動画で 6 コマ</td></tr>
+<tr><td>壁に着くときの脚の世界角</td><td class="num">43°</td><td>成立範囲 31〜52.8°。離壁時 49°</td><td>T-10</td><td>動画の 1 コマ前</td></tr>
+<tr><td>ゴム中心の移動 / ノーズの擦れ</td><td class="num">1.0 mm / 9.8 mm</td><td>μ 0.4 でゴムの移動 1.6 mm</td><td>T-10</td><td>壁に貼った紙の跡</td></tr>
+<tr><td><b>壁蹴り後の頂点(重心高さ)</b></td><td class="num"><b>645 mm</b></td><td>同じ発射で壁が無い場合は 549 mm。CAD の標準(穴 20°、前傾 19°、290 mm)なら 640 mm</td><td>T-10</td><td>同上</td></tr>
+<tr><td><b>頂点の差(壁蹴り − 垂直跳び)</b></td><td class="num"><b>+41 mm</b></td><td>効率 55 % で +25、80 % で +50。ストッパのばね定数 23〜67 N·m/rad で +45〜+40。壁 ±20 mm の最悪 +39</td><td>T-10</td><td>同じ日の値どうしの差</td></tr>
+<tr><td>「垂直跳びより高い」割合</td><td class="num">外乱小 99 %、外乱大 96 %</td><td>+30 mm 以上は 62 % / 46 %。離床ピッチ ±3 rad/s を足すと 31 %(+30 mm 以上 15 %)。IMU ありは 100 / 99 / 73 %</td><td>T-10</td><td>仮定した外乱での値。実機の成功率の予測ではない</td></tr>
+<tr><td>ストッパのモーメント</td><td class="num">3.0 N·m(床発射 1.2)</td><td>ばね定数 23〜67 で 2.4〜3.7。外乱の 90 % 点は 3.5〜3.8(設計値 4)</td><td>(測れない)</td><td>T-05 で固さを測り、T-10 の後で傷みを見る</td></tr>
+<tr><td>足先の横力(脚と直角)</td><td class="num">102 N</td><td>外乱の 90 % 点 117〜124 N。CAD の強度確認の横力 49.8 N の約 2 倍。比例させるとピンは約 393 MPa、余裕 2.60 → 約 1.27(開発計画の B-8)</td><td>(測れない)</td><td>T-10 の毎回、ガイドピンの曲がりを点検する</td></tr>
+<tr><td>S2 のトルク(床発射 / 壁蹴り)</td><td class="num">0.17 / 0.38 N·m</td><td>停動 1.363 N·m の 28 % まで</td><td>(測れない)</td><td>―</td></tr>
+<tr><td>蹴る間の脚角の最大(機体座標)</td><td class="num">29.6°</td><td>ストッパの沈み 最大 3.8°</td><td>T-10</td><td>動画(1 コマ 4.2 ms)</td></tr>
+<tr><td>置き方の許容(1 項目ずつ)</td><td class="num">―</td><td>壁距離 ±60 mm(調べた範囲の端)、前傾 −6〜+2°、ストッパの角度 ±4.2°(シム 2 枚)、離床ピッチ −0.5〜+1 rad/s</td><td>T-10</td><td>垂直跳びを上回り続ける範囲</td></tr>
+<tr><td>着地の速さ、発射点からの距離</td><td class="num">3.7 m/s、652 mm</td><td>最初に当たるのは胴体</td><td>T-10</td><td>動画、着地面の跡</td></tr>
+<tr><td>トリガの作動に要る壁向きの速さ</td><td class="num">0.23〜0.44 m/s</td><td>到達 1.00 m/s。7.4 N なら 0.26〜0.50</td><td>T-09</td><td>振り子</td></tr>
+<tr><td>接触から解除まで</td><td class="num">4.1〜4.3 ms</td><td>rev.2 の値</td><td>T-09</td><td>動画のコマ数(1 コマ 4.2 ms)</td></tr>
+<tr><td>構成B の 1 回蹴り</td><td class="num">558 → 621 mm</td><td>rev.2 の値。公称のみ(再計算していない)</td><td>T-12</td><td>動画</td></tr>
+</table>
+
+<h2 id="parts">4. 部品と台上の試験(T-01〜T-05、T-08、T-09、T-13)</h2>
+
+<h3 id="t01">T-01 ばね定数と力の確認</h3>
+<figure>
+<svg viewBox="0 0 980 300" xmlns="http://www.w3.org/2000/svg" font-family="sans-serif" font-size="12.5">
+  <defs><marker id="p1" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0,0 L10,4 L0,8 z" fill="#d9661a"/></marker></defs>
+  <rect width="980" height="300" fill="#fff"/>
+  <text x="20" y="26" font-weight="700">(a) ばね 1 本を吊りはかりで縮める</text>
+  <rect x="40" y="120" width="60" height="100" fill="#c9b79a" stroke="#8a7a5c"/><text x="44" y="240" font-size="11.5" fill="#5b6675">机に固定した板(穴あき)</text>
+  <path d="M100 170 l8 -12 l8 24 l8 -24 l8 24 l8 -24 l8 24 l8 -24 l8 24 l8 -24 l8 24 l8 -24 l8 24 l8 -24 l8 12" fill="none" stroke="#333" stroke-width="2"/>
+  <rect x="220" y="148" width="8" height="44" fill="#333"/>
+  <line x1="20" y1="170" x2="228" y2="170" stroke="#8a94a3" stroke-width="3"/>
+  <line x1="20" y1="170" x2="20" y2="170" stroke="#333"/>
+  <text x="150" y="140" font-size="11.5">ばね 11-1238</text><text x="232" y="206" font-size="11.5" fill="#5b6675">座金とナット</text>
+  <text x="110" y="270" font-size="11.5" fill="#5b6675">棒(M4 の長ねじなど)がばねと板の穴を通る</text>
+  <path d="M40 170 H20" stroke="#8a94a3" stroke-width="3"/>
+  <rect x="300" y="150" width="70" height="40" rx="8" fill="#eef1f5" stroke="#333"/><text x="308" y="175">はかり</text>
+  <text x="20" y="60" fill="#5b6675" font-size="11.5">左へ引く図を、見やすいよう右向きに描いています:</text>
+  <path d="M228 170 H296" stroke="#333" stroke-width="1.5" stroke-dasharray="4 3"/>
+  <path d="M370 170 H440" stroke="#d9661a" stroke-width="2.5" marker-end="url(#p1)"/><text x="380" y="160" fill="#d9661a">引く</text>
+  <line x1="100" y1="96" x2="220" y2="96" stroke="#1f6fb5"/><line x1="100" y1="90" x2="100" y2="102" stroke="#1f6fb5"/><line x1="220" y1="90" x2="220" y2="102" stroke="#1f6fb5"/><text x="118" y="88" fill="#1f6fb5" font-size="11.5">長さを定規で読む</text>
+  <line x1="490" y1="20" x2="490" y2="290" stroke="#d9dee6"/>
+  <text x="510" y="26" font-weight="700">(b) 組んだ脚の仕込み力を体重計で読む</text>
+  <rect x="560" y="236" width="220" height="18" rx="4" fill="#eef1f5" stroke="#333"/><text x="790" y="250" font-size="11.5">体重計</text>
+  <rect x="640" y="222" width="60" height="8" fill="#1c2430"/><rect x="662" y="186" width="16" height="36" fill="#c9d0da" stroke="#333"/>
+  <rect x="620" y="126" width="100" height="60" rx="5" fill="#eef1f5" stroke="#333"/><text x="650" y="160">胴体</text>
+  <path d="M670 70 V120" stroke="#d9661a" stroke-width="2.5" marker-end="url(#p1)"/><text x="680" y="90" fill="#d9661a">治具のてこで押す</text>
+  <text x="510" y="278" fill="#5b6675" font-size="11.5">掛かる直前の最大の読み − 機体の重さ = 仕込み力(設計値 112 N = 11.4 kgf)</text>
+</svg>
+<figcaption>図4-1 T-01 の配置。(a) 棒の端の座金でばねを板に押し付け、棒をはかりで引きます。引いた力がそのままばねの圧縮力です。(b) 組んだ後は、体重計の上で仕込んで最大の読みを見ます。</figcaption></figure>
+<table>
+<tr><th style="width:120px">目的</th><td>ばねの蓄積エネルギーが設計値の ±15 % に入ること(L-PR-11)、1 本あたりの荷重が最大荷重 47.9 N を超えないこと(L-DC-09)を確かめます。効率の計算(8 章)の分母になります。</td></tr>
+<tr><th>手順</th><td><ol><li>ばねに番号を付けます。自由長を測ります(設計値 100 mm)。</li><li>図 (a) の配置で、圧縮 20 mm と 50 mm のときの力を読みます。設計値は 0.68 × 20 = 13.6 N、0.68 × 50 = 34.0 N です。</li><li>ばね定数 k = (力の差) ÷ 30 mm を計算します。</li><li>全数について行い、床脚用の 3 本、壁脚用の 2 本を、k の近いもので組にします。</li><li>組んだ後、図 (b) で仕込み力の最大値を読みます(床 112 N、壁 68 N)。</li></ol></td></tr>
+<tr><th>測る量</th><td>自由長、2 点の力、k、仕込み力</td></tr>
+<tr><th>計算</th><td>床: E = 0.5 × (k の合計) × (55² − 15²) ÷ 1000 [J]。壁: E = 0.5 × (k の合計) × (50² − 15²) ÷ 1000 [J]</td></tr>
+<tr><th>合否</th><td><b>床 2.43〜3.29 J(2.86 ± 15 %)、壁 1.32〜1.78 J(1.55 ± 15 %)。圧縮 55 mm での力が 1 本あたり 47.9 N 以下</b>(設計値は 37.4 N)。</td></tr>
+<tr><th>比べる値</th><td>k = 0.68 N/mm(メーカーの表)。シミュレーションの外乱の計算は、ばねのエネルギー ±15 % を含めて行っています。<br><b>吊りはかりが無い場合:</b> 棒を縦にして、下へおもり(水を入れたペットボトル。重さは台所はかりで量る)を下げます。圧縮 20 mm は 13.6 N = 1.39 kg、50 mm は 34.0 N = 3.47 kg です。おもりを 2 通り下げ、長さの差から k を出します。</td></tr>
+</table>
+
+<h3 id="t02">T-02 爪の保持と解除力</h3>
+<figure>
+<svg viewBox="0 0 980 310" xmlns="http://www.w3.org/2000/svg" font-family="sans-serif" font-size="12.5">
+  <defs><marker id="r1" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0,0 L10,4 L0,8 z" fill="#d9661a"/></marker>
+  <pattern id="fm" width="8" height="8" patternUnits="userSpaceOnUse"><circle cx="4" cy="4" r="1.6" fill="#c9b79a"/></pattern></defs>
+  <rect width="980" height="310" fill="#fff"/>
+  <text x="20" y="26" font-weight="700">(a) 保持: 仕込んだ足におもりを足す</text>
+  <rect x="60" y="60" width="200" height="14" fill="#c9b79a" stroke="#8a7a5c"/><text x="270" y="72" font-size="11.5" fill="#5b6675">台(机の縁に固定)</text>
+  <rect x="110" y="74" width="100" height="56" rx="5" fill="#eef1f5" stroke="#333"/><text x="124" y="108">ハウジング</text>
+  <rect x="152" y="130" width="16" height="30" fill="#c9d0da" stroke="#333"/><rect x="120" y="160" width="80" height="8" fill="#1c2430"/>
+  <line x1="160" y1="168" x2="160" y2="206" stroke="#333" stroke-width="1.5"/>
+  <rect x="134" y="206" width="52" height="56" rx="6" fill="#dbe9f6" stroke="#1f6fb5"/><text x="142" y="238" font-size="11.5">おもり</text>
+  <text x="200" y="196" font-size="11.5">足(下向き)</text>
+  <text x="200" y="228" font-size="11.5" fill="#1f6fb5">床脚: + 38 N(約 3.9 kg)</text><text x="200" y="246" font-size="11.5" fill="#1f6fb5">壁脚: + 34 N(約 3.5 kg)</text>
+  <text x="20" y="290" fill="#5b6675" font-size="11.5">ばね力 112 N + 38 N = 150 N、68 N + 34 N = 102 N。足の下には発泡材を置きます。</text>
+  <line x1="490" y1="20" x2="490" y2="300" stroke="#d9dee6"/>
+  <text x="510" y="26" font-weight="700">(b) 壁脚の作動荷重: 後ろから糸で引いてノーズを押す</text>
+  <rect x="840" y="80" width="110" height="150" fill="url(#fm)" stroke="#8a7a5c"/><text x="856" y="250" font-size="11.5" fill="#5b6675">発泡材の箱</text>
+  <rect x="640" y="124" width="90" height="60" rx="5" fill="#eef1f5" stroke="#333"/><text x="650" y="158" font-size="11.5">壁脚(固定)</text>
+  <line x1="730" y1="140" x2="790" y2="140" stroke="#8a94a3" stroke-width="4"/><line x1="730" y1="168" x2="790" y2="168" stroke="#8a94a3" stroke-width="4"/>
+  <rect x="790" y="110" width="9" height="88" fill="#1c2430"/><rect x="799" y="149" width="8" height="10" fill="#d9661a"/>
+  <rect x="807" y="96" width="10" height="116" fill="#c9b79a" stroke="#8a7a5c"/>
+  <text x="770" y="88" font-size="11.5">押し板</text><line x1="800" y1="92" x2="810" y2="98" stroke="#333"/>
+  <path d="M812 100 L600 100 L560 154" fill="none" stroke="#333" stroke-width="1.2"/><path d="M812 208 L600 208 L560 154" fill="none" stroke="#333" stroke-width="1.2"/>
+    <path d="M556 154 H516" stroke="#d9661a" stroke-width="2.5" marker-end="url(#r1)"/><text x="508" y="76" fill="#d9661a" font-size="11.5">糸の合わせ目に吊りはかりを掛けて引く</text><line x1="540" y1="82" x2="540" y2="146" stroke="#d9661a" stroke-dasharray="3 3"/>
+  <text x="604" y="226" font-size="11.5" fill="#5b6675">糸は機体の両わきを通す</text>
+  <text x="510" y="290" fill="#5b6675" font-size="11.5">引く人は壁脚の後ろにいて、足の前(発泡材の側)に体が来ません。</text>
+</svg>
+<figcaption>図4-2 T-02 の配置。(a) は爪の保持の試験、(b) は壁脚のノーズの作動荷重の測定です。(b) では押し板を糸で手前に引くと、板がノーズを押します。外れた足は発泡材に当たります。</figcaption></figure>
+<table>
+<tr><th style="width:120px">目的</th><td>爪がばね力より大きい力を保持すること、解除に要る力が設計の見込みに入ることを確かめます(L-PR-15、L-PR-09。FMEA L-01、L-02、L-03、L-07、L-08、T-01)。FMEA で RPN の高い項目の多くが、この試験で決まります。</td></tr>
+<tr><th>手順</th><td><ol><li>モジュールを台に固定し、足を下に向けて仕込みます(治具を使います)。壁脚は安全ピンを差します。</li><li><b>保持:</b> 足におもりを下げ、合計を床 150 N、壁 102 N にします。10 分置き、爪の掛かりの深さ(目視窓から)とシアの首の白化を見ます。おもりを外します。</li><li><b>床脚の解除力:</b> シアの尾に糸を掛け、S1 のクランクピンが押す向きに吊りはかりで引きます。外れる直前の最大の読みを記録します。5 回。</li><li><b>壁脚の作動荷重:</b> 図 (b) の配置で、安全ピンを抜き、後ろから糸をゆっくり引きます。発射する直前の最大の読みを記録します。5 回。</li><li><b>安全ピンの確認:</b> ピンを差し、同じ配置で 21 N(2.14 kg)まで引いて、外れないことを確かめます(L-FR-07)。5 回。</li><li>毎回、<b>接着した鋼ナットの浮き</b>(上面は印刷面より 0.3 mm 出ている)、ナットの面の圧痕、ベアリングの回りを見ます。</li><li>3〜5 を、発射 10 回ごと(T-03 の途中)に繰り返し、変化を見ます。</li></ol></td></tr>
+<tr><th>測る量</th><td>保持の可否、掛かりの深さの変化、解除力(床: 尾を引く力、壁: ノーズを押す力)</td></tr>
+<tr><th>合否</th><td><b>床 150 N、壁 102 N を 10 分保持して外れず、掛かりの深さが目で見て変わらない。ナットが浮かない。床脚の尾を引く力が 57 N 以下</b>(L-PR-15 の 0.34 N·m ÷ クランク半径 0.006 m)。<b>壁脚の作動荷重は、ノーズで測って 7.5 N 以下</b>(0.765 kgf)。ピンを差した壁脚が 21 N で外れない(L-FR-07)。<br>作動荷重が 2 N を下回る場合は、衝撃で外れるおそれがあるので先へ進みません(床脚が伸び切る衝撃での棒とノーズの慣性力は、CAD の粗い見積りで 2.1 N)。</td></tr>
+<tr><th>比べる値</th><td>CAD rev.2 の計算値(摩擦係数 0.20 の仮定。未実測): 床脚の尾を押す力 11.9 N、壁脚のノーズ 6.1 N(棒 4.6 + 戻しばね 1.5)。掛かりの偏心が印刷誤差で 0.3 mm 増えると 7.4 N。シミュレーションは 7.4 N でも成立します(作動に要る壁向きの速さ 0.27〜0.48 m/s、到達 1.03 m/s)。判定の 7.5 N は、この 7.4 N まで許す値です(ファクトシート 14節)。超えた場合は、棒のすきまとナットの位置を直して測り直します。<br><b>吊りはかりが無い場合:</b> 糸を滑車か丸棒に掛けて、ペットボトルに水を少しずつ足します。6.1 N は 622 g、7.5 N は 765 g です。</td></tr>
+</table>
+
+<h3 id="t03">T-03 脚モジュール単体の台上発射</h3>
+<figure>
+<svg viewBox="0 0 980 250" xmlns="http://www.w3.org/2000/svg" font-family="sans-serif" font-size="12.5">
+  <defs><pattern id="fm2" width="8" height="8" patternUnits="userSpaceOnUse"><circle cx="4" cy="4" r="1.6" fill="#c9b79a"/></pattern></defs>
+  <rect width="980" height="250" fill="#fff"/>
+  <rect x="60" y="180" width="700" height="14" fill="#c9b79a" stroke="#8a7a5c"/><text x="66" y="212" font-size="11.5" fill="#5b6675">治具の台</text>
+  <rect x="150" y="110" width="130" height="70" rx="5" fill="#eef1f5" stroke="#333"/><text x="166" y="150">モジュール(固定)</text>
+  <rect x="120" y="96" width="190" height="12" fill="#8a94a3"/><text x="120" y="88" font-size="11.5">クランプ(2 か所)</text>
+  <line x1="280" y1="130" x2="380" y2="130" stroke="#8a94a3" stroke-width="4"/><line x1="280" y1="160" x2="380" y2="160" stroke="#8a94a3" stroke-width="4"/>
+  <rect x="380" y="100" width="10" height="80" fill="#1c2430"/>
+  <rect x="394" y="70" width="130" height="110" fill="url(#fm2)" stroke="#8a7a5c"/><text x="380" y="50" font-size="11.5">発泡材のブロック(厚さ 100 mm 以上)</text>
+  <rect x="524" y="60" width="16" height="120" fill="#c9b79a" stroke="#8a7a5c"/><text x="548" y="124" font-size="11.5" fill="#5b6675">受けの板(台に固定)</text>
+  <rect x="640" y="20" width="44" height="30" fill="#5b6675"/><text x="692" y="40" font-size="11.5">スマートフォン(真横、240 コマ/秒)</text>
+  <circle cx="90" cy="60" r="18" fill="#cfe9d8" stroke="#1f8a4c" stroke-width="2"/><text x="90" y="64" text-anchor="middle" font-size="11.5" fill="#1f8a4c">人</text><text x="20" y="100" font-size="11.5" fill="#1f8a4c">人は後ろ側か横</text>
+  <text x="60" y="236" fill="#5b6675" font-size="11.5">足は仕込んだ位置で発泡材に軽く触れさせます。床脚は S1 で、壁脚は T-02 (b) の糸で発射します。</text>
+</svg>
+<figcaption>図4-3 T-03 の配置。モジュールを台に固定し、足を発泡材に向けて撃ちます。ばねのエネルギーを発泡材が受けるので、止め輪への衝撃は実際の跳躍より小さくなります。そのため、最後に発泡材なしの空撃ちを 5 回加えます。</figcaption></figure>
+<table>
+<tr><th style="width:120px">目的</th><td>機体として跳ばす前に、仕込みと発射を繰り返して、外れる部品や渋りが無いことを確かめます(L-FR-04、L-PR-14、L-SR-10。FMEA F-02、F-04、W-01、G-03、L-04)。</td></tr>
+<tr><th>手順</th><td><ol><li>床脚(胴体ごと)と壁脚を、それぞれ図の配置で固定します。</li><li>仕込み(治具)→ 発射を 20 回繰り返します。床脚は ARMED にして <code>jog 1 20</code> で発射します。</li><li>毎回、床脚の止め輪とゴム座金、壁脚の受け棚とゴム、ピンの抜け、足のがた、シアの首、鋼ナットの浮きを見ます。10 回目と 20 回目に T-02 の解除力を測ります。</li><li>床脚は、S1 のホーンが動き始めてから足が動き出すまでの時間を動画のコマ数で数えます(既存資料では 57〜158 ms)。</li><li>最後に発泡材を外し、足が何にも当たらない状態で 5 回撃ちます(床脚の止め輪と、壁脚の受け棚の試験。足の前 1 m に何も置かず、人は後ろに)。</li></ol></td></tr>
+<tr><th>測る量</th><td>発射の成否、S1 が動き始めてから足が動くまでの時間、外れ・ひび・ずれの有無、解除力の変化</td></tr>
+<tr><th>合否</th><td><b>各 20 回で、指令どおり 20 回発射し、指令なしで外れた回数が 0。外れた部品、抜けたピンが無い。空撃ち 5 回の後も止め輪と座金が残り、受け棚に割れが無い。G1 の条件(10 回連続で発射できる)は、この 20 回に含まれます。</b></td></tr>
+<tr><th>比べる値</th><td>S1 の解除時間 57〜158 ms(既存資料)。基準構成では飛行中に動かすものが無いので、この時間は狙いに影響しません。シーケンスの長さ(1.6 s)に収まっていることだけを確かめます。</td></tr>
+</table>
+
+<h3 id="t04">T-04 質量と重心</h3>
+<figure>
+<svg viewBox="0 0 980 280" xmlns="http://www.w3.org/2000/svg" font-family="sans-serif" font-size="12.5">
+  <rect width="980" height="280" fill="#fff"/>
+  <text x="20" y="26" font-weight="700">(a) 刃の上でつり合わせる(前後の位置)</text>
+  <line x1="40" y1="220" x2="440" y2="220" stroke="#8a8378" stroke-width="3"/>
+  <polygon points="230,220 244,220 237,180" fill="#5b6675"/><text x="252" y="210" font-size="11.5" fill="#5b6675">定規の縁や三角の棒</text>
+  <rect x="170" y="120" width="130" height="60" rx="5" fill="#eef1f5" stroke="#333"/><text x="210" y="154">機体</text>
+  <line x1="237" y1="90" x2="237" y2="180" stroke="#d9661a" stroke-dasharray="4 3"/><text x="244" y="100" fill="#d9661a" font-size="11.5">つり合う位置に印</text>
+  <line x1="222" y1="70" x2="222" y2="120" stroke="#1f6fb5"/><text x="60" y="66" fill="#1f6fb5" font-size="11.5">床脚の軸(設計上の重心)</text>
+  <text x="150" y="250" font-size="11.5">2 本の線のずれが、重心の前後のずれ</text>
+  <line x1="490" y1="20" x2="490" y2="270" stroke="#d9dee6"/>
+  <text x="510" y="26" font-weight="700">(b) 2 か所から吊る(上下の位置)</text>
+  <line x1="540" y1="50" x2="940" y2="50" stroke="#8a8378" stroke-width="3"/>
+  <line x1="640" y1="50" x2="640" y2="120" stroke="#333"/>
+  <g transform="rotate(-18 640 120)"><rect x="600" y="120" width="120" height="60" rx="5" fill="#eef1f5" stroke="#333"/></g>
+  <line x1="640" y1="120" x2="640" y2="236" stroke="#d9661a" stroke-dasharray="4 3"/><text x="560" y="250" fill="#d9661a" font-size="11.5">1 回目の鉛直線</text>
+  <line x1="820" y1="50" x2="820" y2="110" stroke="#333"/>
+  <g transform="rotate(24 820 110)"><rect x="770" y="110" width="120" height="60" rx="5" fill="#eef1f5" stroke="#333"/></g>
+  <line x1="820" y1="110" x2="820" y2="236" stroke="#d9661a" stroke-dasharray="4 3"/><text x="770" y="250" fill="#d9661a" font-size="11.5">2 回目の鉛直線</text>
+  <text x="510" y="272" fill="#5b6675" font-size="11.5">吊る点を変えて 2 回。機体の側面に写した 2 本の線の交点が重心です。</text>
+</svg>
+<figcaption>図4-4 T-04 の配置。(a) は前後の位置を 1 mm 程度で知るための方法、(b) は上下の位置を知るための方法です。糸におもりを下げて鉛直線にし、機体の側面に貼った紙に写します。</figcaption></figure>
+<table>
+<tr><th style="width:120px">目的</th><td>質量が制約に入ること(L-DC-05)、重心が床脚の軸の上にあることを確かめます。重心の前後のずれは、離床のピッチ角速度に直接効きます(計算で 1 mm あたり約 0.19 rad/s)。</td></tr>
+<tr><th>手順</th><td><ol><li>部品ごとの質量を台所はかり(1 g 単位)で量ります。未確認の質量(UNO R4、借用の電池、配線)は必ず量ります。</li><li>組み上がった機体の質量を量ります(安全ピンは抜いた状態。飛ぶときの質量)。</li><li>図 (a) で前後の重心を、機体を 90° 回して左右の重心を測ります。脚は「全部仕込んだ状態」と「全部伸びた状態」の 2 通り(ばね無しの仮組みで足の位置だけ合わせます)。</li><li>図 (b) で上下の重心を測ります。</li><li>前後のずれが 2 mm を超えたら、電池をトレーの上で前後にずらして合わせます(調整幅 −5.1〜+4.2 mm)。決まった位置に印を付けます。</li></ol></td></tr>
+<tr><th>測る量</th><td>部品ごとの質量、総質量、重心の前後・左右・上下の位置</td></tr>
+<tr><th>合否</th><td><b>構成A 450 g 以下(構成B 500 g 以下)。</b>重心の前後・左右のずれは床脚の軸から 2 mm 以内を目標にします(提案。2 mm で約 0.4 rad/s)。</td></tr>
+<tr><th>比べる値</th><td>CAD rev.2 の集計: <b>構成A 401.7 g、重心は床脚の軸から前後 0.00 mm、左右 −0.80 mm</b>(仕込んだ状態。電池は 78 g で計算)。これは壁脚を 35° にした値で、基準の 20° では約 1.1 mm 前へ動きます(<a href="08_assembly.html">組立手順書</a> の計算)。<b>実測は壁脚をストッパ(20°)に当てて行い</b>、トレーで合わせます。脚が伸びた状態では前後 +2.78 mm(35°)。構成B は 489.0 g、前後 −3.98 mm。組んだ部品の質量が違っていれば、重心もずれます。シミュレーションの外乱は質量 −18〜+18 % を含みます。</td></tr>
+</table>
+
+<h3 id="t05">T-05 サーボ(PWM)、ストッパ、発射の順序</h3>
+<figure>
+<svg viewBox="0 0 980 300" xmlns="http://www.w3.org/2000/svg" font-family="sans-serif" font-size="12.5">
+  <defs><marker id="t5r" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0,0 L10,4 L0,8 z" fill="#c0392b"/></marker><marker id="t5b" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0,0 L10,4 L0,8 z" fill="#1f6fb5"/></marker></defs>
+  <rect width="980" height="300" fill="#fff"/>
+  <text x="20" y="26" font-weight="700">e. ストッパの角度</text>
+  <rect x="30" y="80" width="90" height="120" rx="6" fill="#eef1f5" stroke="#333"/><text x="44" y="108">胴体</text>
+  <path d="M120 104 L172 124 V176 H120 Z" fill="#e3e8ee" stroke="#8a94a3"/><circle cx="151.4" cy="154.6" r="4.5" fill="#f5d9a8" stroke="#1c2430" stroke-width="4"/>
+  <g transform="rotate(20 120 124)"><rect x="120" y="112" width="140" height="24" rx="4" fill="#fbe5d6" stroke="#d9661a"/><rect x="172" y="92" width="50" height="20" rx="3" fill="#5b6675"/></g>
+  <line x1="120" y1="124" x2="290" y2="124" stroke="#8a94a3" stroke-dasharray="5 4"/><text x="268" y="146" font-weight="700">20 ± 2°</text>
+  <text x="176" y="88" font-size="11.5">スマートフォンの傾斜計</text>
+  <text x="30" y="232" fill="#5b6675">胴体の上面との差を読む。サーボは脱力し、</text><text x="30" y="250" fill="#5b6675">脚を手で軽く当てる。</text><text x="30" y="274" fill="#7a5412" font-size="11.5">丸 = ストッパ(黒い輪はゴムか EVA)</text>
+  <line x1="326" y1="20" x2="326" y2="280" stroke="#d9dee6"/>
+  <text x="346" y="26" font-weight="700">f. 軽い押し付け</text>
+  <rect x="356" y="80" width="90" height="120" rx="6" fill="#eef1f5" stroke="#333"/>
+  <path d="M446 104 L498 124 V176 H446 Z" fill="#e3e8ee" stroke="#8a94a3"/><circle cx="477.4" cy="154.6" r="4.5" fill="#f5d9a8" stroke="#1c2430" stroke-width="4"/>
+  <g transform="rotate(20 446 124)"><rect x="446" y="112" width="140" height="24" rx="4" fill="#fbe5d6" stroke="#d9661a"/></g>
+  <path d="M574 214 V184" stroke="#1f6fb5" stroke-width="2.5" marker-end="url(#t5b)"/><text x="516" y="232" fill="#1f6fb5">指で持ち上げる</text>
+  <text x="356" y="256" fill="#5b6675">離すと戻る。5 分置いて熱くならない。</text>
+  <line x1="652" y1="20" x2="652" y2="280" stroke="#d9dee6"/>
+  <text x="672" y="26" font-weight="700">g. ストッパの固さと強さ</text>
+  <rect x="682" y="80" width="90" height="120" rx="6" fill="#eef1f5" stroke="#333"/>
+  <path d="M772 104 L824 124 V176 H772 Z" fill="#e3e8ee" stroke="#8a94a3"/><circle cx="803.4" cy="154.6" r="4.5" fill="#f5d9a8" stroke="#1c2430" stroke-width="4"/>
+  <g transform="rotate(20 772 124)"><rect x="772" y="112" width="140" height="24" rx="4" fill="#fbe5d6" stroke="#d9661a"/></g>
+  <line x1="896" y1="178" x2="896" y2="216" stroke="#c0392b" stroke-width="2"/><rect x="876" y="216" width="40" height="34" rx="4" fill="#e6f0fa" stroke="#1f6fb5"/><text x="896" y="238" text-anchor="middle" font-size="11.5">おもり</text>
+  <text x="760" y="60" fill="#c0392b">足先におもりを吊る</text><line x1="850" y1="66" x2="892" y2="158" stroke="#c0392b"/>
+  <text x="672" y="274" fill="#5b6675">2 kg で下がる角度を読む。4 kg で壊れない。</text>
+</svg>
+<figcaption>図4-5 T-05 のうちストッパに関する 3 項目。壁脚の狙い角はストッパが決めるので、ここで角度と強さを確かめます。ストッパは CAD rev.2.1 で作業中で、図は模式図です(黒い輪がゴムか EVA)。</figcaption></figure>
+<table>
+<tr><th style="width:120px">目的</th><td>ばねを入れる前に、電装とソフトが仕様どおりに動くこと、壁脚がストッパで正しい向きに止まることを確かめます(L-IF-01、04、L-FR-05、08、L-SR-04、06。FMEA L-05、S-01、S-02、S-03、E-02、E-04、H-03、H-06、H-08)。手順の本体は <a href="09_control_electrical.html#bringup">制御・電装仕様書 14 章</a> です。</td></tr>
+<tr><th>手順と合否</th><td>
+<table>
+<tr><th>項目</th><th>やること</th><th>合否</th></tr>
+<tr><td>a. 動くか</td><td>借用サーボを 1 個ずつつなぎ、<code>jog</code> で動かす</td><td>使う 2 個(と予備)が PWM の指令で動く。動かなければ「シリアル専用」の設定を疑う</td></tr>
+<tr><td>b. 電源投入</td><td>ばね無しで電源の入り切りを 20 回。動画に撮る</td><td><b>S1 が解除側へ動く回数が 0</b></td></tr>
+<tr><td>c. 電圧</td><td>つなぐ前に電池の電圧を測る(テスター)。つないだ後、S1 を保持 → 解除、同時に S2 を動かす</td><td>満充電で 7.4 V 以下。動かしてもマイコンが再起動しない。テスターがあれば VIN が 6 V を下回らないことも見る</td></tr>
+<tr><td>d. 発射の順序</td><td>ばね無しで全部の遷移(09 の図 6-1 の 1〜7)を 1 回ずつ起こす</td><td>全部が仕様どおり。カウントダウンは USB の 1 文字、ボタン、アーム OFF のどれでも止まる</td></tr>
+<tr><td>e. ストッパの角度</td><td>図の左。ゴム(EVA)の切れ、はがれが無いことを見てから、機体座標での角度を 3 回測る</td><td><b>25.8 ± 2°</b>(穴 30° + シム 2 mm。L-PR-10)。外れたら、シムの枚数(1 mm で 2.1°)で直す。測った値を <code>stopBody</code> に書く</td></tr>
+<tr><td>f. 押し付け</td><td>図の中央。SAFE のまま 5 分置き、サーボを指で触る。脚の先を 10 mm 持ち上げて離す</td><td>熱くならない。離すとストッパへ戻る。発射の順序を通しても脚が動かない</td></tr>
+<tr><td>g. ストッパの固さと強さ</td><td>図の右。サーボは脱力。足先(股から 103 mm)に 2 kg を吊り、下がった角度を読む。続けて 4 kg を 10 秒。3 回</td><td><b>2 kg で 1.4〜7.3° 下がる</b>(ばね定数 80〜15 N·m/rad に当たる)。4 kg でゴムが切れない、ガイドパイプが曲がらない、板の穴に白化が無い。外した後、e の角度が 1° 以上変わらない</td></tr>
+<tr><td>h. 1 周期の時間</td><td><code>stat</code> の <code>max_tick_us</code> を読む</td><td>1000 µs 未満(発射の間の周期 1 ms に収まる)</td></tr>
+</table>
+</td></tr>
+<tr><th>比べる値</th><td>g の計算: 2 kg なら 2 × 9.81 × 0.103 × cos 20° = 1.90 N·m。1.90 ÷ 80 = 0.024 rad = 1.4°、1.90 ÷ 15 = 0.127 rad = 7.3°。4 kg なら 3.8 N·m で、設計モーメント 4 N·m とほぼ同じです。1.4° より小さければ固すぎ(ガイドパイプに無理がかかる)、7.3° より大きければ柔らかすぎです。ゴムは速い荷重では固く働くので、蹴りの間の実際の固さはこれより高い可能性があります。</td></tr>
+</table>
+
+<h3 id="t13">T-13 サーボ巻き上げの机上試験(任意)</h3>
+<figure>
+<svg viewBox="0 0 980 310" xmlns="http://www.w3.org/2000/svg" font-family="sans-serif" font-size="12.5">
+  <defs><marker id="q13" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0,0 L10,4 L0,8 z" fill="#1f6fb5"/></marker></defs>
+  <rect width="980" height="310" fill="#fff"/>
+  <text x="20" y="26" font-weight="700">配置(横から見た図)</text>
+  <rect x="30" y="120" width="250" height="16" fill="#c9b79a" stroke="#8a7a5c"/><text x="66" y="156" fill="#5b6675">机</text><line x1="50" y1="136" x2="50" y2="280" stroke="#8a7a5c" stroke-width="6"/>
+  <rect x="200" y="78" width="96" height="42" rx="4" fill="#e9f6ee" stroke="#1f8a4c" stroke-width="1.5"/><text x="208" y="104" font-weight="700">サーボ</text>
+  <path d="M204 136 V150 H190 V66 H204 V78" fill="none" stroke="#333" stroke-width="3"/><text x="40" y="60">クランプで机の縁に固定</text>
+  <circle cx="318" cy="99" r="20" fill="#f5d9a8" stroke="#b7791f" stroke-width="1.5"/><circle cx="318" cy="99" r="4" fill="#333"/><line x1="296" y1="99" x2="314" y2="99" stroke="#333" stroke-width="3"/>
+  <text x="352" y="80">印刷したドラム(半径 10 mm)</text><text x="352" y="97" fill="#5b6675" font-size="11.5">ホーンに取り付ける</text>
+  <line x1="338" y1="99" x2="338" y2="214" stroke="#333" stroke-width="1.5"/><rect x="318" y="214" width="40" height="54" rx="5" fill="#e6f0fa" stroke="#1f6fb5"/><text x="338" y="246" text-anchor="middle" font-size="11.5">おもり</text>
+  <path d="M376 250 V206" stroke="#1f6fb5" stroke-width="2.5" marker-end="url(#q13)"/><text x="386" y="226" fill="#1f6fb5">最大 約 47 mm 上がる</text><text x="386" y="243" fill="#5b6675" font-size="11.5">10 mm × 270°(4.71 rad)</text>
+  <rect x="240" y="284" width="200" height="12" fill="#cfe9d8" stroke="#1f8a4c"/><text x="130" y="294" fill="#1f8a4c">下に柔らかいもの</text>
+  <line x1="560" y1="16" x2="560" y2="296" stroke="#d9dee6"/>
+  <text x="580" y="26" font-weight="700">計算の見込み(無負荷 9.52 rad/s、停動 1.363 N·m の直線)</text>
+  <line x1="640" y1="240" x2="950" y2="240" stroke="#333"/><line x1="640" y1="240" x2="640" y2="50" stroke="#333"/>
+  <path d="M640 83 L932 240" stroke="#1f6fb5" stroke-width="2" fill="none"/>
+  <g font-size="11.5" fill="#5b6675"><text x="632" y="87" text-anchor="end">95</text><text x="632" y="244" text-anchor="end">0</text><text x="572" y="62">速さ mm/s</text><text x="640" y="258" text-anchor="middle">0</text><text x="745" y="258" text-anchor="middle">5</text><text x="850" y="258" text-anchor="middle">10</text><text x="914" y="276" text-anchor="middle">停動 13.9 kg(136 N)</text><text x="700" y="276">おもり [kg]</text></g>
+  <g stroke="#333"><line x1="745" y1="236" x2="745" y2="244"/><line x1="850" y1="236" x2="850" y2="244"/><line x1="932" y1="236" x2="932" y2="244"/></g>
+  <circle cx="650" cy="88.6" r="5" fill="#1f8a4c"/><circle cx="661" cy="94.2" r="5" fill="#1f8a4c"/><text x="676" y="86" fill="#1f8a4c">0.5 kg: 92 mm/s、1 kg: 88 mm/s</text>
+  <line x1="850" y1="198" x2="850" y2="240" stroke="#c0392b" stroke-dasharray="4 3"/><text x="862" y="170" fill="#c0392b" font-size="11.5">10 kg で</text><text x="862" y="186" fill="#c0392b" font-size="11.5">打ち切り</text>
+</svg>
+<figcaption>図4-6 T-13 の配置と、計算の見込み。直線は「速さはトルクに比例して下がる」という単純な見積りで、実測ではありません。</figcaption></figure>
+<table>
+<tr><th style="width:120px">目的</th><td>借用の KRS-3304R2 が実際に出せる力と速さを測ります。<b>構成A の合否には使いません。</b>将来の「サーボで床脚を巻き上げる」「続けて壁を蹴る」を検討するための数字です(ファクトシート 11節)。サーボが壊れていないかの確認にもなります。</td></tr>
+<tr><th>手順</th><td><ol><li>半径 10 mm のドラムを印刷し、ホーンに付けます。サーボを机の縁にクランプで固定し、下に柔らかいものを敷きます。足を下に置きません。</li><li>0.5 kg のおもりを糸で吊り、<code>jog 2 0</code> → <code>jog 2 60</code> で 60° 巻きます(約 10 mm)。動くことを確かめます。</li><li><b>速さ:</b> 0.5 kg と 1 kg で、できるだけ大きく巻く動きを 240 コマ/秒で撮り、おもりの移動量とコマ数から速さを出します。各 3 回。スケッチの <code>jog</code> は 0〜60° に制限されているので、広い範囲で測るときは Servo ライブラリの見本を使います。</li><li><b>最大の重さ:</b> 2、4、6、8、10 kg と増やし、60° 巻き切れるかを見ます。<b>止まったら 1 秒以内に <code>free 2</code></b>(最大トルクでの保持は避ける)。10 kg まで上がればそこで打ち切ります。</li><li>サーボが熱ければ、冷めるまで待ちます。</li></ol></td></tr>
+<tr><th>測る量</th><td>重さごとの可否、0.5 kg と 1 kg での速さ、電池の電圧、サーボの温度(手で触って熱いか)。テスターがあれば電流(カタログの最大は約 2.2 A)</td></tr>
+<tr><th>合否</th><td>合否はありません(記録だけ)。0.5 kg が上がらないサーボは、故障か設定違いとみて S1、S2 に使いません(提案)。</td></tr>
+<tr><th>比べる値</th><td>停動: 1.363 N·m ÷ 0.010 m = 136 N(13.9 kg)。速さ: 無負荷 9.52 rad/s × 10 mm = 95 mm/s。1 kg では 9.81 × 0.010 = 0.098 N·m(停動の 7 %)なので 95 × 0.93 = 88 mm/s。出力の最大は 1.363 × 9.52 ÷ 4 = 3.2 W。将来の連続壁蹴りに要る巻き直しの出力は 3〜5 W 以上とされているので、1 個では足りるかどうかの境目です。</td></tr>
+</table>
+
+<h3 id="t08">T-08 壁材、床材に対する足ゴムの摩擦係数</h3>
+<figure>
+<svg viewBox="0 0 980 260" xmlns="http://www.w3.org/2000/svg" font-family="sans-serif" font-size="12.5">
+  <rect width="980" height="260" fill="#fff"/>
+  <line x1="40" y1="210" x2="560" y2="210" stroke="#8a8378" stroke-width="3"/>
+  <g transform="translate(80,210) rotate(-31)">
+    <rect x="0" y="-12" width="400" height="12" fill="#d8d3cb" stroke="#8a8378"/>
+    <rect x="190" y="-58" width="80" height="40" fill="#eef1f5" stroke="#333"/>
+    <rect x="190" y="-18" width="80" height="6" fill="#1c2430"/>
+  </g>
+  <text x="30" y="30" font-size="11.5">おもり(足にかかる力に近づける)</text><line x1="206" y1="34" x2="232" y2="56" stroke="#333"/>
+  <text x="436" y="96" font-size="11.5">黒い層が足ゴム</text><text x="436" y="112" font-size="11.5">(実物の足か同じゴム)</text>
+  <text x="40" y="150" font-size="11.5" fill="#5b6675">壁材の板</text>
+  <path d="M160 210 A80 80 0 0 0 148.6 168.8" fill="none" stroke="#1f6fb5" stroke-width="1.5"/><text x="168" y="194" fill="#1f6fb5" font-weight="700">θ</text>
+  <line x1="423" y1="4" x2="423" y2="210" stroke="#5b6675" stroke-dasharray="4 4"/><text x="432" y="150" fill="#5b6675">高さ h</text>
+  <text x="240" y="232" fill="#5b6675">底辺 b</text>
+  <text x="600" y="60" font-weight="700">すべり出す角度から μ = tan θ = h ÷ b</text>
+  <text x="600" y="92">μ = 0.6 は θ = 31.0°(h ÷ b = 0.60)</text>
+  <text x="600" y="114">μ = 0.8 は θ = 38.7°(h ÷ b = 0.80)</text>
+  <text x="600" y="146" fill="#5b6675">板をゆっくり持ち上げ、すべり出した瞬間の</text>
+  <text x="600" y="166" fill="#5b6675">h と b を定規で読みます。</text>
+  <text x="600" y="198" fill="#5b6675">h と b を ±2 mm で読むと、b = 300 mm で</text>
+  <text x="600" y="218" fill="#5b6675">μ の読みは約 ±0.01 です(7 章)。</text>
+</svg>
+<figcaption>図4-7 T-08 の配置(傾ける方法)。壁材の板にゴムを載せ、板を傾けてすべり出す角度を読みます。図は μ = 0.6 に当たる 31° で描いています。</figcaption></figure>
+<table>
+<tr><th style="width:120px">目的</th><td>足ゴムと壁材の摩擦係数が 0.6 以上であること(L-PR-07)、床脚の足が床ですべらないこと(L-EN-02)を確かめ、ゴムと壁材の組合せを選びます。</td></tr>
+<tr><th>手順</th><td><ol><li>候補のゴム(NBR 3 mm など)を足と同じ大きさに切り、おもりの底に貼ります。</li><li>壁材の候補の板を水平に置き、ゴムを載せ、板の片側をゆっくり持ち上げます。すべり出した瞬間の h と b を読みます。5 回。</li><li>ゴムと板を乾いた布で拭いた状態、ほこりを付けた状態の 2 通りで行います。</li><li>床材についても同じように測ります。</li></ol></td></tr>
+<tr><th>測る量</th><td>h、b、μ = h ÷ b(5 回の平均と最小)</td></tr>
+<tr><th>合否</th><td><b>拭いた状態で、5 回の最小が μ ≥ 0.6。</b>満たす組合せが無ければ、ゴムか壁材を替えます。(計算では 0.4 以上で成立するので、0.5 台しか取れないときは、要求の見直しを設計審査で相談します。)</td></tr>
+<tr><th>比べる値</th><td>シミュレーションの設計値 0.8。基準方式では μ ≥ 0.4 で垂直跳びを上回り、μ = 0.5 で +50 mm、0.6 で +66 mm です(調べた範囲 0.4〜1.0)。CAD の「μ ≥ 0.70」は、まったくすべらないための条件(tan 35°)です。この測り方は静止摩擦で、蹴りの間の面圧や速さでの値とは違う可能性があります(ゴムの粘弾性はモデルに入っていません)。</td></tr>
+</table>
+
+<h3 id="t09">T-09 接触トリガの信頼性</h3>
+<figure>
+<svg viewBox="0 0 980 330" xmlns="http://www.w3.org/2000/svg" font-family="sans-serif" font-size="12.5">
+  <defs><marker id="q2" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0,0 L10,4 L0,8 z" fill="#d9661a"/></marker></defs>
+  <rect width="980" height="330" fill="#fff"/>
+  <text x="20" y="26" font-weight="700">(a) 手で押す(糸で引く。T-02 (b) と同じ配置)</text>
+  <text x="20" y="60">電源を切った状態で 20 回。</text>
+  <text x="20" y="82">安全ピンを差して 21 N で 5 回。</text>
+  <text x="20" y="116" fill="#5b6675">足の当て方を変えて行います:</text>
+  <text x="20" y="138" fill="#5b6675">・ノーズの正面</text>
+  <text x="20" y="158" fill="#5b6675">・押し板を上下に ±10° 傾ける</text>
+  <text x="20" y="178" fill="#5b6675">・押し板を左右に ±10° 傾ける</text>
+  <text x="20" y="212" fill="#5b6675">傾けたときに、ノーズより先に足の縁が</text>
+  <text x="20" y="232" fill="#5b6675">当たって作動しない角度を記録します。</text>
+  <line x1="400" y1="20" x2="400" y2="320" stroke="#d9dee6"/>
+  <text x="420" y="26" font-weight="700">(b) 振り子で壁に当てる(横から見た図)</text>
+  <line x1="440" y1="46" x2="800" y2="46" stroke="#8a8378" stroke-width="4"/><text x="446" y="66" font-size="11.5" fill="#5b6675">梁(糸を 2 本、前後に</text><text x="446" y="82" font-size="11.5" fill="#5b6675">離して吊る)</text>
+  <rect x="820" y="46" width="14" height="250" fill="#d8d3cb" stroke="#8a8378"/><text x="842" y="170" fill="#5b6675">壁材の板</text><text x="842" y="188" fill="#5b6675">(動かない</text><text x="842" y="206" fill="#5b6675">ように固定)</text>
+  <!-- hanging at rest near wall -->
+  <line x1="700" y1="46" x2="700" y2="236" stroke="#8a94a3" stroke-dasharray="3 3"/><line x1="760" y1="46" x2="760" y2="236" stroke="#8a94a3" stroke-dasharray="3 3"/>
+  <rect x="690" y="236" width="90" height="44" rx="5" fill="#fff" stroke="#8a94a3" stroke-dasharray="4 3"/>
+  <!-- pulled back -->
+  <line x1="700" y1="46" x2="560" y2="206" stroke="#333"/><line x1="760" y1="46" x2="620" y2="206" stroke="#333"/>
+  <rect x="550" y="206" width="90" height="44" rx="5" fill="#eef1f5" stroke="#333"/><text x="568" y="233" font-size="11.5">機体</text>
+  <rect x="640" y="216" width="30" height="24" fill="#fbe5d6" stroke="#d9661a"/>
+  <path d="M600 268 C 640 292, 700 296, 760 292" fill="none" stroke="#d9661a" stroke-width="2" marker-end="url(#q2)"/>
+  <line x1="520" y1="250" x2="540" y2="250" stroke="#1f6fb5"/><line x1="520" y1="280" x2="540" y2="280" stroke="#1f6fb5"/><line x1="530" y1="250" x2="530" y2="280" stroke="#1f6fb5"/><text x="444" y="270" fill="#1f6fb5" font-size="11.5">持ち上げ Δh</text>
+  <text x="420" y="316" fill="#5b6675" font-size="11.5">当たる速さ v = √(2 g Δh)。床脚は伸ばしたまま。下に柔らかいもの。壁脚はストッパに当てておく。</text>
+</svg>
+<figcaption>図4-8 T-09 の配置。(b) は機体を 2 本の糸で吊り、後ろへ引いて放し、壁材の板に壁脚の足から当てます。2 本吊りにすると、機体が傾かずに平行に動きます。</figcaption></figure>
+<table>
+<tr><th style="width:120px">目的</th><td>壁脚が、接触だけで、電源なしで、毎回発射することを確かめます(L-FR-03、L-PR-09)。安全ピンで止まることも確かめます(L-FR-07)。壁蹴りの成否を、飛ばさずに切り分ける試験です(FMEA T-01、T-03、T-05、T-06)。</td></tr>
+<tr><th>手順</th><td><ol><li><b>(a)</b> T-02 (b) の配置で、電源を切り、安全ピンを抜いて、糸を引いて発射させます。20 回。当て方を変えた場合は各 5 回。</li><li><b>(a)</b> 安全ピンを差し、21 N(2.14 kg)まで引きます。5 回。</li><li><b>(b)</b> 機体(床脚は伸ばしたまま)を 2 本の糸で吊ります。糸の長さは 1 m。壁脚を仕込み、安全ピンを差したまま位置を決めます。</li><li>機体を後ろへ引いて保持し、安全ピンを抜き、手を離します。当たる速さは下の表のとおりです。</li><li>速さ 3 通り × 脚の世界角 3 通り(32°、39°、50°)で、各 10 回。脚はストッパ(機体座標 25.8°)に当てたまま、機体を前へ 6°、13°、24° 傾けて吊ると、ほぼこの角度になります。真横から 240 コマ/秒で撮ります。</li><li>動画で、ノーズが壁に触れたコマから足が伸び始めるコマまでを数えます。</li></ol></td></tr>
+<tr><th>振り子の設定</th><td>
+<table>
+<tr><th class="num">当たる速さ</th><th class="num">持ち上げ Δh = v² ÷ (2 × 9.81)</th><th class="num">糸 1 m のとき、後ろへ引く水平距離</th><th>意味</th></tr>
+<tr><td class="num">0.25 m/s</td><td class="num">3.2 mm</td><td class="num">80 mm</td><td>下限の探索(計算の下限 0.23 m/s の近く。作動しなくてよい)</td></tr>
+<tr><td class="num">0.5 m/s</td><td class="num">12.7 mm</td><td class="num">159 mm</td><td>要求 L-PR-09 の上限(計算で要る速さは 0.23〜0.41 m/s)</td></tr>
+<tr><td class="num">0.7 m/s</td><td class="num">25.0 mm</td><td class="num">222 mm</td><td>中間</td></tr>
+<tr><td class="num">1.0 m/s</td><td class="num">51.0 mm</td><td class="num">315 mm</td><td>基準(シミュレーションの壁向きの速さ 1.03 m/s)</td></tr>
+</table>
+</td></tr>
+<tr><th>測る量</th><td>作動の成否、作動荷重、接触から伸び始めまでのコマ数、作動しなくなる当て角</td></tr>
+<tr><th>合否</th><td><b>(a) 20 回中 20 回作動。作動荷重はノーズで 7.5 N 以下。ピンを差した 5 回は 0 回。(b) 1.0 m/s、世界角 39° で 10 回中 10 回作動し、接触から伸び始めまでが 2 コマ以内</b>(2 コマ = 8.3 ms。5 ms を直接は読めないための代用。7 章)。<b>0.5 m/s、39° でも 10 回中 10 回作動する</b>(L-PR-09)。32° と 50° は成立範囲の端なので、記録して狙い角の余裕を見ます。</td></tr>
+<tr><th>比べる値</th><td>シミュレーション(ノーズ 6.1 N、行程 2.03 mm): 作動に要る壁向きの速さは 0.23 m/s(上向きの速さ 0)〜0.41 m/s(上向き 1.0 m/s)。7.4 N なら 0.27〜0.48 m/s。接触から解除まで 4.1〜4.3 ms。世界角は 31〜52° で成立し、その外は不発か、樹脂が先に当たります。振り子には上向きの速さが無いので、0.23 m/s の側と比べます。</td></tr>
+</table>
+
+<h2 id="jump">5. 機体を飛ばす試験(T-06、T-07、T-10〜T-12)</h2>
+
+<h3 id="t06">T-06 糸でつないだ垂直跳びの高さ ／ <span id="t07">T-07 離床時のピッチ角速度</span></h3>
+<figure>
+<svg viewBox="0 0 980 360" xmlns="http://www.w3.org/2000/svg" font-family="sans-serif" font-size="12.5">
+  <rect width="980" height="360" fill="#fff"/>
+  <text x="20" y="26" font-weight="700">(a) 配置(カメラから見た図)</text>
+  <line x1="30" y1="310" x2="520" y2="310" stroke="#8a8378" stroke-width="3"/>
+  <!-- scale board -->
+  <rect x="150" y="50" width="200" height="260" fill="#fbfbf6" stroke="#8a8378"/>
+  <g stroke="#b9b4a6"><line x1="150" y1="258" x2="350" y2="258"/><line x1="150" y1="206" x2="350" y2="206"/><line x1="150" y1="154" x2="350" y2="154"/><line x1="150" y1="102" x2="350" y2="102"/></g>
+  <g font-size="11.5" fill="#5b6675" text-anchor="end"><text x="144" y="304">0</text><text x="144" y="262">0.2</text><text x="144" y="210">0.4</text><text x="144" y="158">0.6</text><text x="144" y="106">0.8 m</text></g>
+  <text x="156" y="44" font-size="11.5" fill="#5b6675">目盛り板(機体の真後ろ)</text>
+  <line x1="150" y1="206" x2="350" y2="206" stroke="#1f8a4c" stroke-width="2"/><text x="356" y="210" fill="#1f8a4c" font-size="11.5">合格の線(初期の重心 + 0.40 m)</text>
+  <!-- robot -->
+  <rect x="222" y="264" width="56" height="30" rx="4" fill="#eef1f5" stroke="#333"/><rect x="246" y="294" width="8" height="12" fill="#c9d0da" stroke="#333"/><rect x="232" y="306" width="36" height="4" fill="#1c2430"/>
+  <circle cx="250" cy="279" r="4" fill="#d9661a"/><text x="284" y="274" font-size="11.5" fill="#d9661a">重心の印</text><text x="284" y="290" font-size="11.5" fill="#d9661a">(側面に貼る)</text>
+  <!-- tether -->
+  <path d="M278 286 C 340 330, 400 300, 440 310" fill="none" stroke="#1f6fb5" stroke-width="1.5"/><circle cx="440" cy="310" r="4" fill="#1f6fb5"/>
+  <text x="400" y="262" fill="#1f6fb5" font-size="11.5">糸 1.2 m(たるませる)</text><text x="400" y="278" fill="#1f6fb5" font-size="11.5">端は床のおもりに結ぶ</text>
+  <rect x="60" y="318" width="380" height="8" fill="#cfe9d8" stroke="#1f8a4c"/><text x="66" y="346" font-size="11.5" fill="#1f8a4c">柔らかいもの(発射台のまわり)</text>
+  <line x1="540" y1="20" x2="540" y2="350" stroke="#d9dee6"/>
+  <text x="560" y="26" font-weight="700">(b) ピッチ角速度の読み方(T-07。動画だけで測る)</text>
+  <text x="560" y="52" font-size="11.5" fill="#d9661a">側面に長い線(60 mm 以上)を貼る</text><line x1="612" y1="58" x2="626" y2="112" stroke="#d9661a"/>
+  <g transform="translate(640,116)"><rect x="-40" y="-22" width="80" height="44" rx="5" fill="#eef1f5" stroke="#333"/><line x1="-34" y1="0" x2="34" y2="0" stroke="#d9661a" stroke-width="3"/></g>
+  <g transform="translate(850,100) rotate(9)"><rect x="-40" y="-22" width="80" height="44" rx="5" fill="#eef1f5" stroke="#333"/><line x1="-34" y1="0" x2="34" y2="0" stroke="#d9661a" stroke-width="3"/></g>
+  <line x1="800" y1="100" x2="930" y2="100" stroke="#8a94a3" stroke-dasharray="4 3"/><text x="906" y="117" fill="#d9661a" font-weight="700">Δθ</text>
+  <line x1="700" y1="110" x2="786" y2="110" stroke="#1f6fb5" stroke-width="2"/><text x="720" y="102" fill="#1f6fb5" font-size="11.5">100 ms</text>
+  <text x="640" y="158" text-anchor="middle" font-size="11.5">離床の 2 コマ後</text><text x="850" y="158" text-anchor="middle" font-size="11.5">その 24 コマ後</text>
+  <text x="560" y="190" font-weight="700">ω = Δθ ÷ 0.1 s</text><text x="680" y="190" fill="#5b6675" font-size="11.5">1 rad/s なら Δθ = 5.7°。読みの誤差は約 ±1°</text>
+  <rect x="560" y="208" width="400" height="130" rx="8" fill="#fdf6e6" stroke="#b7791f"/>
+  <text x="574" y="232" font-weight="700">判定の順番</text>
+  <text x="574" y="256">1. 5 回とも ±1 rad/s 以内 → IMU なしで G4 へ</text>
+  <text x="574" y="280">2. 超えた → まず電池トレーで重心を合わせ、5 回やり直す</text>
+  <text x="574" y="304">3. それでも超える → IMU を足す(09 の 11.2)</text>
+  <text x="574" y="326" fill="#5b6675" font-size="11.5">2 の前に、床脚の渋りと足のすべりも動画で見る</text>
+</svg>
+<figcaption>図5-1 T-06 と T-07 の配置。前傾 0°(まっすぐ上)で跳ばします。糸は跳躍を邪魔しない長さでたるませ、機体が区画の外へ出ないようにするためのものです(L-SR-09)。カメラは目盛り板の中央の高さ(約 0.4 m)に、真横から置きます。(b) の傾き 9° は説明のための誇張です。</figcaption></figure>
+<table>
+<tr><th style="width:120px">目的</th><td>床からの跳躍の高さ(L-FR-01、L-PR-01)と、離床時のピッチ角速度(L-PR-08)を測ります。効率(8 章)が決まり、<b>IMU を足すかどうかを T-07 で判定します</b>。発射の衝撃(計算 28 g)で外れるものが無いこと、股のストッパがずれないこと(L-PR-14)も見ます。</td></tr>
+<tr><th>手順</th><td><ol><li>発射台を前傾 0° にし、壁の無い場所に置きます。壁脚は付けたまま、<b>最初の 3 回は壁脚を仕込まず</b>、あとの 2 回は壁脚を仕込んで安全ピンを抜いて行います(発射の衝撃で壁脚が誤って発射しないかの確認。FMEA T-02)。</li><li>機体の側面に重心の印を貼り、置いた状態での印の高さを目盛り板で読みます。</li><li>FMEA・安全 6 章の手順で仕込み、発射します。壁脚はストッパ(下向き 25.8°)に当てたままです。</li><li>着地の後、外れた部品、ずれた部品が無いかを点検表で見ます。ストッパの合いマークも見ます。</li><li>動画から、<b>床脚が伸び切った瞬間に壁脚がストッパから浮かないか、浮いたら戻るまでのコマ数</b>と、頂点での印の高さ、離床直後の速さ、離床からの胴体の傾きの変化を読みます。</li><li>5 回繰り返します。5 回の後に、ストッパの角度を測り直します(T-05 e)。</li><li>(できれば)発射台を前傾 20° にし、壁の無い所で 3 回跳ばして、同じようにピッチ角速度を読みます。前傾すると足が台ですべりやすくなるためです。</li></ol></td></tr>
+<tr><th>測る量</th><td>上昇量(頂点 − 初期)、離床の速さ、離床から 100 ms の間の傾きの変化、横への流れ(着地点)、ストッパの角度の変化</td></tr>
+<tr><th>合否</th><td><b>T-06: 5 回の最小の上昇量が 0.40 m 以上。外れた部品が無い。壁脚の誤発射が無い。ストッパの角度が 1° 以上変わらない。壁脚が浮いても 0.12 s(29 コマ。壁に着くまでの飛行時間)以内にストッパへ戻る。</b><br><b>T-07(IMU を足すかの判定): 離床のピッチ角速度が 5 回とも ±1 rad/s(±57 °/s)以内なら、IMU なしで G4 に進みます。</b>1 回でも超えたら、まず電池トレーで重心を合わせ直して 5 回やり直し、それでも超えるなら IMU を足します。読みの誤差は約 ±0.17 rad/s なので、0.8〜1.2 rad/s の回があったら 5 回追加してから決めます(提案)。±3 rad/s まで広がると、計算上の「垂直跳びより高い」割合は 96 % から 31 % に下がります(最終シミュレーション、外乱大)。IMU を足すと 73 % です。</td></tr>
+<tr><th>比べる値</th><td><b>頂点 604 mm(効率 55 % で 505、80 % で 671 mm)</b>、上昇量 500 mm(400〜566 mm)、離床 3.02 m/s(2.68〜3.23)、伸長 約 19 ms。頂点から効率を出し(記録用紙の式)、8 章の手順でモデルに入れます。ピッチ角速度は、T-04 で測った重心ずれから 3 章の表で見積もった値と比べます(1 mm あたり約 0.19 rad/s)。大きく違う場合は、足が床ですべっている、脚が片伸びしている、のどちらかを疑います(動画で足元を見ます)。</td></tr>
+<tr><th>追加(任意)</th><td>重心ずれの効きを確かめる: 床脚の軸から前へ 60 mm の位置に 20 g のおもりを付けると、重心は 20 × 60 ÷ 458.5 = 2.6 mm 動きます(おもり込みの質量)。見込みは 2.6 × 0.19 = 0.50 rad/s の増加です(係数 0.19 は rev.2 の値)。</td></tr>
+</table>
+
+<h3 id="t11">T-11 着地、落下への耐性</h3>
+<figure>
+<svg viewBox="0 0 980 250" xmlns="http://www.w3.org/2000/svg" font-family="sans-serif" font-size="12.5">
+  <defs><marker id="d1" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0,0 L10,4 L0,8 z" fill="#d9661a"/></marker></defs>
+  <rect width="980" height="250" fill="#fff"/>
+  <rect x="40" y="200" width="620" height="16" fill="#cfe9d8" stroke="#1f8a4c"/><text x="46" y="236" font-size="11.5" fill="#1f8a4c">着地面(T-10 で使うものと同じ。布団、クッションなど)</text>
+  <line x1="70" y1="40" x2="70" y2="200" stroke="#333"/><g stroke="#333"><line x1="64" y1="200" x2="76" y2="200"/><line x1="64" y1="147" x2="76" y2="147"/><line x1="64" y1="93" x2="76" y2="93"/><line x1="64" y1="40" x2="76" y2="40"/></g>
+  <g font-size="11.5" text-anchor="end"><text x="60" y="151">0.2 m</text><text x="60" y="97">0.4 m</text><text x="60" y="44">0.65 m</text></g>
+  <g>
+    <rect x="130" y="24" width="60" height="32" rx="4" fill="#eef1f5" stroke="#333"/><rect x="154" y="56" width="10" height="16" fill="#c9d0da" stroke="#333"/><text x="120" y="92" font-size="11.5">1. 床脚の足から</text>
+    <g transform="rotate(90 290 46)"><rect x="260" y="30" width="60" height="32" rx="4" fill="#eef1f5" stroke="#333"/><rect x="284" y="62" width="10" height="16" fill="#c9d0da" stroke="#333"/></g><text x="256" y="100" font-size="11.5">2. 側面から</text>
+    <g transform="translate(0,14) rotate(-110 420 46)"><rect x="390" y="30" width="60" height="32" rx="4" fill="#eef1f5" stroke="#333"/><rect x="450" y="38" width="22" height="14" fill="#fbe5d6" stroke="#d9661a"/></g><text x="376" y="120" font-size="11.5">3. 壁脚の足から</text>
+    <g transform="rotate(180 550 46)"><rect x="520" y="30" width="60" height="32" rx="4" fill="#eef1f5" stroke="#333"/><rect x="544" y="62" width="10" height="16" fill="#c9d0da" stroke="#333"/></g><text x="516" y="92" font-size="11.5">4. 上面から</text>
+  </g>
+  <g stroke="#d9661a" stroke-width="2"><path d="M160 120 V186" marker-end="url(#d1)"/><path d="M290 120 V186" marker-end="url(#d1)"/><path d="M420 130 V186" marker-end="url(#d1)"/><path d="M550 120 V186" marker-end="url(#d1)"/></g>
+  <text x="690" y="60">落とす高さと、当たる速さ √(2 × 9.81 × h)</text>
+  <text x="690" y="88">0.2 m → 1.98 m/s</text><text x="690" y="110">0.4 m → 2.80 m/s</text><text x="690" y="132">0.65 m → 3.57 m/s</text>
+  <text x="690" y="154">0.78 m → 3.91 m/s(おもりだけで確認)</text><text x="690" y="180" fill="#5b6675" font-size="11.5">シミュレーションの着地は 3.9 m/s、胴体から。</text>
+  <text x="690" y="202" fill="#5b6675" font-size="11.5">脚は全部伸ばした状態(段階 0)で落とします。</text><text x="690" y="224" font-size="11.5">5. 電池トレーから(後ろ向き。図は省略)</text>
+</svg>
+<figcaption>図5-2 T-11 の配置。高さは機体のいちばん低い点から着地面の上面までです。低い方から順に行い、各回のあとで点検します。水平の速さ(着地で約 1.6 m/s)はこの試験では再現できません。</figcaption></figure>
+<div class="card" id="surface">
+<h4>着地面の最低の条件(提案。マットは買わず、手持ちのもので作る)</h4>
+<table>
+<tr><th style="width:120px">沈みしろ</th><td><b>50 mm 以上沈むこと。重ねた厚さは 100 mm 以上を目安にする。</b>3.9 m/s を 50 mm で止めると平均 3.9² ÷ (2 × 0.05) = 152 m/s² = 15.5 g。ピークがその 2 倍でも 31 g で、発射で受ける加速度(28〜32 g)と同じ程度に収まります。25 mm しか沈まないと平均だけで 31 g になります</td></tr>
+<tr><th>広さ</th><td>壁から 0.5〜1.5 m(L-SR-05)、左右 1.2 m 以上(着地の目安は壁から約 1.1 m)。最初の数回は、あるだけ広く敷く</td></tr>
+<tr><th>作り方の例</th><td>たたんだ布団か、座布団やクッションを 2 段に並べ、上から毛布を 1 枚かけてすきまをふさぐ。まわりを段ボールの枠で止めてずれないようにする。表面の毛布は、足やノーズが引っかからないよう張っておく</td></tr>
+<tr><th>使う前の確認</th><td>水を入れて 400 g にしたペットボトル(機体と同じ重さ)を、0.78 m の高さ(3.9 m/s)から、四隅と中央の 5 か所へ落とす。<b>底付きの音がしない</b>こと、横から撮った動画で 50 mm 以上沈んでいること、はねて着地面の外へ出ないことを見る。ペットボトルは機体より当たる面が丸いので、合格しても機体で低い高さから確かめる</td></tr>
+</table>
+</div>
+<table>
+<tr><th style="width:120px">目的</th><td>壁蹴りの前に、着地で壊れないことを確かめます(L-FR-13、L-PR-13)。壁蹴りが失敗すると、機体は胴体や壁脚から落ちます。姿勢は選べません。</td></tr>
+<tr><th>手順</th><td><ol><li>着地面を上の条件で確かめます。</li><li>脚を全部伸ばし、電源を入れた状態(SAFE)にします。借用のサーボを守るため、<b>最初はサーボの代わりに同じ質量のおもりを付けた状態</b>で 0.65 m まで行い、合格してからサーボを付けて繰り返します。</li><li>0.2 m、0.4 m、0.65 m の順に、5 つの姿勢で 1 回ずつ落とします(計 15 回)。</li><li>毎回、点検表の 3〜8 番と、サーボの応答(<code>jog</code>)、股のストッパの角度、電池トレーの割れ、ガイドピンの曲がり(足が自重で動くか)を確かめます。</li><li>壊れたら、その高さと姿勢を記録して止めます。</li></ol></td></tr>
+<tr><th>測る量</th><td>各回の破損の有無と場所、点検の結果</td></tr>
+<tr><th>合否</th><td><b>0.65 m から 5 つの姿勢で落として、機能に響く破損が無い</b>(サーボ、基板、爪、ガイド、ストッパ、電池トレー。もう一度仕込んで発射できること)。</td></tr>
+<tr><th>比べる値</th><td>シミュレーションの着地は 3.9 m/s(0.5 × 0.4017 × 3.9² = 3.1 J)、最初に当たるのは胴体、壁から約 1.1 m。このうち鉛直の成分は約 3.55 m/s で、落下高さ 0.64 m に当たります。要求の 0.65 m(3.57 m/s)はこれに合わせた値です。着地面の確認に使う 0.78 m は、3.9 m/s を全部鉛直とみた厳しめの高さです。電池トレーは後ろへ 134 mm 張り出しているので、最初に当たりやすい場所です(FMEA P-05)。</td></tr>
+</table>
+
+<h3 id="t10">T-10 壁蹴り(構成A)</h3>
+<figure>
+<svg viewBox="0 0 980 400" xmlns="http://www.w3.org/2000/svg" font-family="sans-serif" font-size="12.5">
+  <defs><marker id="w1" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0,0 L10,4 L0,8 z" fill="#d9661a"/></marker></defs>
+  <rect width="980" height="400" fill="#fff"/>
+  <text x="20" y="26" font-weight="700">横から見た図(1 m = 300 px)</text>
+  <!-- wall at right x=860, floor y=340 -->
+  <rect x="860" y="40" width="16" height="300" fill="#d8d3cb" stroke="#8a8378"/><text x="884" y="60" fill="#5b6675">壁A</text>
+  <text x="884" y="150" fill="#5b6675" font-size="11.5">足が当たる高さ</text><text x="884" y="166" fill="#5b6675" font-size="11.5">に紙を貼る</text><rect x="856" y="130" width="4" height="90" fill="#fff" stroke="#1f6fb5"/>
+  <line x1="60" y1="340" x2="876" y2="340" stroke="#8a8378" stroke-width="3"/>
+  <!-- landing surface 0.6-1.5 m from wall: x=410..680 -->
+  <rect x="410" y="322" width="300" height="18" fill="#cfe9d8" stroke="#1f8a4c"/><text x="410" y="360" font-size="11.5" fill="#1f8a4c">着地面(壁から 0.5〜1.5 m。条件は T-11)</text>
+  <!-- stand at 290 mm: x=860-87=773 -->
+  <polygon points="740,340 800,340 800,322" fill="#c9b79a" stroke="#8a7a5c"/>
+  <g transform="rotate(20 770 318)"><rect x="746" y="292" width="48" height="26" rx="4" fill="#eef1f5" stroke="#333"/></g>
+  <text x="700" y="388" font-size="11.5">発射台(前傾 20°、壁まで 300 mm)</text><line x1="770" y1="376" x2="770" y2="344" stroke="#333"/>
+  <line x1="773" y1="350" x2="860" y2="350" stroke="#1f6fb5"/><line x1="773" y1="345" x2="773" y2="355" stroke="#1f6fb5"/><line x1="860" y1="345" x2="860" y2="355" stroke="#1f6fb5"/>
+  <!-- trajectory: launch -> wall contact (~0.42 m high: y=340-126=214) -> apex 711mm (y=127) -> land at 0.86 m (x=602) -->
+  <path d="M776 296 Q 812 232, 846 214" fill="none" stroke="#d9661a" stroke-width="2" stroke-dasharray="6 4"/>
+  <path d="M846 214 Q 740 4, 532 318" fill="none" stroke="#d9661a" stroke-width="2" stroke-dasharray="6 4" marker-end="url(#w1)"/>
+  <circle cx="846" cy="214" r="5" fill="#d9661a"/><text x="760" y="218" fill="#d9661a" font-size="11.5" text-anchor="end">壁を蹴る</text>
+  <line x1="640" y1="130" x2="800" y2="130" stroke="#d9661a" stroke-dasharray="2 3"/><text x="636" y="131" fill="#d9661a" font-size="11.5" text-anchor="end">頂点(見込み 645 mm)</text>
+  <line x1="640" y1="149" x2="800" y2="149" stroke="#1f8a4c" stroke-dasharray="2 3"/><text x="560" y="218" fill="#1f8a4c" font-size="11.5" text-anchor="end">緑の線 = 同じ日の垂直跳び</text><text x="560" y="234" fill="#1f8a4c" font-size="11.5" text-anchor="end">の頂点(見込み 604 mm)</text>
+  <!-- scale board -->
+  <rect x="330" y="40" width="20" height="288" fill="#fbfbf6" stroke="#8a8378"/><text x="240" y="60" font-size="11.5" fill="#5b6675">目盛り板</text><text x="216" y="76" font-size="11.5" fill="#5b6675">(機体の面の後ろ)</text>
+  <!-- cameras -->
+  <rect x="60" y="180" width="44" height="30" fill="#5b6675"/><text x="60" y="230" font-size="11.5">カメラ 1: 真横、2〜3 m</text><text x="60" y="246" font-size="11.5" fill="#5b6675">高さ 0.5 m、240 コマ/秒</text>
+  <text x="60" y="290" font-size="11.5">カメラ 2: 壁の正面(機体の後ろ上方)から</text><text x="60" y="306" font-size="11.5" fill="#5b6675">片当たりと横への流れを見る</text>
+</svg>
+<figcaption>図5-3 T-10 の配置。軌道の線は見込みを示す模式図で、測定値ではありません。壁の足が当たる高さに紙を貼ると、ゴムの跡から足のすべりの長さと片当たりが読めます。区画と人の位置は FMEA・安全の図 4-2 です。</figcaption></figure>
+<table>
+<tr><th style="width:120px">目的</th><td>必須の要件「床から跳び、壁を 1 回蹴って、上へ跳ぶ」を確かめます(L-FR-02、L-PR-02〜06、L-PR-10)。</td></tr>
+<tr><th>前提</th><td><b>着地の備え:</b> 最終計算では、蹴った後に機体が約 3.7 m/s で<b>胴体から</b>落ちます(発射点から約 0.65 m)。T-11 の条件を満たす柔らかい着地面(布団・クッションなどを重ねたもの)を置き、胴体の最初に当たる面(胴体の下面の角と電池トレーの後端)に、壊れてもよい<b>犠牲バンパ</b>(EVA スポンジ K-36 の切れ端を両面テープで貼る。提案)を付けてあること。バンパがつぶれたら貼り替えます。<br>G0〜G3 と、G4 の中の T-08(摩擦)、T-11(落下)に合格していること。T-07 で、離床のピッチ角速度が ±1 rad/s 以内に入っていること。T-06 で測った効率から、8 章の手順で発射条件(前傾、壁距離)を計算し直してあること。同じ日に垂直跳び(前傾 0°、壁なし)を 3 回行い、頂点の平均を出しておくこと。</td></tr>
+<tr><th>手順</th><td><ol><li>発射台を、計算し直した前傾と壁距離に置きます(初期値は前傾 20°、床脚の軸から壁面まで 300 mm、ストッパは穴 30° + シム 2 mm で 25.8°)。</li><li>FMEA・安全 6 章の手順で仕込み、発射します。</li><li>毎回、動画 2 本、壁の紙の跡、着地の後の脚の状態(伸びたか、縮んだままか)、着地点(壁からの距離と横のずれ)を記録します。</li><li><b>毎回、次を撃つ前に股のストッパを点検します。</b>(1) ゴム(EVA)の切れ、はがれ、つぶれ。(2) <b>壁脚のガイドピン(焼入れシャフト 2 本)の曲がり</b>(足が自重でなめらかに動くか、平らな当てとのすきま。最終計算の足先の横力 102 N でピンの余裕は約 1.27 に下がる見込みなので、<b>蹴りのたびに毎回</b>見る。5 回ごとにピンを外して平らな板の上で転がし、振れを見る。開発計画の B-8)。(3) 板の穴の白化、ひび。(4) S2 を脱力し、脚を手で回したときのギヤの引っかかり。(5) ストッパの角度(T-05 e)は 5 回ごと。どれか 1 つでも異常があれば、そこで止めます。</li><li><b>調整:</b> 最初の 5 回で、足が先に当たらない、または頂点が伸びない場合は、3 つの量のうち 1 つだけを変えます(壁距離 ±40 mm、前傾は 18°(発射台は 20° まで)、ストッパの角度はシム 1 枚 = 2.1°。壁距離から先に試します)。変えたら用紙に書きます。</li><li><b>本番:</b> 条件を固定して連続 5 回(必須)。合格したら続けて計 10 回(理想)。</li><li><b>距離の許容:</b> 壁距離を +20 mm、−20 mm にして各 3 回(L-PR-02)。</li></ol></td></tr>
+<tr><th>成功の定義</th><td>1 回の試行が「成功」とは、次の 4 つを全部満たすことです(L-FR-02、シミュレーションの成功判定と同じ)。(1) 最初に壁に触れるのが壁脚の足。(2) 足が壁に触れている間に脚が伸びる。(3) 壁を離れるときの上向きの速さが、着くときより大きい(Δvz &gt; 0)。(4) 壁から離れる向きに動く。</td></tr>
+<tr><th>測る量</th><td>成功の 4 項目、着く前と離れた後の速さ(水平、鉛直)、Δvz、接触のコマ数、頂点の高さ、足のすべり、着く直前の脚の世界角、着地点</td></tr>
+<tr><th>合否</th><td><b>必須: 条件を変えない連続 5 回のうち 3 回以上が成功し、成功した回の頂点の平均が、同じ日の垂直跳びの頂点の平均より高い</b>(L-PR-05)。<b>10 回の後も、ストッパの角度が 25.8 ± 2°、壁脚のガイドピンに曲がりが無い。</b><br><b>ゲート G4: 続けて計 10 回のうち 8 回以上</b>(開発計画・DR の条件。L-PR-05 の理想と同じ)。<br>目標: 頂点の差 ≥ +30 mm(L-PR-04)、Δvz ≥ +0.2 m/s(L-PR-03)、足のすべり 5 mm 以下、着く直前の世界角が 31〜52°、壁距離 ±20 mm でも成功。</td></tr>
+<tr><th>比べる値</th><td>3 章の表。<b>頂点の差の見込み +41 mm(壁蹴り後 645 mm、垂直跳び 604 mm)</b>は、7 章の高さの不確かさ(約 ±15 mm)の約 2.7 倍しかありません。1 回ごとの判定は怪しいので、同じ日の垂直跳びと壁蹴りを各 5〜10 回跳び、平均の差を、それぞれのばらつき(標準偏差)と比べて判断します。外乱大では +30 mm に届かない回が約半分ある計算です。効率が 55 % なら差は +25 mm まで小さくなります。Δvz(+0.33 m/s)は、前後 2 つの速さ(各 ±0.15 m/s)の差なので、最悪 ±0.30 m/s の誤差があります。<b>Δvz は参考にとどめ、主な判定は頂点で行います。</b>壁が無い場合(前傾 20° のまま跳ぶだけ)の頂点は 549 mm の見込みです。</td></tr>
+</table>
+
+<h3 id="t12">T-12 2 回蹴り(構成B)</h3>
+<table>
+<tr><th style="width:120px">目的</th><td><b>保留です。この計画では行いません。</b>要求仕様書で L-FR-10、L-PR-12 が「将来」に移ったためです。rev.1 の形での計算では、2 回目の蹴りで頂点が伸びる条件が見つかりませんでした。再開するときのために、前提と比べる値だけを残します。</td></tr>
+<tr><th>前提</th><td>G4 に合格していること。構成B(489.0 g)の 2 回蹴りのシミュレーションを CAD rev.2 の形でやり直し、試す価値のある条件が見つかっていること(未実施)。CAD rev.2.1 の後ろ脚にはストッパが無く、S3 が保持する形なので、その荷重と精度を確かめてあること。G1〜G3 を構成B でやり直していること。<b>前提がそろわなければ、この試験は行いません。</b></td></tr>
+<tr><th>手順</th><td>T-10 と同じ配置に、向かいの壁 B を立てます(L-EN-05)。壁の間隔は、やり直したシミュレーションの値を使います。2 回目の離壁の後に大きな回転が残る見込みなので、着地面を広げ、区画を前後に 0.5 m 広げます。</td></tr>
+<tr><th>合否</th><td><b>5 回中 1 回以上、2 回目も Δvz &gt; 0 で、頂点が同じ日の 1 回蹴りの頂点より高い</b>(回数は提案。再開するときの目安)。</td></tr>
+<tr><th>比べる値</th><td>構成B の 1 回蹴り: 到達 (+0.85, +1.77) → 離壁 (−1.18, +2.06) m/s、558 → 621 mm(+64 mm)。2 回目の値は、計算し直してから書き足します。</td></tr>
+</table>
+
+<h2 id="record">6. 記録用紙</h2>
+<p>印刷して使います。試験の日ごとに「共通」を 1 枚、試験ごとに該当する用紙を使います。空欄は試験をする人が書きます。</p>
+<h4>共通(試験の日ごと)</h4>
+<table>
+<tr><th style="width:18%">日付</th><td style="width:32%">&nbsp;</td><th style="width:18%">場所、床材、壁材</th><td>&nbsp;</td></tr>
+<tr><th>操作者</th><td>&nbsp;</td><th>立会い(区画と時間)</th><td>&nbsp;</td></tr>
+<tr><th>構成(A / B)</th><td>&nbsp;</td><th>機体の質量(g)</th><td>&nbsp;</td></tr>
+<tr><th>スケッチの版、切替(USE_PWM など)</th><td>&nbsp;</td><th>プリント材料</th><td>&nbsp;</td></tr>
+<tr><th>電池の種類、電圧(前 / 後)</th><td>&nbsp;</td><th>室温(℃)</th><td>&nbsp;</td></tr>
+<tr><th>カメラ(コマ/秒、解像度、距離)</th><td>&nbsp;</td><th>目盛り板と機体の面の距離(mm)</th><td>&nbsp;</td></tr>
+<tr><th>ストッパの角度(°)、2 kg で下がる角度(°)、stopBody、press</th><td>&nbsp;</td><th>電池トレーの位置(印から mm)</th><td>&nbsp;</td></tr>
+<tr><th>全員の保護めがね</th><td>良 □</td><th>累計の発射回数(床 / 壁)</th><td>&nbsp;</td></tr>
+</table>
+<h4>T-01 ばね</h4>
+<table>
+<tr><th>ばねの番号</th><th class="num">自由長(mm)</th><th class="num">圧縮 20 mm の力(N)</th><th class="num">圧縮 50 mm の力(N)</th><th class="num">k(N/mm)</th><th>使う脚</th></tr>
+<tr><td>設計値</td><td class="num">100</td><td class="num">13.6</td><td class="num">34.0</td><td class="num">0.68</td><td>―</td></tr>
+<tr><td>1</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td></tr>
+<tr><td>2</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td></tr>
+<tr><td>3</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td></tr>
+<tr><td>4</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td></tr>
+<tr><td>5</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td></tr>
+<tr><td colspan="2">床脚のエネルギー(2.43〜3.29 J)</td><td colspan="2">&nbsp;</td><td colspan="2">合 □ ／ 否 □</td></tr>
+<tr><td colspan="2">壁脚のエネルギー(1.32〜1.78 J)</td><td colspan="2">&nbsp;</td><td colspan="2">合 □ ／ 否 □</td></tr>
+</table>
+<h4>T-02 爪</h4>
+<table>
+<tr><th>項目</th><th class="num">基準</th><th class="num">1</th><th class="num">2</th><th class="num">3</th><th class="num">4</th><th class="num">5</th><th>判定</th></tr>
+<tr><td>床脚 150 N を 10 分保持</td><td class="num">外れない</td><td colspan="5">&nbsp;</td><td>合 □ ／ 否 □</td></tr>
+<tr><td>壁脚 102 N を 10 分保持</td><td class="num">外れない</td><td colspan="5">&nbsp;</td><td>合 □ ／ 否 □</td></tr>
+<tr><td>床脚の尾を引く力(N)</td><td class="num">57 以下</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td><td>合 □ ／ 否 □</td></tr>
+<tr><td>壁脚の作動荷重(ノーズ、N)</td><td class="num">7.5 以下</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td><td>合 □ ／ 否 □</td></tr>
+<tr><td>鋼ナットの浮き、面の圧痕</td><td class="num">無い</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td><td>合 □ ／ 否 □</td></tr>
+<tr><td>ピンを差して 21 N</td><td class="num">外れない</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td><td>合 □ ／ 否 □</td></tr>
+</table>
+<h4>T-06、T-07 垂直跳び</h4>
+<table>
+<tr><th class="num">回</th><th>壁脚(なし / 仕込み)</th><th class="num">初期の印の高さ(mm)</th><th class="num">頂点の印の高さ(mm)</th><th class="num">上昇量(mm)</th><th class="num">離床の速さ(m/s)</th><th class="num">100 ms の傾きの変化 Δθ(°)</th><th class="num">ω = Δθ ÷ 0.1 s(°/s)</th><th>外れ、誤発射</th></tr>
+<tr><td class="num">1</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td></tr>
+<tr><td class="num">2</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td></tr>
+<tr><td class="num">3</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td></tr>
+<tr><td class="num">4</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td></tr>
+<tr><td class="num">5</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td></tr>
+<tr><td colspan="4">最小の上昇量(400 mm 以上)／ 最大の |ω|(57 °/s 以内で IMU なし)</td><td colspan="3">&nbsp;</td><td colspan="2">合 □ ／ 否 □</td></tr>
+<tr><td colspan="4">効率 = 質量 × 9.81 × 離床後の上昇 ÷ 床ばねのエネルギー(8 章)</td><td colspan="5">&nbsp;</td></tr>
+</table>
+<h4>T-09 接触トリガ(振り子)</h4>
+<table>
+<tr><th class="num">速さ(m/s)</th><th class="num">α(°)</th><th class="num">作動した回数 / 10</th><th class="num">接触から伸び始めまで(コマ)最大</th><th>気づいたこと(片当たり、足の縁が先、など)</th></tr>
+<tr><td class="num">0.25</td><td class="num">39</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td></tr>
+<tr><td class="num">0.5</td><td class="num">32 / 39 / 50</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td></tr>
+<tr><td class="num">0.7</td><td class="num">32 / 39 / 50</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td></tr>
+<tr><td class="num">1.0</td><td class="num">32 / 39 / 50</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td></tr>
+<tr><td colspan="2">手で押す 20 回(電源切)</td><td>/ 20</td><td colspan="2">ピンを差して 5 回: 外れた回数 = </td></tr>
+</table>
+<h4>T-10 壁蹴り(1 行が 1 回)</h4>
+<table style="font-size:13px">
+<tr><th class="num">回</th><th class="num">前傾(°)</th><th class="num">壁距離(mm)</th><th class="num">着く直前の世界角(°)</th><th>足が先</th><th>接触中に伸びた</th><th class="num">着く前 vz</th><th class="num">離れた後 vz</th><th class="num">頂点(mm)</th><th class="num">すべり(mm)</th><th class="num">着地点(mm)</th><th>着地後、壁脚は伸びていた</th><th>ストッパ、パイプの点検</th><th>成功</th></tr>
+<tr><td class="num">1</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td><td>□</td><td>□</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td><td>□</td></tr>
+<tr><td class="num">2</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td><td>□</td><td>□</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td><td>□</td></tr>
+<tr><td class="num">3</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td><td>□</td><td>□</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td><td>□</td></tr>
+<tr><td class="num">4</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td><td>□</td><td>□</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td><td>□</td></tr>
+<tr><td class="num">5</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td><td>□</td><td>□</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td><td>□</td></tr>
+<tr><td colspan="6">同じ日の垂直跳びの頂点(3 回の平均、mm)</td><td colspan="3">&nbsp;</td><td colspan="2">成功の回数 / 5</td><td colspan="3">&nbsp;</td></tr>
+<tr><td colspan="6">成功した回の頂点の平均 − 垂直跳びの頂点(mm)</td><td colspan="3">&nbsp;</td><td colspan="2">判定(3 回以上、差 &gt; 0)</td><td colspan="3">合 □ ／ 否 □</td></tr>
+</table>
+<h4>T-13 サーボ巻き上げ(任意)</h4>
+<table>
+<tr><th>おもり(kg)</th><th class="num">0.5</th><th class="num">1</th><th class="num">2</th><th class="num">4</th><th class="num">6</th><th class="num">8</th><th class="num">10</th></tr>
+<tr><td>60° 巻き切れたか</td><td>□</td><td>□</td><td>□</td><td>□</td><td>□</td><td>□</td><td>□</td></tr>
+<tr><td>速さ(mm/s)。見込み 92、88</td><td>&nbsp;</td><td>&nbsp;</td><td>―</td><td>―</td><td>―</td><td>―</td><td>―</td></tr>
+</table>
+<p>T-03、T-04、T-05、T-08、T-11 は、各試験の表の「測る量」をそのまま列にした用紙を使います(回数 × 測る量)。</p>
+
+<h2 id="uncert">7. 測定の不確かさ</h2>
+<h3>7.1 スマートフォンの 240 コマ/秒で読めること</h3>
+<table>
+<tr><th>読む量</th><th class="num">分解能、不確かさ</th><th>計算</th><th>足りるか</th></tr>
+<tr><td>時間の刻み</td><td class="num">4.17 ms</td><td>1 ÷ 240</td><td>―</td></tr>
+<tr><td>離床直後の 1 コマの移動</td><td class="num">13.1 mm</td><td>3.15 m/s ÷ 240</td><td>離床の瞬間は ±1 コマ(±4 ms)でしか決まりません</td></tr>
+<tr><td>頂点付近の 1 コマの移動</td><td class="num">0.09 mm</td><td>0.5 × 9.81 × (1/240)²</td><td>頂点の高さは、コマの刻みでは制限されません</td></tr>
+<tr><td>画素の大きさ</td><td class="num">約 1.1 mm</td><td>縦 1.2 m を 1080 画素で写す場合。1200 ÷ 1080。720 画素なら 1.7 mm(スローモーションの解像度は機種によるので未確認)</td><td>印の中心を ±2 画素で読むと ±2〜3 mm</td></tr>
+<tr><td>視差(目盛り板と機体の面のずれ)</td><td class="num">約 ±12 mm</td><td>目盛り板が機体の面より 100 mm 後ろ、カメラが 2.5 m、カメラの高さから 0.3 m 離れた点で、0.3 × 100 ÷ 2500 = 0.012 m</td><td>いちばん大きい。カメラを遠くに置く、目盛り板を機体の面に近づける、カメラの高さを頂点に合わせる</td></tr>
+<tr><td><b>高さ(まとめ)</b></td><td class="num"><b>約 ±15 mm</b></td><td>視差 12 mm と読み 3 mm の単純な和</td><td>合格の線 0.40 m に対して 4 %。頂点の差 +41 mm(見込み)は約 2.7 倍で、1 回ごとでは怪しいので平均で見ます</td></tr>
+<tr><td>高さ(滞空時間から。確かめ用)</td><td class="num">約 ±13 mm</td><td>離床後の上昇 h = g T² ÷ 8。h = 3.02² ÷ 19.62 = 0.465 m なら T = 0.616 s。離床と着地で各 ±1 コマ、計 ±8.3 ms。Δh ÷ h = 2 × 8.3 ÷ 616 = 2.7 %</td><td>離床と着地の高さが同じ場合(垂直跳び)だけ使えます</td></tr>
+<tr><td><b>速さ</b></td><td class="num"><b>約 ±0.15 m/s</b></td><td>5 コマ(20.8 ms)の移動量で割る。3.02 m/s なら 63 mm。両端の読み ±3 mm で 3 ÷ 63 = 5 %。値は 5 コマの中央の時刻の速さ(その間に重力で 0.2 m/s 変わります)</td><td>Δvz の見込みは +0.33 m/s。前後 2 つの差なので誤差は最悪 ±0.30 m/s で、Δvz &gt; 0 の判定は余裕が小さい。主な判定は頂点の高さで行います</td></tr>
+<tr><td>壁との接触時間</td><td class="num">±1 コマ(±4.2 ms)</td><td>25 ms は 6.0 コマ</td><td>±17 %。「23 ms と 25 ms」の違いは読めません</td></tr>
+<tr><td>トリガの遅れ</td><td class="num">1 コマ未満は読めない</td><td>5 ms は 1.2 コマ</td><td>直接は読めません。「2 コマ以内」で代用します(L-PR-09 の注のとおり)</td></tr>
+<tr><td>ピッチ角速度(動画)</td><td class="num">約 ±0.17 rad/s</td><td>100 ms 離れた 2 コマの傾きを各 ±0.7° で読むと、差は ±1°。1° ÷ 0.1 s = 10 °/s</td><td>±1 rad/s の判定に対して 1/6。境目(0.8〜1.2 rad/s)では回数を足して決めます</td></tr>
+</table>
+<h3>7.2 そのほかの測定器</h3>
+<table>
+<tr><th>測定器</th><th>読む量</th><th class="num">不確かさ(見積り)</th><th>備考</th></tr>
+<tr><td>吊りはかり</td><td>ばねの力、解除力</td><td class="num">分解能 50 g = 0.49 N の機種の場合</td><td><b>無くてもよい。</b>安いものの分解能は未確認。ばね定数は、力の差 20.4 N に対して ±0.7 N(3.4 %)、長さ 30 mm に対して ±1 mm(3.3 %)で、合わせて約 ±5 %。要求の ±15 % の判定に足ります。壁脚の作動荷重(約 6〜7 N)には分解能が粗い(7 %)ので、水を入れた容器の重さで引く方を勧めます</td></tr>
+<tr><td>水のおもり(台所はかりで量る)</td><td>ばねの力、保持、作動荷重</td><td class="num">±1 g = ±0.01 N。水を足す刻みで決まる(20 g ずつなら ±0.2 N)</td><td>糸を丸棒に掛けて向きを変えると、丸棒の摩擦の分だけ重めに出ます。行きと戻りの平均を取ります</td></tr>
+<tr><td>台所はかり</td><td>質量</td><td class="num">±1 g</td><td>最大のひょう量(2〜3 kg が多い)を確かめる</td></tr>
+<tr><td>体重計</td><td>仕込み力</td><td class="num">±100 g = ±1 N</td><td>112 N に対して 1 %。最大値は目で読むので、動画に撮ると確実</td></tr>
+<tr><td>定規、刃の上のつり合い</td><td>重心</td><td class="num">±1 mm</td><td>ピッチ角速度に直すと ±0.19 rad/s</td></tr>
+<tr><td>傾けて測る摩擦</td><td>μ</td><td class="num">約 ±0.01(読みだけ)</td><td>b = 300 mm、h = 180 mm を各 ±2 mm で読む場合。実際は、すべり出しの見極めと回ごとのばらつきの方が大きい(5 回の最小で判定)</td></tr>
+<tr><td>スマートフォンの傾斜計</td><td>ストッパの角度、前傾</td><td class="num">±0.5° 程度(推定)</td><td>同じ面で上下を入れ替えて 2 回測り、平均を取ります。許容(±2°、±6°)に対して足ります</td></tr>
+<tr><td>ジャイロ(IMU を載せた場合だけ)</td><td>ピッチ角速度</td><td class="num">1 段 0.061 °/s。感度の誤差は 3 % と仮定(推定)</td><td>基準構成にはありません。伸長中は振動で読めないので、離床 + 20〜60 ms の平均を使います</td></tr>
+</table>
+
+<h2 id="feedback">8. 試験の結果をシミュレーションに戻す</h2>
+<figure>
+<svg viewBox="0 0 980 250" xmlns="http://www.w3.org/2000/svg" font-family="sans-serif" font-size="12.5">
+  <defs><marker id="e1" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0,0 L10,4 L0,8 z" fill="#333"/></marker></defs>
+  <rect width="980" height="250" fill="#fff"/>
+  <rect x="20" y="30" width="210" height="150" rx="8" fill="#e9f6ee" stroke="#1f8a4c"/>
+  <text x="32" y="54" font-weight="700">実機で測る</text><text x="32" y="78">T-01 ばね定数</text><text x="32" y="98">T-04 質量、重心</text><text x="32" y="118">T-06 効率</text><text x="32" y="138">T-07 ピッチ角速度</text><text x="32" y="158">T-08 摩擦、T-09 トリガ</text>
+  <rect x="280" y="30" width="210" height="150" rx="8" fill="#eef5fb" stroke="#1f6fb5"/>
+  <text x="292" y="54" font-weight="700">モデルの仮定を置き換える</text><text x="292" y="78">ばね、質量、慣性</text><text x="292" y="98">案内の減衰(効率)</text><text x="292" y="118">外乱の分布</text><text x="292" y="138">μ、トリガの力と遅れ</text>
+  <rect x="540" y="30" width="190" height="150" rx="8" fill="#eef5fb" stroke="#1f6fb5"/>
+  <text x="552" y="54" font-weight="700">探し直す(study_final.py)</text><text x="552" y="78">前傾、壁距離、ストッパ角</text><text x="552" y="98">± 20 mm でも成立</text><text x="552" y="118">μ = 0.6 でも成立</text><text x="552" y="148" fill="#5b6675" font-size="11.5">ベイズ最適化は任意</text>
+  <rect x="780" y="30" width="180" height="150" rx="8" fill="#fdecea" stroke="#c0392b"/>
+  <text x="792" y="54" font-weight="700">T-10 壁蹴り</text><text x="792" y="78">3 つの量を設定</text><text x="792" y="98">速さ、頂点、接触時間</text><text x="792" y="118">を読む</text>
+  <g stroke="#333" stroke-width="2" fill="none"><path d="M230 105 H276" marker-end="url(#e1)"/><path d="M490 105 H536" marker-end="url(#e1)"/><path d="M730 105 H776" marker-end="url(#e1)"/><path d="M870 180 V214 H385 V184" marker-end="url(#e1)"/></g>
+  <text x="628" y="234" text-anchor="middle" fill="#5b6675">合わなければ、接触の柔らかさ(時定数)や片当たりの扱いを見直して、もう一度</text>
+</svg>
+<figcaption>図8-1 試験とシミュレーションの行き来。左の測定は、機体を壁に向けて飛ばす前に全部そろいます。壁蹴りの試験に入る前に、発射条件を一度計算し直します。</figcaption></figure>
+<table>
+<tr><th>測った量(試験)</th><th>置き換える仮定(いまの値)</th><th>置き換え方</th><th>効き方の目安</th></tr>
+<tr><td>ばね定数(T-01)</td><td>0.68 N/mm、床 2.86 J、壁 1.55 J</td><td>実測の k の合計でエネルギーを計算し直す</td><td>頑健性の計算は ±15 % を含めて成立</td></tr>
+<tr><td>質量、重心、(できれば)慣性(T-04)</td><td>438.5 g、重心は床脚の軸の上(x −0.08 mm)、ピッチ慣性 0.002971 kg·m²(CAD rev.2.2)</td><td>実測の質量と重心ずれを入れる。慣性は CAD の値を、実測の質量の比で直して使う</td><td>30 g 増えても頂点の差はほぼ同じ(+41〜+42 mm、最終計算)。重心が前後に 5 mm ずれると +16〜+40 mm。垂直跳びも壁蹴り後も、絶対値は重いほど下がる</td></tr>
+<tr><td><b>効率</b>(T-06)</td><td>70 %(未検証の仮定)。案内の粘性減衰で合わせてある</td><td>効率 = 質量 × 9.81 × (離床後の上昇) ÷ (床ばねのエネルギー)。例: 0.4385 × 9.81 × 0.465 ÷ 2.86 = 0.70。この値になるように減衰を合わせ直す。<b>床脚だけの試験機(2 章の G2.5)で先に測れる</b></td><td>いちばん効く。55 % なら垂直跳び 505 mm・頂点の差 +25 mm、80 % なら 671 mm・+50 mm(最終計算)。減衰ゼロでの上限は 82.2 %</td></tr>
+<tr><td><b>離床のピッチ角速度</b>(T-07)</td><td>重心ずれ ±5 mm で約 ±1 rad/s。追加の外乱は ±3 rad/s の一様分布</td><td>5 回の平均とばらつきを、外乱の分布として入れる</td><td>基準方式は −0.5〜+1 rad/s で垂直跳びを上回る。±3 rad/s では 31 %、IMU を足すと 73 %(最終計算)</td></tr>
+<tr><td><b>摩擦係数</b>(T-08)</td><td>設計値 0.8、外乱 0.5〜1.0</td><td>5 回の最小と平均を入れる</td><td>頂点の差は μ 0.4 で +37、0.5 で +40、0.6 以上で +41 mm(最終計算)</td></tr>
+<tr><td>トリガの作動荷重と遅れ(T-02、T-09)</td><td>6.1 N、行程 2.03 mm、機械遅れ 2 ms</td><td>実測の荷重と行程、コマ数からの遅れの上限を入れる</td><td>7.4 N でも成立(要る速さ 0.27〜0.48 m/s)。遅れは 0〜5 ms を外乱に含めて計算済み</td></tr>
+<tr><td>ストッパの角度と固さ(T-05)</td><td>25.8°(穴 30° + シム 2 mm、外乱 ±2°)、40 N·m/rad(CAD の見積り 23〜67)</td><td>実測の角度と、2 kg での下がりから出した固さを入れる</td><td>角度は ±4.2° で頂点の差 +40〜+44 mm。固さ 10〜160 で +47〜+39 mm、ストッパのモーメントは 1.6〜4.7 N·m(最終計算)</td></tr>
+<tr><td>接触時間、すべり、離壁後の回転(T-10)</td><td>接触の時定数 3 ms</td><td>動画の接触のコマ数と、紙の跡のすべりに合うように直す</td><td>基準は接触 25 ms、ゴム中心の移動 1.0 mm、離壁後 +6.4 rad/s(最終計算)</td></tr>
+</table>
+<div class="note">シミュレーションに入っていないもの(ロールとヨー、片当たり、部品のたわみ、爪の摩擦、ゴムの粘弾性、発射台の案内柱とのこすれ、発射台のすべり、空気抵抗)は、数字を置き換えても埋まりません。T-10 で「モデルは成功と言うのに実機は失敗する」場合は、まずカメラ 2(正面)の動画で片当たりと横への回転を見ます。</div>
+
+<h2 id="open">9. 決まっていないこと</h2>
+<table>
+<tr><th>項目</th><th>いまの状況</th><th>決め方</th></tr>
+<tr><td>壁材と床材</td><td>未定(L-EN-03)</td><td>T-08 で候補を測って決める</td></tr>
+<tr><td>仕込み治具と、T-02・T-03 の台</td><td>提案のみ。未設計</td><td>G1 の前に作る。同じ台を仕込み、保持、台上発射に使えるようにする</td></tr>
+<tr><td>作動荷重の余裕</td><td>計算 6.1 N、寸法が 0.3 mm ずれると 7.4 N。上限 7.5 N に対して余裕がほとんど無い。要求仕様書 L-PR-09 の表記は 7 N のまま</td><td>T-02 で測り、ナットの位置と棒のすきまで合わせる</td></tr>
+<tr><td>床脚が伸び切る瞬間の壁脚の浮き</td><td>CAD rev.2.1 の粗い見積りでは、胴体だけが減速して脚がストッパから浮く。シミュレーションに入っていない</td><td>T-06 の動画で、浮きの大きさと戻るまでの時間を見る</td></tr>
+<tr><td>壁脚の足先の横力</td><td>最終計算で最大 102 N。CAD の強度確認(横力 49.8 N)の約 2 倍。比例させるとピンの余裕は 2.60 → 約 1.27 で、最大の時刻と脚の伸びを含めた確認がまだ(開発計画の B-8)</td><td>CAD で確かめ直すまで、T-10 では毎回ピンの曲がりを点検し、5 回ごとに外して転がして見る(提案)</td></tr>
+<tr><td>股のストッパのゴム</td><td>CAD rev.2.2 で柔らかい NBR(硬さ 50 程度、t4 を 2 枚重ね)に決めた。硬さは仮定で、速い荷重での固さ、寿命も未確認</td><td>T-05 g で固さを測って選ぶ。T-10 の点検で寿命を見る</td></tr>
+<tr><td>着地面</td><td>最低の条件は提案。手持ちのもので満たせるか未確認</td><td>T-11 の「使う前の確認」</td></tr>
+<tr><td>借用品を壊す試験をどこまで行うか</td><td>T-11、T-13 は借用サーボに負担をかける</td><td>貸し主に確かめる。T-11 は先に代わりのおもりで行う</td></tr>
+<tr><td>スローモーションの解像度</td><td>機種によるので未確認</td><td>使う機種で目盛り板を写し、1 画素の大きさを実測する</td></tr>
+<tr><td>糸(T-06、T-09)</td><td>品物が未確認</td><td>軽くて伸びない糸(釣り糸など)。T-09 の前に機体の重さの 5 倍(約 20 N)で引いて切れないことを確かめる(提案)</td></tr>
+<tr><td>構成B の試験条件</td><td>549.0 g(CAD rev.2.2)での 2 回蹴りのシミュレーションが未実施。2 回目の蹴りは高さが増えない見込み(rev.1・rev.2 の計算)</td><td>G4 に合格してから決める</td></tr>
+<tr><td>繰返しの寿命(何回撃てるか)</td><td>計画に入れていない</td><td>T-03 と T-10 の累計の回数と、10 回ごとの解除力の記録から見る</td></tr>
+</table>
+
+</main>
+</body>
+</html>

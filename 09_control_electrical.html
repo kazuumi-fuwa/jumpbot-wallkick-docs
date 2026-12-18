@@ -1,0 +1,769 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WK-L 制御・電装仕様書</title>
+<link rel="stylesheet" href="style.css">
+<style>
+pre.src{font-family:Consolas,"Cascadia Mono",monospace;font-size:12.5px;line-height:1.5;background:#1c2430;color:#e6ebf2;padding:12px 16px;border-radius:8px;overflow-x:auto;margin:10px 0}
+pre.src .c{color:#8fa3b8}
+</style>
+</head>
+<body>
+<header class="top">
+  <h1>WK-L(KRSサーボ+Arduino UNO R4 案)制御・電装仕様書</h1>
+  <p>電源と配線、ピン割当、サーボの信号、状態機械、壁脚の狙い方、時間の割付、記録、パラメータ、異常時の動作、オプション(離床検出線、IMU、ICS)、立上げ手順をまとめた文書です。2026-12-18 改訂(CAD rev.2.2、予算 約1万円、壁脚は「ストッパ = 狙い角」方式、最終シミュレーションの据え付け値)。実機は未製作、スケッチは未コンパイルで、「提案」「推定」「未確認」と書いた値は出発点です。</p>
+</header>
+<nav class="toc">
+  <a href="index.html">概要</a><a href="01_requirements.html">要求仕様</a><a href="02_concepts.html">機構案</a><a href="03_selection.html">選定</a><a href="04_design.html">詳細設計</a><a href="05_calculations.html">設計計算書</a><a href="06_drawings.html">図面・CAD</a><a href="07_bom_cost.html">部品表・見積</a><a href="08_assembly.html">組立手順</a><a class="here" href="09_control_electrical.html">制御・電装</a><a href="10_fmea_safety.html">FMEA・安全</a><a href="11_test_plan.html">試験計画</a><a href="12_plan_review.html">開発計画・DR</a><a href="https://github.com/kazuumi-fuwa/jumpbot/blob/1a1d99c7241d0675ba1b79dd56a34640675f9a07/WallKick_QDD/docs/index.html">前案WK-1(QDD)</a>
+</nav>
+<main>
+
+<h2 id="intro">0. この文書の読み方</h2>
+<div class="card">
+<ul>
+<li><b>基準構成は「PWM、IMU なし、構成A」です。</b>サーボは UNO R4 のピンから Servo ライブラリで直接動かします(D9 = S1、D10 = S2)。ICS変換基板、KSBシールド2、IMU は買いません。前壁脚は、<b>股のストッパ(当たり)で機体座標 25.8°(穴 30° + シム 2 mm)に止め、S2 はそこへ軽く押し付けるだけ</b>です。飛行中は何も動かしません(ファクトシート 10節、13節の決定)。</li>
+<li>飛行中に S2 を振る方式、IMU で世界角を保つ方式、ICS 通信、離床検出線は<b>オプション</b>として 11 章にまとめました。IMU を足すかどうかは、試験 <a href="11_test_plan.html#t07">T-07</a>(離床時のピッチ角速度)の結果で決めます。</li>
+<li>数値の出どころは、ファクトシート(KRS_FACTS.md。13節が前の節より優先)、部品調査メモ(PARTS_RESEARCH.md)、CAD 設計メモ(cad/DESIGN_NOTES.md、rev.2.2)、CAD rev.2.2 の形での最終シミュレーション(<a href="https://github.com/kazuumi-fuwa/jumpbot/blob/1a1d99c7241d0675ba1b79dd56a34640675f9a07/WallKick_KRS/sim/RESULTS_FINAL.md">sim/RESULTS_FINAL.md</a>。それ以前は sim/RESULTS_REV2.md)です。シミュレーションは平面モデルの計算値で、実機の測定値は入っていません。</li>
+<li><b>股のストッパは「少したわむ当たり」です。</b>ゴムか EVA を挟んで壁脚を下から受けます(ファクトシート 14節)。固い当たりだと、壁蹴りで最大 7.7 N·m がかかってガイドパイプを曲げるためです。CAD rev.2.2 で、胴体の板に渡した φ4 のパイプに、壁脚の背板に貼った柔らかい NBR(t4 を 2 枚重ね)が載る形に決まりました。穴は 10/20/30/40°、シム 1 mm で 2.1° 浅くなります(<a href="06_drawings.html">図面・CAD</a>)。</li>
+<li><b>数値の使い分け。</b>高さ、成功の割合、速度、時間、荷重は、最終シミュレーション(CAD rev.2.2、438.5 g、たわむストッパ 40 N·m/rad)の値です。「rev.2 の値」と書いたものだけが、以前の計算(401.7 g)の値です。</li>
+<li>スケッチ <code>firmware/wkl_launch/wkl_launch.ino</code> は、この文書の状態機械をそのまま書いたものです。作成した環境にコンパイラが無く、<b>一度もコンパイルしていません</b>。括弧の対応(切替の全部の組合せ)と変数の宣言を机上で確認しただけです(<code>firmware/README.md</code>)。</li>
+<li>関係する要求は L-FR-04(S1 での発射)、L-FR-05・L-PR-10(壁脚の向き)、L-FR-08・L-SR-04(順序とカウントダウン)、L-FR-09(記録)、L-FR-12(狙い角の範囲)、L-DC-08(電圧)、L-IF-01・03・04・06(通信、IMU、電源、操作)、L-SR-06(ヒューズ)です。<a href="01_requirements.html">要求仕様書</a> は、PWM、IMU なし、ストッパ方式を基準に改訂済みで、L-FR-09 と L-IF-03(IMU)、L-IF-02(ICS)は任意です。</li>
+</ul>
+</div>
+<div class="kpi">
+<div><b>2 個</b><span>使うサーボ(S1 解除、S2 股)。構成B は 3 個</span></div>
+<div><b>5 A</b><span>ヒューズ(構成A。2.2 A × 2 個 + UNO)</span></div>
+<div><b>25.8°</b><span>ストッパが壁脚を止める角度(機体座標。穴 30° + シム 2 mm)</span></div>
+<div><b>0.17 / 0.38 N·m</b><span>S2 のトルクの最大(床発射 / 壁蹴り。停動 1.363)</span></div>
+<div><b>3.0 N·m</b><span>壁蹴りでストッパが受けるモーメントの最大(設計値 4 N·m)</span></div>
+<div><b>−0.5〜+1 rad/s</b><span>離床のピッチ角速度の許容(計算)</span></div>
+<div><b>0 円</b><span>基準構成で追加する制御部品(借用品と小物を除く)</span></div>
+</div>
+
+<h3>rev.1(2026-12-17 版)から変えたこと</h3>
+<table>
+<tr><th>項目</th><th>rev.1</th><th>rev.2(この版)</th><th>理由</th></tr>
+<tr><td>サーボの信号</td><td>ICS(Serial1、ICS変換基板)</td><td>PWM(D9、D10、D11)。ICS はオプション</td><td>ICS変換基板と KSBシールド2 を買わない</td></tr>
+<tr><td>壁脚の狙い</td><td>飛行中に S2 を動かし、世界座標で α = 44° を保つ(β = α − θ)</td><td>ストッパで機体座標に固定(最終の基準 25.8°)。S2 は軽く押し付けるだけ</td><td>公称の高さは他の方式と大きく変わらない(最終計算で垂直跳び 604 → 645 mm、+41 mm)。外乱に強く、制御が最も簡単(7 章)</td></tr>
+<tr><td>IMU</td><td>MPU-6050 を載せる</td><td>載せない。オプション</td><td>離床のピッチ角速度が大きいときだけ効く</td></tr>
+<tr><td>発射前の壁脚</td><td>水平(β = 0°)に格納</td><td>はじめからストッパの上(25.8°)。格納しない</td><td>ストッパが床発射の荷重を受けるので、股サーボは 0.87 → 0.17 N·m(停動の約 1 割、最終計算)</td></tr>
+<tr><td>離床の検出</td><td>加速度(IMU)</td><td>しない</td><td>飛行中に動かすものが無いので、離床の時刻を知る必要がない</td></tr>
+<tr><td>発射の条件</td><td>前傾 19°、壁距離 310 mm</td><td>前傾 20°、壁距離 300 mm(rev.2 の計算では 19°、290 mm)</td><td>CAD rev.2.2 の形での最終計算。ストッパの角度と合わせて選び直した</td></tr>
+<tr><td>ヒューズとスイッチ</td><td>ストール電流が未確認で決められない</td><td>構成A 5 A、構成B 7.5 A</td><td>最大消費電流 約 2.2 A/個(7.4 V)が分かった(ファクトシート 11節)</td></tr>
+<tr><td>電池</td><td>Ni-MH 6N-800 を買う</td><td>借用の電池(機種は未確認)</td><td>借用品を使う。電圧の条件は変わらない</td></tr>
+</table>
+
+<h2 id="block">1. 全体の構成</h2>
+<figure>
+<svg viewBox="0 0 980 400" xmlns="http://www.w3.org/2000/svg" font-family="sans-serif" font-size="12.5">
+  <rect width="980" height="400" fill="#fff"/>
+  <!-- power -->
+  <rect x="20" y="40" width="170" height="60" rx="8" fill="#fdf6e6" stroke="#b7791f"/><text x="32" y="64" font-weight="700">電池(借用)</text><text x="32" y="84" font-size="11.5">6〜7.4 V。機種は未確認</text>
+  <rect x="220" y="50" width="90" height="40" rx="6" fill="#fff" stroke="#333"/><text x="232" y="75">ヒューズ 5 A</text>
+  <rect x="340" y="50" width="100" height="40" rx="6" fill="#fff" stroke="#333"/><text x="350" y="75">電源スイッチ</text>
+  <g stroke="#d9661a" stroke-width="3" fill="none"><path d="M190 70 H220"/><path d="M310 70 H340"/><path d="M440 70 H720"/><path d="M540 70 V120"/><path d="M700 70 V225 H720"/><path d="M700 145 H720"/></g>
+  <text x="450" y="62" fill="#d9661a" font-size="11.5">電源(サーボへは UNO を通さず直接)</text>
+  <!-- UNO -->
+  <rect x="440" y="120" width="200" height="170" rx="8" fill="#eef5fb" stroke="#1f6fb5" stroke-width="1.5"/>
+  <text x="456" y="146" font-weight="700">Arduino UNO R4 Minima</text>
+  <text x="456" y="170" font-size="11.5">発射の順序(状態機械)</text><text x="456" y="188" font-size="11.5">S1 の解除、S2 の押し付け</text><text x="456" y="206" font-size="11.5">記録(RAM 8 KB)</text><text x="456" y="232" font-size="11.5" fill="#5b6675">Servo ライブラリで PWM を出す</text><text x="456" y="250" font-size="11.5" fill="#5b6675">周期 5 ms(発射の間だけ 1 ms)</text>
+  <!-- servos -->
+  <rect x="720" y="40" width="240" height="60" rx="8" fill="#e9f6ee" stroke="#1f8a4c"/><text x="732" y="64" font-weight="700">S1 床脚の爪を外す</text><text x="732" y="84" font-size="11.5">KRS-3304R2、信号 D9</text>
+  <rect x="720" y="118" width="240" height="60" rx="8" fill="#e9f6ee" stroke="#1f8a4c"/><text x="732" y="142" font-weight="700">S2 前壁脚の股</text><text x="732" y="162" font-size="11.5">信号 D10。脚をストッパへ押すだけ</text>
+  <rect x="720" y="196" width="240" height="60" rx="8" fill="#fff" stroke="#1f8a4c" stroke-dasharray="6 4"/><text x="732" y="220" font-weight="700">S3 後ろ壁脚の股</text><text x="732" y="240" font-size="11.5">構成B だけ。信号 D11</text>
+  <g stroke="#1f6fb5" stroke-width="1.5" fill="none"><path d="M640 150 H670 V88 H720"/><path d="M640 165 H720"/><path d="M640 180 H670 V240 H720" stroke-dasharray="6 4"/></g>
+  <!-- inputs -->
+  <rect x="20" y="122" width="190" height="36" rx="6" fill="#fff" stroke="#333"/><text x="30" y="145">アームスイッチ(D4)</text>
+  <rect x="20" y="167" width="190" height="36" rx="6" fill="#fff" stroke="#333"/><text x="30" y="190">スタートボタン(D5)</text>
+  <rect x="20" y="212" width="190" height="36" rx="6" fill="#fff" stroke="#333"/><text x="30" y="235">ブザー(D6)</text>
+  <rect x="20" y="257" width="190" height="36" rx="6" fill="#fff" stroke="#333"/><text x="30" y="280">PC(USB、設定と記録)</text>
+  <g stroke="#333" stroke-width="1.3" fill="none"><path d="M210 140 H440"/><path d="M210 185 H440"/><path d="M210 230 H440"/><path d="M210 275 H440"/></g>
+  <!-- options -->
+  <rect x="250" y="322" width="200" height="50" rx="8" fill="#fff" stroke="#6b4fa8" stroke-dasharray="6 4"/><text x="262" y="344" fill="#6b4fa8" font-weight="700">離床検出線(D3)</text><text x="262" y="362" font-size="11.5" fill="#6b4fa8">オプション。11.1</text>
+  <rect x="470" y="322" width="200" height="50" rx="8" fill="#fff" stroke="#6b4fa8" stroke-dasharray="6 4"/><text x="482" y="344" fill="#6b4fa8" font-weight="700">IMU(A4、A5)</text><text x="482" y="362" font-size="11.5" fill="#6b4fa8">オプション。11.2</text>
+  <g stroke="#6b4fa8" stroke-width="1.3" stroke-dasharray="6 4"><line x1="470" y1="322" x2="470" y2="290"/><line x1="600" y1="322" x2="600" y2="290"/></g>
+  <!-- mechanical -->
+  <rect x="700" y="280" width="260" height="106" rx="8" fill="#fdecea" stroke="#c0392b" stroke-dasharray="6 4"/>
+  <text x="712" y="300" font-weight="700" fill="#c0392b">機械の側(マイコンの外)</text>
+  <text x="712" y="320" font-size="11.5">壁脚の向き = 股のストッパ(25.8°)</text><text x="712" y="338" font-size="11.5">壁脚の発射 = 足先の接触ノーズ</text><text x="712" y="356" font-size="11.5">壁脚の安全 = 手で差す安全ピン</text><text x="712" y="374" font-size="11.5">床脚に安全ピンは無い</text>
+  <text x="20" y="344" font-size="11.5" fill="#5b6675">破線 = 基準構成には無いもの</text>
+</svg>
+<figcaption>図1-1 制御と電装の全体(基準構成)。発射に要る動きは S1 で床脚を外す 1 回だけです。S2 は壁脚をストッパへ押し付け続けます。脚の向き、壁を蹴る動作、その安全は機械の側にあり、マイコンの外にあります。ICS変換基板と IMU はありません。</figcaption></figure>
+
+<h2 id="scope">2. マイコンがやること、やらないこと</h2>
+<div class="grid g2">
+<div class="card">
+<h4>やること(基準構成)</h4>
+<ul>
+<li>起動時にサーボを安全な位置へ動かす(S1 は爪に触れない位置、壁脚はストッパへ軽く押し付け)。</li>
+<li>アームの条件を確かめ、カウントダウンをブザーで知らせ、S1 で床脚の爪を外す。</li>
+<li>発射の前から着地の後まで、S2 で前壁脚をストッパへ軽く押し付けておく(指令は変えない)。</li>
+<li>着地の後に S2 を脱力し、S1 を保持位置へ戻す。</li>
+<li>指令と時刻を RAM に記録し、着地後に USB で出す。</li>
+</ul>
+</div>
+<div class="card">
+<h4>やらないこと(理由つき)</h4>
+<ul>
+<li><b>壁を蹴るタイミングを決めること。</b>下の図のとおり、サーボの解除動作では接触の間に間に合いません。足先の接触ノーズが機械的に爪を外します。</li>
+<li><b>発射したかどうかを知ること。</b>基準構成にはセンサがありません。不発はマイコンには分かりません。シーケンスが終わったら、操作者が目で見て確かめます(10 章)。</li>
+<li><b>飛行中に脚の向きを直すこと。</b>脚は機体に対してストッパの角度(25.8°)のままです。IMU が無いので、飛行中に機体が回った分だけ、脚の世界角はずれます(7 章)。</li>
+<li>壁脚のロック、着地の制御、機体上の学習、無線、SD カード。rev.1 と同じ理由で、要りません。</li>
+</ul>
+</div>
+</div>
+<figure>
+<svg viewBox="0 0 980 300" xmlns="http://www.w3.org/2000/svg" font-family="sans-serif" font-size="12.5">
+  <rect width="980" height="300" fill="#fff"/>
+  <!-- axis: 4 px per ms, origin x=250 -->
+  <line x1="250" y1="250" x2="950" y2="250" stroke="#333" stroke-width="1.5"/>
+  <g stroke="#333"><line x1="250" y1="246" x2="250" y2="256"/><line x1="330" y1="246" x2="330" y2="256"/><line x1="450" y1="246" x2="450" y2="256"/><line x1="650" y1="246" x2="650" y2="256"/><line x1="850" y1="246" x2="850" y2="256"/></g>
+  <g fill="#333" font-size="12" text-anchor="middle"><text x="250" y="272">0</text><text x="330" y="272">20</text><text x="450" y="272">50</text><text x="650" y="272">100</text><text x="850" y="272">150 ms</text></g>
+  <g stroke="#e6e9ee"><line x1="330" y1="30" x2="330" y2="246"/><line x1="450" y1="30" x2="450" y2="246"/><line x1="650" y1="30" x2="650" y2="246"/><line x1="850" y1="30" x2="850" y2="246"/></g>
+  <text x="20" y="54">壁との接触(蹴りの全部)</text>
+  <rect x="250" y="38" width="96" height="24" fill="#d9661a"/><text x="354" y="55" fill="#d9661a" font-weight="700">24 ms</text>
+  <text x="20" y="96">接触トリガの機械遅れ</text>
+  <rect x="250" y="80" width="8" height="24" fill="#1f8a4c"/><text x="266" y="97" fill="#1f8a4c" font-weight="700">2 ms(0 と 5 ms も評価済み)</text>
+  <text x="20" y="138">制御の1周期(提案)</text>
+  <rect x="250" y="122" width="20" height="24" fill="#1f6fb5"/><text x="278" y="139" fill="#1f6fb5">5 ms</text>
+  <text x="20" y="180">サーボの指令遅れ(仮定)</text>
+  <rect x="250" y="164" width="80" height="24" fill="#8a94a3"/><text x="338" y="181" fill="#5b6675">20 ms(シミュレーションで置いた値)</text>
+  <text x="20" y="222">サーボで爪を外す動作</text>
+  <rect x="250" y="206" width="228" height="24" fill="#c0392b"/><rect x="478" y="206" width="404" height="24" fill="#f3b8b1"/>
+  <text x="486" y="223" fill="#7d1f16" font-weight="700">57〜158 ms(既存資料の実測。負荷・指令遅れ込み)</text>
+  <text x="250" y="22" fill="#5b6675" font-size="12">壁に触れた瞬間を 0 とした時間</text>
+</svg>
+<figcaption>図2-1 壁蹴りをマイコンとサーボに任せない理由。サーボで爪を外す動作(赤)は、いちばん速い場合でも接触(橙)の 2 倍以上かかります。接触ノーズの機械式トリガ(緑)だけが接触の中に収まります。接触時間 24 ms は当初のシミュレーション(RESULTS.md)の値で、CAD rev.2 の形での計算では、接触 25 ms のうち、接触から解除までは 4.1〜4.3 ms です(脚の世界角 31〜52°)。</figcaption></figure>
+
+<h2 id="power">3. 電源と配線</h2>
+<div class="warn"><b>電池は借用品を使います。機種、電圧、コネクタ、質量は未確認です。</b>条件は変わりません。KRS-3304R2 の電源電圧は公式に「6〜7.4 V」「HV対応バッテリーには対応しておりません」です。借りた電池が 2S LiPo(満充電 8.4 V)だった場合は直結しません(8.4 V が許容かどうかは公式ページで確認できていません)。メーカーが LV サーボに勧めているのは Ni-MH 6セル(7.2 V)です。CAD の電池置き場はバンド留めで、48 × 32.5 × 22 mm、78 g(Ni-MH 6N-800 相当)まで載ります。質量と重心の集計は 78 g で行っています。</div>
+<figure>
+<svg viewBox="0 0 980 370" xmlns="http://www.w3.org/2000/svg" font-family="sans-serif" font-size="12.5">
+  <rect width="980" height="370" fill="#fff"/>
+  <g font-size="11.5"><line x1="30" y1="24" x2="60" y2="24" stroke="#d9661a" stroke-width="3"/><text x="66" y="28">電源 +</text><line x1="130" y1="24" x2="160" y2="24" stroke="#1c2430" stroke-width="3"/><text x="166" y="28">GND</text><line x1="220" y1="24" x2="250" y2="24" stroke="#1f6fb5" stroke-width="1.5"/><text x="256" y="28">信号</text></g>
+  <!-- battery -->
+  <rect x="30" y="100" width="100" height="80" rx="8" fill="#fdf6e6" stroke="#b7791f"/><text x="44" y="136" font-weight="700">電池</text><text x="44" y="154" font-size="11.5">(借用)</text>
+  <text x="112" y="124" font-weight="700" fill="#d9661a">+</text><text x="112" y="165" font-weight="700">−</text>
+  <!-- rails -->
+  <g stroke="#d9661a" stroke-width="3" fill="none"><path d="M130 120 H160"/><path d="M250 120 H280"/><path d="M390 120 H830"/><path d="M640 120 V100"/><path d="M830 120 V100"/><path d="M420 120 V205 H470 V230"/></g>
+  <g stroke="#1c2430" stroke-width="3" fill="none"><path d="M130 160 H850"/><path d="M660 160 V100"/><path d="M850 160 V100"/><path d="M520 160 V230"/></g>
+  <rect x="160" y="104" width="90" height="32" rx="6" fill="#fff" stroke="#333"/><text x="172" y="125">F1 5 A</text>
+  <rect x="280" y="104" width="110" height="32" rx="6" fill="#fff" stroke="#333"/><text x="288" y="125">SW1 5 A 以上</text>
+  <circle cx="420" cy="120" r="4" fill="#d9661a"/>
+  <text x="160" y="92" font-size="11.5" fill="#5b6675">ヒューズは電池のすぐそば</text>
+  <!-- servos -->
+  <rect x="600" y="40" width="150" height="60" rx="8" fill="#e9f6ee" stroke="#1f8a4c"/><text x="612" y="64" font-weight="700">S1</text><text x="612" y="84" font-size="11.5">+、GND、信号の 3 線</text>
+  <rect x="790" y="40" width="150" height="60" rx="8" fill="#e9f6ee" stroke="#1f8a4c"/><text x="802" y="64" font-weight="700">S2</text><text x="802" y="84" font-size="11.5">+、GND、信号の 3 線</text>
+  <!-- UNO -->
+  <rect x="440" y="230" width="220" height="100" rx="8" fill="#eef5fb" stroke="#1f6fb5" stroke-width="1.5"/>
+  <text x="456" y="250" font-size="11.5">VIN</text><text x="506" y="250" font-size="11.5">GND</text><text x="590" y="250" font-size="11.5">D9</text><text x="622" y="250" font-size="11.5">D10</text>
+  <text x="456" y="290" font-weight="700">UNO R4 Minima</text><text x="456" y="312" font-size="11.5" fill="#5b6675">D4、D5 入力 / D6 出力</text>
+  <g stroke="#1f6fb5" stroke-width="1.5" fill="none"><path d="M600 230 V180 H720 V100"/><path d="M632 230 V195 H910 V100"/></g>
+  <text x="700" y="222" font-size="11.5" fill="#1f6fb5">各信号線に 10 kΩ のプルダウン(提案、未検証)</text>
+  <!-- io -->
+  <rect x="40" y="240" width="180" height="34" rx="6" fill="#fff" stroke="#333"/><text x="50" y="262">アームスイッチ → D4</text>
+  <rect x="40" y="290" width="180" height="34" rx="6" fill="#fff" stroke="#333"/><text x="50" y="312">スタートボタン → D5</text>
+  <g stroke="#1f6fb5" stroke-width="1.5"><line x1="220" y1="257" x2="440" y2="257"/><line x1="220" y1="307" x2="440" y2="307"/><line x1="660" y1="257" x2="700" y2="257"/></g>
+  <rect x="700" y="240" width="240" height="34" rx="6" fill="#fff" stroke="#333"/><text x="710" y="262">D6 → トランジスタ → ブザー</text>
+  <rect x="700" y="290" width="240" height="34" rx="6" fill="#fff" stroke="#333" stroke-dasharray="6 4"/><text x="710" y="312">状態 LED(D7)は任意</text>
+  <text x="240" y="250" font-size="11.5" fill="#5b6675">反対側は GND(内部プルアップ)</text>
+  <text x="30" y="356" font-size="11.5" fill="#5b6675">サーボの電源は UNO の基板を通しません。+ と GND は分岐ハーネスで渡し、UNO からは信号線だけを出します。</text>
+</svg>
+<figcaption>図3-1 電源と信号の配線(構成A)。電池の + はヒューズ、スイッチを通って分岐点(丸)へ行き、そこからサーボと UNO の VIN に分かれます。構成B では S3 を同じように足し、信号は D11、ヒューズは 7.5 A にします。組立手順書の配線図(08 の 9 章)と同じピンです。</figcaption></figure>
+
+<h3>電線表(提案)</h3>
+<table>
+<tr><th>番号</th><th>区間</th><th>内容</th><th>電線・コネクタ(提案)</th><th>備考</th></tr>
+<tr><td>W1</td><td>電池 → F1</td><td>電池の +、−</td><td>電池に付いているリードとコネクタ。延長は AWG22 相当</td><td>コネクタの形式は現物で確認(未確認)。50 mm 以内</td></tr>
+<tr><td>W2</td><td>F1 → SW1</td><td>+</td><td>AWG22 相当</td><td>スイッチは DC 5 A 以上(構成B は 7.5 A 以上)。胴体の穴は φ6.2 で、この定格の品があるかは未確認</td></tr>
+<tr><td>W3</td><td>SW1 → 分岐点</td><td>+ の幹線</td><td>AWG22 相当</td><td>分岐ははんだ付けして熱収縮チューブ</td></tr>
+<tr><td>W4</td><td>分岐 → UNO の VIN、GND</td><td>ロジックの電源</td><td>AWG26 相当、ピンヘッダ</td><td>UNO の消費は USB 給電の Blink で 33 mA(typ、データシート)</td></tr>
+<tr><td>W5</td><td>分岐 → S1、S2(、S3)の +、GND</td><td>サーボの電源</td><td>AWG22 相当。サーボ側はサーボのコネクタに合う 3 線ケーブル</td><td>サーボのコネクタ(ZH)に合うケーブルが借用品に付くかは未確認。無ければ購入品になります</td></tr>
+<tr><td>W6</td><td>UNO の D9、D10(、D11)→ 各サーボの信号</td><td>PWM</td><td>AWG28 相当</td><td>各線に 10 kΩ のプルダウン(提案)。サーボの電源線と束ねてよい</td></tr>
+<tr><td>W7</td><td>UNO の D4、GND → アームスイッチ</td><td>入力</td><td>AWG28 相当 2 線</td><td>内部プルアップ。GND に落ちたら ON。断線すると OFF(安全側)</td></tr>
+<tr><td>W8</td><td>UNO の D5、GND → スタートボタン</td><td>入力</td><td>AWG28 相当 2 線</td><td>同上</td></tr>
+<tr><td>W9</td><td>UNO の D6、5V、GND → ブザー</td><td>出力</td><td>AWG28 相当</td><td>ピン 1 本は最大 8 mA(データシート)。ブザーはトランジスタで駆動</td></tr>
+<tr><td>W10</td><td>(任意)D7 → LED、A0 ← 電池の 1/2 分圧</td><td>表示、電圧の監視</td><td>AWG28 相当</td><td>LED は基板上のもの(D13)で代用できます。分圧は 10 kΩ:10 kΩ</td></tr>
+</table>
+
+<h3>電圧と電流のまとめ</h3>
+<table>
+<tr><th>項目</th><th class="num">値</th><th>根拠</th></tr>
+<tr><td>サーボの電源電圧の範囲</td><td class="num">6〜7.4 V</td><td>公式(P)。HV 不可</td></tr>
+<tr><td>UNO の VIN の推奨範囲</td><td class="num">6〜24 V</td><td>データシート(P)。電池が減ると下限に近づくので、アームを断る電圧を 6.6 V(提案)に置きます(監視を付けた場合)</td></tr>
+<tr><td>サーボ 1 個の最大消費電流</td><td class="num">約 2.2 A</td><td>7.4 V。近藤科学の総合マニュアル(ファクトシート 11節。別セッションの調査で、この文書の担当は原典を見ていません)</td></tr>
+<tr><td>構成A の最大</td><td class="num">約 4.4 A + UNO</td><td>2.2 × 2 = 4.4 A。UNO は 0.03 A 程度</td></tr>
+<tr><td>構成B の最大</td><td class="num">約 6.6 A + UNO</td><td>2.2 × 3 = 6.6 A</td></tr>
+<tr><td><b>ヒューズ F1</b></td><td class="num"><b>5 A(A)、7.5 A(B)</b></td><td>CAD 設計メモ 9b 章。最大の合計より少し上で、電線(AWG22)を守れる値</td></tr>
+<tr><td><b>スイッチ SW1</b></td><td class="num"><b>DC 5 A 以上(A)、7.5 A 以上(B)</b></td><td>同上。足りる品が無ければ、スイッチをやめて「コネクタの抜き差し + ヒューズ」にします</td></tr>
+<tr><td>サーボ側の制限(出荷時)</td><td class="num">電流制限 40、温度制限 75</td><td>ファクトシート 11節。単位の意味は ICS の説明書によります(目安として 1.0 A = 10、2.0 A = 20)。PWM では変更できません(変更は ICS USB アダプタで)</td></tr>
+<tr><td>サーボの使い方の注意</td><td class="num">―</td><td>公式に「最大トルク状態での保持は避けてください」。S2 の指令はストッパを 1° だけ越えた角度にし、強く押し付けません(7 章)</td></tr>
+</table>
+<p>rev.1 では、ストール電流が分からないのでヒューズを決める前に実測する手順を置いていました。最大消費電流が分かったので、実測は必須ではなくなりました。確かめたい場合は、試験計画の <a href="11_test_plan.html#t13">T-13</a>(サーボ巻き上げの机上試験、任意)で、電流も一緒に測れます(テスターがある場合)。</p>
+
+<h2 id="pins">4. ピン割当</h2>
+<table>
+<tr><th>ピン</th><th>向き</th><th>つなぐ先</th><th>基準構成</th><th>備考</th></tr>
+<tr><td>D9</td><td>出力(PWM)</td><td>S1 の信号</td><td>使う</td><td>700〜2300 µs。Servo ライブラリ</td></tr>
+<tr><td>D10</td><td>出力(PWM)</td><td>S2 の信号</td><td>使う</td><td>同上</td></tr>
+<tr><td>D11</td><td>出力(PWM)</td><td>S3 の信号</td><td>構成B だけ</td><td>同上</td></tr>
+<tr><td>D4</td><td>入力(プルアップ)</td><td>アームスイッチ</td><td>使う</td><td>LOW で ON</td></tr>
+<tr><td>D5</td><td>入力(プルアップ)</td><td>スタートボタン</td><td>使う</td><td>押すと LOW</td></tr>
+<tr><td>D6</td><td>出力</td><td>ブザー(トランジスタ経由)</td><td>使う</td><td>HIGH で鳴る。カウントダウンの警告(L-SR-04)なので省きません</td></tr>
+<tr><td>D7</td><td>出力</td><td>状態 LED</td><td>任意</td><td>基板上の LED(D13)に同じものを出しています</td></tr>
+<tr><td>D3</td><td>入力(プルアップ)</td><td>離床検出線</td><td>オプション(11.1)</td><td>台の上で LOW、離れると HIGH</td></tr>
+<tr><td>A4(SDA)、A5(SCL)</td><td>入出力</td><td>IMU</td><td>オプション(11.2)</td><td>400 kHz</td></tr>
+<tr><td>D0(RX)、D1(TX)、D2</td><td>―</td><td>ICS変換基板(Serial1、EN)</td><td>オプション(11.3)</td><td>KSBシールド2 の既定</td></tr>
+<tr><td>A0</td><td>アナログ入力</td><td>電池電圧の 1/2 分圧</td><td>任意</td><td>7.2 V のとき 3.6 V。1 段あたり 5 ÷ 1023 × 2 = 9.8 mV</td></tr>
+<tr><td>D8、D12、A1〜A3</td><td>―</td><td>空き</td><td>―</td><td></td></tr>
+</table>
+
+<h2 id="servo">5. サーボの信号(PWM)と役目</h2>
+<table>
+<tr><th>記号</th><th>ピン</th><th>役目</th><th>論理角の定義</th><th>使う範囲</th><th>構成</th></tr>
+<tr><td>S1</td><td>D9</td><td>床脚の爪(シア)の尾を、ホーンに立てたクランクピン(半径 6 mm)で押して外す</td><td>クランク角。−20° = 保持(爪に触れない)、+20° = 解除(押し切る)</td><td>−20〜+20°(行程 4.10 mm、必要 2.57 mm、余裕 1.53 mm)</td><td>A、B</td></tr>
+<tr><td>S2</td><td>D10</td><td>前壁脚の股。脚をストッパ(25.8°)へ軽く押し付ける</td><td>β。0° = 水平、正 = 足が下がる向き</td><td>stopBody + press(25.8° + 1° = 26.8°)のまま。可動範囲は 0〜60°(CAD で干渉を確認)</td><td>A、B</td></tr>
+<tr><td>S3</td><td>D11</td><td>後ろ壁脚の股</td><td>β₃。0° = 水平、正 = 足が下がる向き</td><td>0〜60°</td><td>B だけ</td></tr>
+<tr><td>(予備)</td><td>―</td><td>4 個目。破損時の交換用。胴体の後ろのサーボ受けは予備の座として残っています</td><td>―</td><td>―</td><td>―</td></tr>
+</table>
+<table>
+<tr><th>項目</th><th>値</th><th>根拠・注意</th></tr>
+<tr><td>パルス幅と角度</td><td>700〜2300 µs、中立 1500 µs、動作角 270°</td><td>調査メモ 2.4(P)。スケッチは ±135° を ±800 µs に対応させています。1° は 800 ÷ 135 = 5.9 µs</td></tr>
+<tr><td>PWM モードになる条件</td><td>電源を入れたとき、信号線が 500 ms の間 L</td><td>調査メモ 2.4(P)。出荷時設定(ノーマルモード)の場合です。マイコンの起動中はピンが浮くので、信号線にプルダウンを付けます(提案、未検証)</td></tr>
+<tr><td>借用サーボの設定</td><td>未確認</td><td>前の使用者が「シリアル専用」にしていると PWM では動きません。その場合は ICS USB アダプタと ICS マネージャで戻します。アダプタが借用品に含まれるというのは解釈で、未確認です(ファクトシート 10節)</td></tr>
+<tr><td>Servo ライブラリ</td><td>1.2.2 以降</td><td>古い版は UNO R4 で粗い段階動作の報告があります。現行版で 1 µs 刻みで動くかは未確認です。狙い角はストッパが決めるので、基準構成では刻みの粗さは狙い角に出ません。ただし押し付けの量(1°)が数度になると、サーボが必要以上に強く押し続けます</td></tr>
+<tr><td>パルスの周期</td><td>20 ms(推定)</td><td>Servo ライブラリの標準の周期です。UNO R4 のコアで同じかは未確認。指令を変えてからサーボに届くまで、最大で 1 周期(20 ms)待ちます。基準構成で飛行中に変える指令は無いので、影響するのは S1 が動き始める時刻だけです</td></tr>
+<tr><td>現在位置の読み戻し</td><td>できない</td><td>PWM では読めません。記録の「読み戻し」の列には指令値が入ります</td></tr>
+<tr><td>脱力</td><td>パルスを止める</td><td>パルスが止まると KRS が脱力するのか、最後の位置を保持するのかは未確認です(設定による可能性)。14 章の立上げで確かめます</td></tr>
+<tr><td>S1 の必要トルク</td><td>71 N·mm(定格 1363 N·mm の 5 %)</td><td>CAD rev.2(ころ付きの爪)。ピンの力 11.9 N × 半径 6 mm。支点の摩擦係数 0.20 は仮定で未実測</td></tr>
+</table>
+
+<h2 id="fsm">6. 状態機械</h2>
+<figure>
+<svg viewBox="0 0 980 300" xmlns="http://www.w3.org/2000/svg" font-family="sans-serif" font-size="12.5">
+  <defs><marker id="s1" markerWidth="9" markerHeight="7" refX="8" refY="3.5" orient="auto"><path d="M0,0 L9,3.5 L0,7 z" fill="#333"/></marker><marker id="s2" markerWidth="9" markerHeight="7" refX="8" refY="3.5" orient="auto"><path d="M0,0 L9,3.5 L0,7 z" fill="#c0392b"/></marker></defs>
+  <rect width="980" height="300" fill="#fff"/>
+  <g>
+    <rect x="30" y="120" width="120" height="56" rx="10" fill="#cfe9d8" stroke="#1f8a4c"/><text x="90" y="153" text-anchor="middle" font-weight="700">SAFE</text>
+    <rect x="215" y="120" width="120" height="56" rx="10" fill="#fbe9b8" stroke="#b7791f"/><text x="275" y="153" text-anchor="middle" font-weight="700">ARMED</text>
+    <rect x="400" y="120" width="140" height="56" rx="10" fill="#fbe9b8" stroke="#b7791f"/><text x="470" y="153" text-anchor="middle" font-weight="700">COUNTDOWN</text>
+    <rect x="605" y="120" width="150" height="56" rx="10" fill="#f8c9c4" stroke="#c0392b"/><text x="680" y="153" text-anchor="middle" font-weight="700">FLOOR_RELEASE</text>
+    <rect x="820" y="120" width="130" height="56" rx="10" fill="#f8c9c4" stroke="#c0392b"/><text x="885" y="153" text-anchor="middle" font-weight="700">FLIGHT</text>
+  </g>
+  <g stroke="#333" stroke-width="1.4" fill="none">
+    <path d="M150 148 H212" marker-end="url(#s1)"/><path d="M335 148 H397" marker-end="url(#s1)"/><path d="M540 148 H602" marker-end="url(#s1)"/><path d="M755 148 H817" marker-end="url(#s1)"/>
+    <path d="M885 176 V236 H90 V179" marker-end="url(#s1)"/>
+  </g>
+  <g font-size="11.5" text-anchor="middle"><text x="180" y="140">1</text><text x="365" y="140">2</text><text x="570" y="140">3</text><text x="785" y="140">4</text><text x="490" y="254">5 着地の後(FLIGHT に入ってから 1.5 s)。S2 を脱力、S1 を保持へ戻す</text></g>
+  <g stroke="#c0392b" stroke-width="1.3" fill="none">
+    <path d="M275 120 V92 H115 V117" marker-end="url(#s2)"/>
+    <path d="M470 120 V66 H90 V117" marker-end="url(#s2)"/>
+    <path d="M680 120 V40 H65 V117" stroke-dasharray="6 4" marker-end="url(#s2)"/>
+  </g>
+  <g font-size="11.5" fill="#c0392b"><text x="125" y="86">6 アーム OFF</text><text x="125" y="60">7 中止(USB の 1 文字、ボタン、アーム OFF)</text><text x="125" y="34">8 不発(離床検出線か IMU があるときだけ)。警報</text></g>
+  <g font-size="11.5" fill="#5b6675" text-anchor="middle">
+    <text x="275" y="196">S1 = 保持</text><text x="470" y="196">ブザー</text><text x="680" y="196">S1 = 解除(1 回だけ)</text><text x="805" y="218">何も動かさない</text>
+  </g>
+  <text x="30" y="284" font-size="11.5" fill="#5b6675">S2 は SAFE から FLIGHT までずっと同じ指令(ストッパへ軽く押し付け)。赤 = S1 に解除を指令した後で、止められません。</text>
+</svg>
+<figcaption>図6-1 状態機械(基準構成)。SAFE → ARMED → COUNTDOWN → FLOOR_RELEASE → FLIGHT → SAFE の 5 状態です。飛行中に動かすものは無いので、FLIGHT は記録して待つだけです。オプションの POST_KICK と TIMEOUT は 11 章の方式でだけ通ります。</figcaption></figure>
+
+<h3>遷移の条件(基準構成)</h3>
+<table>
+<tr><th>番号</th><th>から → へ</th><th>条件</th><th>時間(初期値)</th></tr>
+<tr><td>1</td><td>SAFE → ARMED</td><td>アームスイッチが OFF → ON になった(起動後に一度 OFF を見ていること)、または USB から <code>arm</code>。そのうえで、スタートボタンが離されている、異常の記憶が無い、電池電圧が足りる(監視を付けたとき)</td><td>入力は 20 ms 続けて同じなら確定</td></tr>
+<tr><td>2</td><td>ARMED → COUNTDOWN</td><td>スタートボタンが押された(または USB から <code>go</code>)</td><td>―</td></tr>
+<tr><td>3</td><td>COUNTDOWN → FLOOR_RELEASE</td><td>カウントダウンが最後まで進んだ。入るときに S1 へ解除を 1 回だけ指令する</td><td>5 s(3〜30 s で変更可)</td></tr>
+<tr><td>4</td><td>FLOOR_RELEASE → FLIGHT</td><td>S1 の指令から <code>liftFixed</code> がたった。<b>記録の周期が 1 ms から 5 ms に変わるだけ</b>で、サーボの動作には関係しません</td><td>120 ms(仮の値。正確でなくてよい)</td></tr>
+<tr><td>5</td><td>FLIGHT → SAFE</td><td>4 から 1.5 s たった。着地は床脚の爪が外れてから約 0.75 s 後の見込み(7 章)なので、その後になります</td><td>1500 ms</td></tr>
+<tr><td>6</td><td>ARMED → SAFE</td><td>アームスイッチ OFF、または USB から <code>safe</code></td><td>―</td></tr>
+<tr><td>7</td><td>COUNTDOWN → SAFE</td><td>USB からどの 1 バイトが来ても中止。スタートボタンをもう一度押す、アームスイッチ OFF</td><td>―</td></tr>
+<tr><td>8</td><td>FLOOR_RELEASE → SAFE</td><td>(離床検出線か IMU があるときだけ)S1 を動かしてから <code>relTimeout</code> たっても離床を検出できない。S1 を保持位置へ戻し、警報</td><td>300 ms(提案)</td></tr>
+</table>
+
+<h3>各状態でサーボとブザーがすること(基準構成)</h3>
+<table>
+<tr><th>状態</th><th>S1(床脚の解除)</th><th>S2(前壁脚)</th><th>ブザー・LED</th><th>周期</th></tr>
+<tr><td>SAFE(起動時、中止後)</td><td>保持(−20°)</td><td>ストッパへ軽く押し付け(stopBody + press)</td><td>1 s に 1 回の短い点灯。警報があれば断続音</td><td>5 ms</td></tr>
+<tr><td>ARMED</td><td>保持</td><td>同じ</td><td>点灯</td><td>5 ms</td></tr>
+<tr><td>COUNTDOWN</td><td>保持</td><td>同じ</td><td>1 s ごとに短い音。最後の 1 s は速い連続音</td><td>5 ms</td></tr>
+<tr><td>FLOOR_RELEASE</td><td>解除(+20°)。指令は入るときに 1 回だけ</td><td>同じ</td><td>点灯、無音</td><td>1 ms</td></tr>
+<tr><td>FLIGHT</td><td>解除のまま</td><td>同じ</td><td>点灯、無音</td><td>5 ms</td></tr>
+<tr><td>SAFE(飛行の後)</td><td>保持へ戻す</td><td>脱力</td><td>1 s に 1 回の短い点灯</td><td>5 ms</td></tr>
+</table>
+<ul>
+<li>S1 は、記録が終わって SAFE に入るまで解除の位置に置いたままにします。途中で戻すと、爪が外れきる前に戻してしまうおそれがあるためです。</li>
+<li>離床の時刻を使う動作が無いので、S1 の解除時間が電池電圧や爪の摩擦でばらついても、壁脚の狙いには影響しません。</li>
+</ul>
+
+<h2 id="aim">7. 壁脚の狙い方(基準構成: ストッパが狙い角を決める)</h2>
+<figure>
+<svg viewBox="0 0 980 390" xmlns="http://www.w3.org/2000/svg" font-family="sans-serif" font-size="12.5">
+  <defs><marker id="a1" markerWidth="9" markerHeight="7" refX="8" refY="3.5" orient="auto"><path d="M0,0 L9,3.5 L0,7 z" fill="#1f6fb5"/></marker><marker id="a2" markerWidth="9" markerHeight="7" refX="8" refY="3.5" orient="auto"><path d="M0,0 L9,3.5 L0,7 z" fill="#c0392b"/></marker></defs>
+  <rect width="980" height="390" fill="#fff"/>
+  <text x="20" y="26" font-weight="700">(a) 股のまわり(横から見た模式図。寸法は正確ではない)</text>
+  <rect x="50" y="90" width="130" height="180" rx="8" fill="#eef1f5" stroke="#333"/><text x="72" y="120" font-weight="700">胴体</text>
+  <path d="M180 136 L256 160 V232 H180 Z" fill="#e3e8ee" stroke="#8a94a3"/><circle cx="228.2" cy="203.1" r="6" fill="#f5d9a8" stroke="#1c2430" stroke-width="5"/>
+  <text x="196" y="256" fill="#7a5412" font-weight="700">たわむストッパ</text><text x="196" y="274" fill="#7a5412" font-size="11.5">黒い輪 = ゴムか EVA。胴体の板で受ける</text><line x1="228" y1="212" x2="232" y2="242" stroke="#b7791f"/>
+  <g transform="rotate(26 180 160)"><rect x="180" y="144" width="200" height="32" rx="5" fill="#fbe5d6" stroke="#d9661a" stroke-width="1.5"/><text x="300" y="165" fill="#8a4a12" font-weight="700">壁脚</text><rect x="380" y="136" width="8" height="48" fill="#1c2430"/></g>
+  <line x1="180" y1="160" x2="500" y2="160" stroke="#8a94a3" stroke-dasharray="5 4"/><text x="430" y="152" font-size="11.5" fill="#5b6675">水平(機体)</text>
+  <path d="M430 160 A250 250 0 0 1 415 245" fill="none" stroke="#333"/><text x="434" y="208" font-weight="700">25.8°</text>
+  <circle cx="180" cy="160" r="17" fill="#e9f6ee" stroke="#1f8a4c" stroke-width="2"/><text x="180" y="164" text-anchor="middle" font-size="11.5" font-weight="700">S2</text>
+  <path d="M186 130 A32 32 0 0 1 212 152" fill="none" stroke="#1f6fb5" stroke-width="2.5" marker-end="url(#a1)"/><text x="190" y="84" fill="#1f6fb5" font-weight="700">S2 が軽く押す</text><text x="190" y="100" fill="#1f6fb5" font-size="11.5">0.1〜0.3 N·m(仮定のゲイン)</text>
+  <path d="M340 120 V196" stroke="#c0392b" stroke-width="2.5" marker-end="url(#a2)"/><text x="352" y="130" fill="#c0392b" font-size="11.5">発射の慣性(下向き)</text>
+  <text x="20" y="306">発射の加速度も、壁の反力も、脚をストッパへ押す向きにかかります。</text>
+  <text x="20" y="326">荷重の大部分は、ストッパと胴体が受けます。</text>
+  <text x="20" y="346" fill="#5b6675">S2 の仕事は、衝撃や振動で脚が浮かないように押さえることだけです。</text>
+  <text x="20" y="366" fill="#5b6675">壁の反力の向きは計算で水平から 13°、脚の軸は 43° 下向きです(最終計算)。</text>
+  <line x1="560" y1="20" x2="560" y2="376" stroke="#d9dee6"/>
+  <text x="580" y="26" font-weight="700">(b) ストッパを越えて指令する量と、S2 が出し続けるトルク</text>
+  <line x1="620" y1="300" x2="950" y2="300" stroke="#333"/><line x1="620" y1="300" x2="620" y2="60" stroke="#333"/>
+  <g stroke="#e6e9ee"><line x1="620" y1="225" x2="950" y2="225"/><line x1="620" y1="150" x2="950" y2="150"/></g>
+  <g font-size="11.5" fill="#5b6675" text-anchor="end"><text x="612" y="304">0</text><text x="612" y="229">0.5</text><text x="612" y="154">1.0</text><text x="612" y="68">N·m</text></g>
+  <g font-size="11.5" fill="#5b6675" text-anchor="middle"><text x="660" y="318">1°</text><text x="740" y="318">3°</text><text x="820" y="318">5°</text><text x="900" y="318">7°</text></g>
+  <path d="M620 300 L828 95.5 H950" fill="none" stroke="#1f6fb5" stroke-width="2.5"/>
+  <text x="946" y="84" text-anchor="end" fill="#c0392b" font-size="11.5">最大 1.363 N·m(この状態での保持を避ける)</text>
+  <circle cx="660" cy="260.7" r="6" fill="#1f8a4c"/><text x="676" y="268" fill="#1f8a4c" font-weight="700">初期値 1°: 0.26 N·m(19 %)</text>
+  <line x1="828" y1="95.5" x2="828" y2="248" stroke="#8a94a3" stroke-dasharray="3 4"/><text x="836" y="200" font-size="11.5" fill="#5b6675">5.2° で最大</text>
+  <text x="580" y="342" font-size="11.5" fill="#5b6675">傾き 15 N·m/rad は rev.2 の計算の仮定(最終計算は 5)で、実物では</text>
+  <text x="580" y="360" font-size="11.5" fill="#5b6675">測っていません。15 × 1°(0.01745 rad)= 0.26 N·m。</text>
+</svg>
+<figcaption>図7-1 ストッパ方式の考え方。(a) 脚の向きは機械の当たりが決めます。(b) サーボのトルクは「指令と実際の角度の差」に比例するので、ストッパを大きく越えて指令すると、最大トルクで押し続けることになります。1° だけ越えるようにします。</figcaption></figure>
+<div class="warn"><b>ストッパへ強く押し付ける指令を出さないでください。</b>近藤科学は「最大トルク状態での保持は避けてください」と書いています。発射前の待ち時間から着地まで、S2 はずっと押し続けるので、<code>press</code> は 1° から始め、上限を 3° にしてあります。調整は 14 章の手順で、サーボの温度と、脚を持ち上げて離したときの戻り方を見て行います。</div>
+<div class="note"><b>1° の押し付けで足りるのか。</b>脚がストッパから浮こうとするのは、床脚が伸び切って胴体だけが急に減速する瞬間です(CAD rev.2.1 の粗い見積り。シミュレーションには入っていません)。脚が浮くと、指令との差が広がってサーボのトルクが自動で大きくなり、脚を押し戻します。図 7-1 (b) の線を右上へ登る動きです。ふだんは弱く、浮いたときだけ強く押すので、はじめから大きく越えて指令する必要はありません。戻るまでの時間は T-06 の動画で見ます。壁に着くまでの約 140 ms(最終計算)より十分に短いことが条件です。</div>
+<div class="grid g2">
+<div class="card">
+<h4>脚の世界角はこう決まる</h4>
+<p class="mono">α(壁に着くとき)= β + θ₀ + Δθ</p>
+<p>β は飛行中の股の角度(機体座標。ストッパ 25.8° に押し付けたまま、計算では 25.5〜27.0°)、θ₀ は発射台の前傾(20°)、Δθ は離床から壁に着くまでに機体が回った角度です。<b>Δθ は測りません。</b>最終シミュレーションでは、壁に着くときの α は 43°、離れるときは 49° でした。蹴っている間は、ストッパがたわんで股の角度が最大 29.6°(沈み 3.8°)まで下がります。</p>
+<p>CAD の幾何とシミュレーションで成立する範囲は 31〜52.8° です。31° より浅いとゴムの縁が先に着いて不発、52° を超えると樹脂が先に当たります。</p>
+</div>
+<div class="card">
+<h4>どこまで回ってよいか</h4>
+<p>離床から壁に着くまでは 160 − 19 = 141 ms です(最終計算)。角度だけで考えると、</p>
+<p class="mono">31 − 43 = −12° → ω ≥ −12 ÷ 0.141 = −85 °/s(−1.5 rad/s)<br>52.8 − 43 = +9.8° → ω ≤ 9.8 ÷ 0.141 = 70 °/s(+1.2 rad/s)</p>
+<p>最終シミュレーションで「垂直跳びより高い」のは <b>−0.5〜+1 rad/s</b>(−1 で −4 mm、+2 で −57 mm)です。判定の目安は従来どおり ±1 rad/s としますが、負の側(機体が後ろへ回る向き)は余裕が小さいと考えます。重心が 5 mm ずれると約 ±1 rad/s 付くので(rev.2 の値。−5 mm で −1.01、+5 mm で +0.91)、電池トレーで重心を合わせることが効きます。最終計算でも、重心が後ろへ 5 mm ずれると頂点の差は +41 → +16 mm に減ります。</p>
+</div>
+</div>
+
+<h3 id="compliant">壁を蹴る間の荷重と、ストッパの固さ</h3>
+<figure>
+<svg viewBox="0 0 980 330" xmlns="http://www.w3.org/2000/svg" font-family="sans-serif" font-size="12.5">
+  <defs><marker id="c1" markerWidth="9" markerHeight="7" refX="8" refY="3.5" orient="auto"><path d="M0,0 L9,3.5 L0,7 z" fill="#c0392b"/></marker></defs>
+  <rect width="980" height="330" fill="#fff"/>
+  <text x="20" y="26" font-weight="700">(a) なぜ脚を下へ折る力が出るか</text>
+  <rect x="396" y="50" width="14" height="240" fill="#d8d3cb" stroke="#8a8378"/><text x="418" y="64" fill="#5b6675">壁</text>
+  <circle cx="150" cy="80" r="14" fill="#e9f6ee" stroke="#1f8a4c" stroke-width="2"/><text x="112" y="62" font-size="11.5">股</text>
+  <line x1="162" y1="90" x2="392" y2="276" stroke="#d9661a" stroke-width="9"/><text x="206" y="200" fill="#8a4a12" font-weight="700">脚 39°</text>
+  <path d="M392 276 L262 244" stroke="#c0392b" stroke-width="3" marker-end="url(#c1)"/><text x="150" y="262" fill="#c0392b">壁の反力 約 14°</text>
+  <line x1="300" y1="276" x2="392" y2="276" stroke="#8a94a3" stroke-dasharray="4 3"/>
+  <text x="20" y="310" fill="#5b6675">反力は脚の軸より寝ているので、脚を下向きに回すモーメントになる。</text>
+  <line x1="500" y1="16" x2="500" y2="316" stroke="#d9dee6"/>
+  <text x="520" y="26" font-weight="700">(b) 固さごとの、ストッパのモーメントと脚の下がり</text>
+  <g font-size="11.5" fill="#5b6675"><text x="520" y="54">ばね定数 N·m/rad</text><text x="690" y="54">モーメント N·m</text><text x="900" y="54">脚角の最大</text></g>
+  <rect x="520" y="92" width="440" height="104" fill="#e9f6ee"/>
+  <g font-size="12.5"><text x="560" y="82">10</text><text x="560" y="112">20</text><text x="560" y="146">40</text><text x="560" y="180">80</text><text x="560" y="214">200</text><text x="536" y="248">固い当たり</text></g>
+  <g fill="#1f8a4c"><rect x="650" y="68" width="33" height="20" fill="#8a94a3"/><rect x="650" y="98" width="45" height="20"/><rect x="650" y="132" width="63" height="20"/><rect x="650" y="166" width="83" height="20"/><rect x="650" y="200" width="108" height="20" fill="#d9a441"/><rect x="650" y="234" width="193" height="20" fill="#c0392b"/></g>
+  <g><text x="690" y="83">1.3</text><text x="702" y="113">1.8</text><text x="720" y="147">2.5</text><text x="727" y="181" text-anchor="end" fill="#fff" font-weight="700">3.3</text><text x="765" y="215">4.3</text><text x="850" y="249">7.7</text></g>
+  <g><text x="912" y="83">25.3°</text><text x="912" y="113">24.1°</text><text x="912" y="147">23.0°</text><text x="912" y="181">22.0°</text><text x="912" y="215">21.1°</text><text x="912" y="249">20°</text></g>
+  <line x1="750" y1="62" x2="750" y2="260" stroke="#1f6fb5" stroke-dasharray="5 4"/><text x="756" y="276" fill="#1f6fb5" font-size="11.5">設計値 4 N·m</text>
+  <text x="520" y="300" fill="#5b6675">緑の帯 = 設計の範囲(15〜80 N·m/rad)。固いほどガイドパイプが曲がりやすく、</text><text x="520" y="318" fill="#5b6675">柔らかいほど脚が下がって狙いがずれます。</text>
+</svg>
+<figcaption>図7-2 壁蹴りの荷重とストッパの固さ。(b) の棒は rev.2(401.7 g、ストッパ 20°)の値です(ファクトシート 14節)。<b>最終計算(438.5 g、25.8°)では、ばね定数 10/20/23/40/67/80/160 N·m/rad でモーメントの最大が 1.6/2.3/2.4/3.0/3.7/3.9/4.7 N·m</b>、公称 40 N·m/rad の外乱の 90 % 点は 3.5〜3.8 N·m です。CAD rev.2.2 の柔らかいゴムの見積り(23〜67)では 2.4〜3.7 N·m で、設計値 4 N·m の内側です。床発射でストッパが受けるのは 1.2 N·m です。</figcaption></figure>
+<div class="warn"><b>S2 の保持ゲインは PWM では変えられません。ただし、最終計算では高さにほとんど効きません。</b>最終シミュレーションは、指令 = ストッパ角 + 2°、位置ゲイン 5 N·m/rad(仮定。低め)で計算しました。ゲインを 0 / 2 / 5 / 15 N·m/rad に変えると、頂点の差は +36 / +41 / +41 / +40 mm、ストッパのモーメントは 3.3 / 3.0 / 3.0 / 3.1 N·m、足先の横力は 87 / 101 / 102 / 103 N です。ゲイン 5 での S2 のトルクの最大は 0.38 N·m(停動 1.363 の 28 %)です。<b>ゲインを設定できなくても大きな問題にはならない見込み</b>です。以前の「ストッパを固い側に寄せる」提案は取り下げます(固いとモーメントが増え、67 で 3.7、80 で 3.9 N·m)。ゲインを調べるなら ICS USB アダプタ(借用品に含まれるかは未確認)が要ります。なお IMU で世界角を保つ方式では、蹴りの間 S2 が停動の 1.36 N·m まで使います(11.2)。</div>
+
+<h3>方式を比べた結果(構成A)</h3>
+<table>
+<tr><th>方式</th><th>前傾 / 壁距離</th><th class="num">壁蹴り後の頂点</th><th class="num">垂直跳びとの差</th><th class="num">外乱小</th><th class="num">外乱大</th><th class="num">外乱大 + ピッチ ±3 rad/s</th><th>飛行中にすること</th></tr>
+<tr style="background:#e9f6ee"><td><b>たわむストッパ 25.8°(基準、最終)</b>。40 N·m/rad、穴 30° + シム 2 mm</td><td>20° / 300 mm</td><td class="num"><b>645 mm</b></td><td class="num"><b>+41 mm</b>(垂直跳び 604)</td><td class="num"><b>99 %</b></td><td class="num"><b>96 %</b></td><td class="num">31 %</td><td>なし</td></tr>
+<tr><td>たわむストッパ 20°(CAD の標準、最終)</td><td>19° / 290 mm</td><td class="num">640 mm</td><td class="num">+35 mm(同 605)</td><td class="num">―</td><td class="num">―</td><td class="num">―</td><td>なし(公称だけ計算)</td></tr>
+<tr><td>IMU で世界角 37°(11.2、最終)</td><td>20° / 280 mm</td><td class="num">663 mm</td><td class="num">+58 mm(同 605)</td><td class="num">100 %</td><td class="num">99 %</td><td class="num"><b>73 %</b></td><td>角速度を積分し、S2 を動かし続ける。蹴りの間 S2 は停動 1.36 N·m</td></tr>
+<tr><td>固いストッパ 20°(採用しない。7.7 N·m。rev.2 の値)</td><td>19° / 290 mm</td><td class="num">715 mm</td><td class="num">+70 mm(同 645)</td><td class="num">100 %</td><td class="num">98 %</td><td class="num">42 %</td><td>なし</td></tr>
+<tr><td>格納 40° → 機体座標 12°(11.4。rev.2 の値)</td><td>20° / 290 mm</td><td class="num">713 mm</td><td class="num">+70 mm</td><td class="num">94 %</td><td class="num">83 %</td><td class="num">42 %</td><td>離床の直後に S2 を振る</td></tr>
+</table>
+<p>割合は「壁蹴りが成功し、かつ同じ機体の垂直跳びより高い」回の割合です(最終計算は 300 回 × 乱数5系列 = 1500 回、rev.2 の行は各 300 回のモンテカルロ)。外乱の幅は仮定で、<b>実機の成功率の予測ではありません</b>。頂点は床からの重心の高さ(発射台 20 mm 込み、効率 70 %、μ 0.8)です。「+30 mm 以上」になる割合は、基準方式で外乱小 / 大 / 大 + ピッチ 62 / 46 / 15 %、IMU ありで 89 / 84 / 57 % です。「rev.2 の値」の行は 401.7 g での以前の計算で、最終版では計算していません(rev.2 では同じ条件の垂直跳びが 645 mm と高かったので、頂点どうしは比べられません)。</p>
+<div class="note"><b>IMU を足すかの決め方(最終計算を受けて)。</b>決め方は変えません。<b>T-07 で離床のピッチ角速度を測って決めます。</b>ただし最終計算では、離床時に ±3 rad/s の回転が加わる場合に、「垂直跳びより高い」割合が基準方式の 31 % から IMU ありの 73 % へ約 2.4 倍になりました(+30 mm 以上は 15 % → 57 %)。回転が小さければ差はほとんどありません(外乱大で 96 % と 99 %)。IMU は離床の回転への保険で、T-07 で ±1 rad/s を超え、重心の調整でも直らないときに効きます。</div>
+
+<h3>時間の割付</h3>
+<p>この節の速度と時間は、最終シミュレーション(基準方式、前傾 20°、300 mm)の値です。</p>
+<figure>
+<svg viewBox="0 0 980 290" xmlns="http://www.w3.org/2000/svg" font-family="sans-serif" font-size="12">
+  <rect width="980" height="290" fill="#fff"/>
+  <!-- x = 90 + 1.05 t (t from latch release) -->
+  <line x1="90" y1="222" x2="960" y2="222" stroke="#333"/>
+  <g stroke="#333"><line x1="90" y1="218" x2="90" y2="226"/><line x1="300" y1="218" x2="300" y2="226"/><line x1="510" y1="218" x2="510" y2="226"/><line x1="720" y1="218" x2="720" y2="226"/><line x1="930" y1="218" x2="930" y2="226"/></g>
+  <g font-size="11.5" text-anchor="middle" fill="#5b6675"><text x="90" y="242">0</text><text x="300" y="242">200</text><text x="510" y="242">400</text><text x="720" y="242">600</text><text x="930" y="242">800 ms</text></g>
+  <text x="90" y="262" font-size="11.5" fill="#5b6675">床脚の爪が外れた時刻からの時間。S1 に指令してから爪が外れるまでの時間(未実測)は含みません。</text>
+  <text x="90" y="280" font-size="11.5" fill="#5b6675">伸長、飛行、壁はシミュレーション。頂点と着地は、離壁と着地の速度からの手計算です。</text>
+  <g font-weight="700"><text x="20" y="72">機体</text><text x="20" y="142">S2</text><text x="20" y="192">S1</text></g>
+  <rect x="90" y="54" width="20" height="28" fill="#c0392b"/><text x="90" y="44" font-size="11.5" fill="#c0392b">伸長 19 ms</text>
+  <rect x="110" y="54" width="148" height="28" fill="#fff" stroke="#333"/><text x="184" y="73" text-anchor="middle">飛行 141 ms</text>
+  <rect x="258" y="54" width="26" height="28" fill="#d9661a"/><text x="258" y="44" font-size="11.5" fill="#d9661a" font-weight="700">壁 25 ms(160〜185)</text>
+  <rect x="284" y="54" width="554" height="28" fill="#fff" stroke="#333"/><text x="380" y="73" text-anchor="middle">壁から離れて上昇</text>
+  <line x1="476" y1="50" x2="476" y2="86" stroke="#1f8a4c" stroke-width="2"/><text x="482" y="46" font-size="11.5" fill="#1f8a4c">頂点 約 368 ms</text><text x="660" y="73" text-anchor="middle">落下</text>
+  <line x1="838" y1="40" x2="838" y2="214" stroke="#333" stroke-dasharray="4 4"/><text x="832" y="34" text-anchor="end" font-weight="700">着地 約 710 ms</text>
+  <rect x="90" y="124" width="870" height="28" fill="#cfe9d8" stroke="#1f8a4c"/><text x="460" y="143" text-anchor="middle">ストッパへ軽く押し付け(指令はストッパ角 + press のまま。シーケンスの終わりに脱力)</text>
+  <rect x="90" y="174" width="870" height="28" fill="#eef1f5" stroke="#8a94a3"/><text x="460" y="193" text-anchor="middle">解除の位置のまま(シーケンスの終わりに保持へ戻す)</text>
+</svg>
+<figcaption>図7-3 1 回の発射の時間の割付(基準構成)。飛行中に間に合わせる動作がありません。S2 と S1 の指令は、着地の後まで変わりません。</figcaption></figure>
+<table>
+<tr><th>項目</th><th class="num">値</th><th>計算・根拠</th></tr>
+<tr><td>床脚の伸長(爪が外れてから離床まで)</td><td class="num">19 ms</td><td>最終シミュレーション(構成A、効率 70 %)</td></tr>
+<tr><td>離床の速度(壁向き、上向き)</td><td class="num">1.00、2.86 m/s</td><td>同(前傾 20°)</td></tr>
+<tr><td>壁に着く時刻 / 接触時間</td><td class="num">160 ms / 25 ms</td><td>同。検算: (2.86 − 1.48) ÷ 9.81 = 141 ms、19 + 141 = 160 ms</td></tr>
+<tr><td>壁に着くとき → 離れるときの上向き速度</td><td class="num">1.48 → 1.80 m/s</td><td>同(Δv<sub>z</sub> +0.33 m/s)</td></tr>
+<tr><td>頂点</td><td class="num">約 368 ms</td><td>185 + 1.80 ÷ 9.81 = 185 + 183</td></tr>
+<tr><td>着地</td><td class="num">約 710 ms</td><td>着地 3.7 m/s、水平 1.52 m/s → 上下 √(3.7² − 1.52²) = 3.37 m/s。368 + 3.37 ÷ 9.81 = 368 + 344 = 712</td></tr>
+<tr><td>シーケンスの終わり</td><td class="num">S1 指令から 1620 ms</td><td>120 + 1500。着地 712 ms に S1 の解除時間を足しても、それより後になる見込みです</td></tr>
+<tr><td>股サーボ S2 のトルク(床発射 / 壁蹴り)</td><td class="num">0.17 / 0.38 N·m</td><td>最終計算(ゲイン 5 N·m/rad の仮定)。支えが無ければ床発射で 0.87 N·m(定格の 64 %、rev.1 の 35°)</td></tr>
+</table>
+
+<h2 id="log">8. 記録</h2>
+<figure>
+<svg viewBox="0 0 980 220" xmlns="http://www.w3.org/2000/svg" font-family="sans-serif" font-size="12">
+  <rect width="980" height="220" fill="#fff"/>
+  <text x="20" y="24" font-weight="700">1 件の記録(16 バイト)</text>
+  <g stroke="#333">
+    <rect x="20" y="36" width="116" height="44" fill="#eef5fb"/><rect x="136" y="36" width="116" height="44" fill="#e9f6ee"/><rect x="252" y="36" width="116" height="44" fill="#e9f6ee"/><rect x="368" y="36" width="116" height="44" fill="#fdf6e6"/><rect x="484" y="36" width="116" height="44" fill="#fbe5d6"/><rect x="600" y="36" width="116" height="44" fill="#fbe5d6"/><rect x="716" y="36" width="116" height="44" fill="#fbe5d6"/><rect x="832" y="36" width="58" height="44" fill="#eef1f5"/><rect x="890" y="36" width="58" height="44" fill="#eef1f5"/>
+  </g>
+  <g font-size="11.5" text-anchor="middle">
+    <text x="78" y="55">時刻</text><text x="78" y="72" fill="#5b6675">2 B、ms</text>
+    <text x="194" y="55">ジャイロ生値</text><text x="194" y="72" fill="#5b6675">2 B</text>
+    <text x="310" y="55">加速度の大きさ</text><text x="310" y="72" fill="#5b6675">2 B、0.01 g</text>
+    <text x="426" y="55">θ の推定</text><text x="426" y="72" fill="#5b6675">2 B、0.01°</text>
+    <text x="542" y="55">S2 の指令 β</text><text x="542" y="72" fill="#5b6675">2 B、0.01°</text>
+    <text x="658" y="55">S2 の読み戻し</text><text x="658" y="72" fill="#5b6675">2 B、0.01°</text>
+    <text x="774" y="55">S3 の指令</text><text x="774" y="72" fill="#5b6675">2 B、0.01°</text>
+    <text x="861" y="55">状態</text><text x="861" y="72" fill="#5b6675">1 B</text>
+    <text x="919" y="55">印</text><text x="919" y="72" fill="#5b6675">1 B</text>
+  </g>
+  <text x="20" y="116" font-weight="700">リングバッファ(512 件 = 8,192 バイト)</text>
+  <rect x="20" y="128" width="928" height="36" fill="#f3f5f8" stroke="#333"/>
+  <rect x="20" y="128" width="322" height="36" fill="#fdecea" stroke="#c0392b"/>
+  <rect x="342" y="128" width="362" height="36" fill="#e9f6ee" stroke="#1f8a4c"/>
+  <text x="30" y="151">発射の前後(1 ms 周期): 76〜177 件</text>
+  <text x="352" y="151">離床から 1 s(5 ms 周期): 200 件</text>
+  <text x="716" y="151" fill="#5b6675">余り(135〜236 件)</text>
+  <text x="20" y="190" fill="#5b6675">発射の前後の件数は、S1 の解除 57〜158 ms + 伸長 19 ms を 1 ms 周期で取った数です。合計は 276〜377 件で、512 件に収まります。</text>
+  <text x="20" y="208" fill="#5b6675">不発で 300 ms 待った場合でも 300 件です。バッファがあふれたら古い方から上書きします(離床から後ろは必ず残ります)。</text>
+</svg>
+<figcaption>図8-1 記録の形とバッファの使い方。8,192 バイトは RAM 32 KB(32,768 バイト)の 25 % です。形は rev.1 と同じで、IMU が無い基準構成ではジャイロ、加速度の列が 0、ピッチ角の列が前傾角のままになります。</figcaption></figure>
+<table>
+<tr><th>項目</th><th>内容</th></tr>
+<tr><td>大きさの計算</td><td>1 件 = 2 × 7 + 1 × 2 = 16 バイト。16 × 512 = 8,192 バイト。8,192 ÷ 32,768 = 25 %</td></tr>
+<tr><td>基準構成で残るもの</td><td>S1 を指令した時刻からの時間、S2 への指令(ずっと同じ値)、状態、印(離床とみなした)。<b>機体の動きは何も残りません。</b>高さ、速さ、ピッチ角速度は動画で測ります(試験計画 7 章)</td></tr>
+<tr><td>役に立つ場面</td><td>「指令がいつ出たか」を動画と突き合わせるときです。LED やブザーでは時刻を合わせにくいので、S1 のホーンが動き始めるコマを時刻 0 にします</td></tr>
+<tr><td>吸い出し</td><td>着地後に USB をつなぎ、<code>dump</code> を送ると CSV で出ます。末尾に前傾、狙い角、離床までの時間、異常の記憶を 1 行で付けます</td></tr>
+<tr><td>消えるとき</td><td>電源を切ると消えます。次の発射で上書きされます</td></tr>
+<tr><td>要求との関係</td><td>L-FR-09(ピッチ角速度の記録)は、IMU を付けた場合だけの任意の要求です。付けない基準構成では、T-07 は動画から角速度を読みます</td></tr>
+</table>
+
+<h2 id="params">9. パラメータ表</h2>
+<p>実機で調整する量は 3 つです。発射台の前傾、壁までの距離、ストッパの角度。どれも<b>置き方と機械の側で決まり、ソフトに入るのはストッパの角度の実測値(<code>stopBody</code>)だけ</b>です。初期値は最終シミュレーション(sim/RESULTS_FINAL.md)の基準方式の値です。</p>
+<table>
+<tr><th>名前(<code>set</code> で使う)</th><th>意味</th><th class="num">初期値</th><th>変えられる範囲</th><th>初期値の出どころ</th></tr>
+<tr><td>(発射台)</td><td>発射の前傾</td><td class="num">20°</td><td>0〜20°(台の上限)</td><td>計算。−6〜+2° のずれまで垂直跳びを上回る(1 項目だけ動かした場合。+側は台の上限)</td></tr>
+<tr><td>(置く位置)</td><td>床脚軸(足の中心)から壁面まで</td><td class="num">300 mm</td><td>―</td><td>計算。±60 mm(調べた範囲の端)まで垂直跳びを上回る。壁 ±20 mm の最悪でも +39 mm</td></tr>
+<tr><td>(機械)</td><td>ストッパの角度</td><td class="num">25.8°(穴 30° + シム 2 mm)</td><td>穴 10/20/30/40°、シム 1 mm で 2.1° 浅く(L-FR-12 は ±6° 以上)</td><td>計算。±4.2°(シム 2 枚)で頂点の差 +40〜+44 mm。21.6〜27.9° の範囲が最も外乱に強い</td></tr>
+<tr><td><code>tilt</code></td><td>発射台の前傾の実測値を写す(記録用。基準構成では計算に使いません)</td><td class="num">20°</td><td>0〜25°</td><td>上と同じ値にする</td></tr>
+<tr><td><code>stopBody</code></td><td>ストッパが脚を止める角度(機体座標)の実測値</td><td class="num">25.8°</td><td>0〜60°</td><td>計算。組立後に測って写す(14 章)。スケッチの既定値が 20° のままなら、<code>set stopBody</code> で直す</td></tr>
+<tr><td><code>press</code></td><td>ストッパを越えて指令する量</td><td class="num">1°</td><td>0〜3°</td><td>提案。最終計算は 2°・ゲイン 5 N·m/rad(約 0.17 N·m)を仮定。1° でも押し付けの力は同程度の見込み(7 章)</td></tr>
+<tr><td><code>liftFixed</code></td><td>S1 指令から FLIGHT へ移るまで(記録の周期が変わるだけ)</td><td class="num">120 ms</td><td>20〜500 ms</td><td>仮の値</td></tr>
+<tr><td><code>countdown</code></td><td>カウントダウン</td><td class="num">5000 ms</td><td>3000〜30000 ms</td><td>提案(手を離して区画の外へ出る時間)</td></tr>
+<tr><td><code>s1Hold</code>、<code>s1Rel</code></td><td>S1 の保持と解除のクランク角</td><td class="num">−20°、+20°</td><td>±45°</td><td>CAD(2 × 6 × sin 20° = 4.10 mm)</td></tr>
+<tr><td><code>bMin</code>、<code>bMax</code></td><td>β の下限と上限</td><td class="num">0°、60°</td><td>0〜60°</td><td>CAD で干渉を確認した範囲</td></tr>
+<tr><td><code>relTimeout</code></td><td>不発と判定するまで(離床検出線か IMU があるとき)</td><td class="num">300 ms</td><td>100〜1000 ms</td><td>提案</td></tr>
+<tr><td><code>stow</code>、<code>aimBody</code>、<code>aimDelay</code>、<code>aimHold</code>、<code>postKick</code></td><td><code>AIM_MODE 1</code> の値(11.4)</td><td class="num">40°、12°、12 ms、300 ms、150 ms</td><td>スケッチの表のとおり</td><td>計算(格納 40° → 機体座標 12°。狙いの開始は解除の約 30 ms 後 = 離床の 12 ms 後)と提案</td></tr>
+<tr><td><code>alpha</code>、<code>alpha2</code>、<code>kickTimeout</code>、<code>gLaunch</code>、<code>gFree</code>、<code>gKick</code></td><td>IMU オプションの値(11.2)</td><td class="num">35°、35°、450 ms、8、2、5 g</td><td>スケッチの表のとおり</td><td>α は CAD の標準 35°。<code>alpha2</code> は未定</td></tr>
+<tr><td><code>vbatMin</code></td><td>アームを断る電池電圧(監視を付けたとき)</td><td class="num">6.6 V</td><td>6〜8 V</td><td>提案(サーボと VIN の下限 6 V に 0.6 V の余裕)</td></tr>
+</table>
+<div class="note"><b>高さが出ないときに動かす順番。</b>まず壁距離(置き直すだけ)、次に前傾(発射台のねじ)、最後にストッパの角度です。固いストッパの計算では、壁距離が公称から ±30 mm なら頂点の差は +64〜+70 mm、前傾が ±2° なら +62〜+70 mm で、変化は 8 mm 以内です。実機の高さの測定誤差(±15 mm、試験計画 7 章)より小さいので、細かく詰めても差は見えません。大きく外れたときだけ直します。</div>
+
+<h2 id="fault">10. 異常時の動作</h2>
+<table>
+<tr><th>異常</th><th>気づき方(基準構成)</th><th>マイコンの動作</th><th>人がすること</th></tr>
+<tr><td>不発(S1 を動かしたのに跳ばない)</td><td><b>マイコンは気づけません。</b>操作者が見て分かります</td><td>時間どおりに進みます。S2 は動きません。S1 の指令から約 1.6 s 後に S2 を脱力、S1 を保持位置へ戻して SAFE</td><td>床脚は仕込まれたまま、爪が半分外れているかもしれません。機体の真上に顔や手を出さず、横から安全手順(<a href="10_fmea_safety.html">FMEA・安全</a>)で処置します。S1 が保持へ戻る動きで発射する可能性もあります</td></tr>
+<tr><td>壁脚の撃ち残し</td><td>マイコンは気づけません。着地した機体の壁脚が縮んだままなら撃ち残しです</td><td>同上(股は脱力)</td><td>壁脚のノーズに触れず、足の前に立たない。安全ピンを差してから機体を持つ</td></tr>
+<tr><td>電池電圧が低い</td><td>A0 の読みが 6.6 V 未満(監視を付けたとき)</td><td>アームを断る(記憶 0x10)</td><td>充電</td></tr>
+<tr><td>S2 が押し付けられない(固着、断線、コネクタ抜け)</td><td>マイコンは気づけません</td><td>―</td><td>発射の間は、脚の慣性がストッパへ押す向きにかかるので、脚はストッパの上に残る見込みです。飛行中は押さえるものが摩擦だけになります。発射前の点検で、脚の先を指で軽く持ち上げ、離すと戻ることを確かめます</td></tr>
+<tr><td>カウントダウン中の中止</td><td>USB の 1 バイト、ボタン、アーム OFF</td><td>SAFE に戻す(警報なし)</td><td>―</td></tr>
+<tr><td>電源が落ちた、マイコンが止まった</td><td>(マイコンは気づけない)</td><td>パルスが止まる。そのときのサーボの動作(保持か脱力か)は未確認</td><td>S1 が動かなければ床脚は発射しません。壁脚は電源と無関係に、ノーズを押せば発射します</td></tr>
+<tr><td>電源を入れた瞬間のサーボの動き</td><td>―</td><td>起動後すぐに S1 を保持、S2 をストッパの角度へ指令します。それまでの約 0.5 s は信号線が L(プルダウン)</td><td><b>床脚を仕込んだ状態で電源を入れ直しません。</b>ばね無しで 20 回入り切りして、S1 が解除側へ動かないことを確かめます(T-05)</td></tr>
+</table>
+<ul>
+<li>シーケンスが終わると、USB に「機体に触る前に見て確かめること」という 1 行を出します。ブザーは鳴らしません(毎回鳴ると、警報の音と区別が付かなくなるため)。</li>
+<li>警報の記憶(<code>faults</code>)が立つのは、基準構成では電池電圧だけです。離床検出線か IMU を足すと、不発(0x04)が分かるようになります。警報は、機体を安全にしてから、USB の <code>ack</code> か、アームスイッチ OFF のままスタートボタンを 2 s 長押しして解除します。</li>
+<li>S1 に解除を指令した後は、どの異常でも止めません。止める手段が無いからです。</li>
+<li>ウォッチドッグタイマは使っていません。マイコンが止まったときに危険側へ動くアクチュエータが無いためです(S1 は新しいパルス幅が来なければ動きません)。</li>
+</ul>
+
+<h2 id="options">11. オプション</h2>
+<p>どれも基準構成には入っていません。スケッチには切替(<code>USE_LIFT_WIRE</code>、<code>USE_IMU</code>、<code>USE_PWM 0</code>、<code>AIM_MODE 1</code>)の中に残してあります。必要になったものだけを足します。</p>
+
+<h3 id="opt-wire">11.1 離床検出線(提案、未検証。部品代はほぼ 0 円)</h3>
+<table>
+<tr><th style="width:150px">何をするか</th><td>D3(内部プルアップ)を、発射台に付けた接点を通して GND につなぎます。機体が台の上にある間は LOW、台を離れると線が外れて HIGH になります。例: 機体側の細いピンを、発射台側のピンソケットに浅く差す。または、足裏と発射台に貼ったアルミ箔どうしを触れさせる。どちらも未設計、未検証です</td></tr>
+<tr><th>得られるもの</th><td>(1) 不発が分かり、警報を出せます(300 ms たっても線が外れない)。(2) 離床の時刻が 1〜2 ms で分かります。基準構成では使い道がありませんが、S2 を振る方式(11.4)では狙いの開始時刻に使えます。(3) 機体が台に載っていないとアームを断れます</td></tr>
+<tr><th>心配な点</th><td>接点の抜ける力が機体を引っぱること(ばね力 112 N に比べて十分小さくする)、振動で発射前に外れること(カウントダウン中に外れたら中止する作りにしてあります)、線が足や脚に絡むこと</td></tr>
+<tr><th>スケッチ</th><td><code>USE_LIFT_WIRE 1</code>。2 ms 続けて HIGH なら離床と判定します</td></tr>
+</table>
+
+<h3 id="opt-imu">11.2 IMU で世界角を保つ(T-07 の結果で足す)</h3>
+<figure>
+<svg viewBox="0 0 980 380" xmlns="http://www.w3.org/2000/svg" font-family="sans-serif" font-size="12.5">
+  <rect width="980" height="380" fill="#fff"/>
+  <text x="20" y="26" font-weight="700">(a) 角度の約束(横から見た図。右が壁A)</text>
+  <!-- wall and floor -->
+  <rect x="376" y="40" width="14" height="290" fill="#d8d3cb" stroke="#8a8378"/>
+  <line x1="20" y1="330" x2="390" y2="330" stroke="#8a8378" stroke-width="3"/>
+  <text x="398" y="60" fill="#5b6675">壁A</text>
+  <!-- body rotated 19deg about hip (260,170) -->
+  <g transform="rotate(19 260 170)">
+    <rect x="150" y="128" width="112" height="84" rx="6" fill="#eef1f5" stroke="#333" stroke-width="1.5"/>
+    <rect x="196" y="212" width="16" height="56" fill="#c9d0da" stroke="#333"/>
+    <rect x="180" y="268" width="48" height="7" fill="#1c2430"/>
+    <line x1="260" y1="170" x2="420" y2="170" stroke="#1f6fb5" stroke-width="1.5" stroke-dasharray="6 3"/>
+  </g>
+  <!-- horizontal -->
+  <line x1="120" y1="170" x2="372" y2="170" stroke="#5b6675" stroke-dasharray="4 4"/>
+  <text x="96" y="174" fill="#5b6675" font-size="11.5">水平</text>
+  <!-- leg -->
+  <line x1="260" y1="170" x2="368" y2="274" stroke="#d9661a" stroke-width="7" stroke-linecap="round"/>
+  <rect x="362" y="254" width="8" height="40" fill="#1c2430" transform="rotate(-8 366 274)"/>
+  <circle cx="260" cy="170" r="6" fill="#fff" stroke="#333" stroke-width="2"/>
+  <!-- arcs -->
+  <path d="M330 170 A70 70 0 0 1 326.2 192.8" fill="none" stroke="#1f6fb5" stroke-width="1.5"/>
+  <text x="334" y="187" fill="#1f6fb5" font-weight="700">θ</text>
+  <path d="M370 170 A110 110 0 0 1 339.1 246.4" fill="none" stroke="#d9661a" stroke-width="1.5"/>
+  <text x="344" y="236" fill="#d9661a" font-weight="700" stroke="#fff" stroke-width="3" paint-order="stroke">α</text>
+  <path d="M307.3 186.3 A50 50 0 0 1 296 204.7" fill="none" stroke="#1f8a4c" stroke-width="1.5"/>
+  <text x="312" y="209" fill="#1f8a4c" font-weight="700" stroke="#fff" stroke-width="3" paint-order="stroke">β</text>
+  <text x="100" y="70" fill="#333">胴体(θ だけ壁側へ傾く)</text>
+  <line x1="160" y1="76" x2="186" y2="112" stroke="#5b6675"/>
+  <text x="236" y="146" fill="#333" font-size="11.5">股の軸</text>
+  <text x="20" y="298" fill="#1f6fb5">θ: 機体のピッチ角。上面が壁側へ倒れる向きが正</text>
+  <text x="20" y="318" fill="#1f8a4c">β: 機体から見た脚の角度(サーボが作る角度)</text>
+  <text x="20" y="354" fill="#d9661a">α: 世界から見た脚の角度(水平から下向き)。α = β + θ</text>
+  <line x1="500" y1="20" x2="500" y2="366" stroke="#d9dee6"/>
+  <!-- panel b -->
+  <text x="520" y="26" font-weight="700">(b) 離床から壁まで(角速度 +51 °/s の例)</text>
+  <line x1="580" y1="300" x2="950" y2="300" stroke="#333" stroke-width="1.5"/><line x1="580" y1="300" x2="580" y2="70" stroke="#333" stroke-width="1.5"/>
+  <g stroke="#e6e9ee"><line x1="580" y1="226.7" x2="940" y2="226.7"/><line x1="580" y1="153.3" x2="940" y2="153.3"/><line x1="580" y1="80" x2="940" y2="80"/></g>
+  <g font-size="11.5" fill="#333" text-anchor="end"><text x="574" y="304">0°</text><text x="574" y="231">20°</text><text x="574" y="157">40°</text><text x="574" y="84">60°</text></g>
+  <g font-size="11.5" fill="#333" text-anchor="middle"><text x="580" y="318">0</text><text x="688" y="318">60</text><text x="760" y="318">100</text><text x="940" y="318">200 ms</text></g>
+  <line x1="688" y1="300" x2="688" y2="70" stroke="#5b6675" stroke-dasharray="3 4"/>
+  <line x1="940" y1="300" x2="940" y2="70" stroke="#d9661a" stroke-width="2"/>
+  <text x="934" y="62" fill="#d9661a" font-size="11.5" text-anchor="end">壁に着く(約 200 ms)</text>
+  <text x="692" y="62" fill="#5b6675" font-size="11.5" text-anchor="middle">狙い始め</text>
+  <!-- theta -->
+  <polyline points="580,230.3 940,192.9" fill="none" stroke="#1f6fb5" stroke-width="2" stroke-dasharray="6 4"/>
+  <text x="820" y="186" fill="#1f6fb5" font-size="11.5">θ(20° から増える)</text>
+  <!-- alpha -->
+  <line x1="580" y1="138.7" x2="940" y2="138.7" stroke="#d9661a" stroke-width="1.5" stroke-dasharray="2 3"/>
+  <text x="590" y="132" fill="#d9661a" font-size="11.5">α = 44°(目標)</text>
+  <!-- cmd -->
+  <polyline points="580,300 688,300 688,219.7 940,245.7" fill="none" stroke="#1f8a4c" stroke-width="2"/>
+  <text x="800" y="262" fill="#1f8a4c" font-size="11.5">β の指令 = α − θ</text>
+  <!-- actual -->
+  <polyline points="580,297 724,297 792,231 940,244" fill="none" stroke="#333" stroke-width="2"/>
+  <line x1="700" y1="96" x2="730" y2="96" stroke="#333" stroke-width="2"/><text x="738" y="100" fill="#333" font-size="11.5">β の実際</text><text x="700" y="118" fill="#333" font-size="11.5">(遅れ 20 ms、速さ 545 °/s で追う)</text>
+  <text x="520" y="350" fill="#5b6675" font-size="12">横軸は離床からの時間。壁に着く 80 ms ほど前に追いつきます。</text>
+</svg>
+<figcaption>図11-1 IMU で世界角を保つ式の意味(rev.1 の図。図中の α = 44° は当初の値で、いまの標準は α = 35° です)。機体が飛びながら回っても、サーボが β をその分だけ変えて、脚を世界に対して同じ角度に保ちます。</figcaption></figure>
+<table>
+<tr><th style="width:150px">式</th><td class="mono">θ(t) = θ₀ + Σ ω(k) × Δt(k)(離床から積分) / β = α − θ(t)、0〜60° に制限 / 後ろ脚(構成B): β₃ = α₂ + θ(t)</td></tr>
+<tr><th>足すもの</th><td>MPU-6050 の I2C モジュール(A4、A5、5V、GND)。胴体に IMU 用の穴が 2 個残してあります。基板が 5 V 系に直結できるかは基板によるので未確認です。調査メモの推奨は秋月の BNO055 モジュールですが、レジスタが手元の資料に無いので、スケッチは MPU-6050(PWR_MGMT_1 0x6B、GYRO_CONFIG 0x1B、ACCEL_CONFIG 0x1C、ACCEL_XOUT_H 0x3B)で書いてあります</td></tr>
+<tr><th>変わること</th><td>離床を加速度で検出(発射 8 g を超える → 2 g を下回る)、蹴りを加速度で検出(5 g)、不発と撃ち残しの警報、ARMED でジャイロのゼロ点を 1 s 較正、カウントダウン中に 20 °/s 以上で動かされたら中止、TIMEOUT の状態(離床から 450 ms たっても蹴りを検出しない)</td></tr>
+<tr><th>ジャイロの扱い</th><td>±2000 °/s(16.4 LSB/(°/s)、1 段 0.061 °/s)。発射の衝撃の間は積分せず、離床から始めます。伸長中に回った分は入りません(角速度が直線的に増えたとして、1 rad/s = 57 °/s なら 0.5 × 57 × 0.018 = 0.5°)。飽和したら記録に印を付け、その飛行の θ は信用しません</td></tr>
+<tr><th>スケッチの組合せ</th><td><code>USE_IMU 1</code> だけなら「測って記録するだけ」で、脚はストッパのままです(離床のピッチ角速度を記録したいときに使えます)。<code>AIM_MODE 1</code> も合わせると世界角を保ちます。その場合は、発射中に脚を預けるストッパを 40° の側へ移す必要があります(計算の条件)</td></tr>
+<tr><th>期待できる効果</th><td>最終シミュレーション(CAD rev.2.2、各 300 回)で、「垂直跳びより高い」割合は、外乱大でストッパ方式 96 %、IMU(世界角 37°、前傾 20°、壁 280 mm)100 %。離床ピッチ角速度 ±3 rad/s を足すと <b>31 % と 73 %</b>(約 2.4 倍)です。公称の頂点は 663 mm(垂直跳び +58 mm)で、基準方式の +41 mm より大きい計算です。<b>ピッチが小さければ差は小さく、大きいときに効きます</b>。代わりに、蹴りの間 S2 が停動トルク(1.36 N·m)まで使い、外乱大 + ピッチでストッパのモーメントの 90 % 点が 4.3 N·m(設計値 4 を超える)になります</td></tr>
+<tr><th>足す条件</th><td>T-07 で、離床のピッチ角速度が ±1 rad/s を超えた場合、<b>まず電池トレーで重心を合わせ直し</b>、それでも超えるなら足します(最終計算を受けても決め方は同じ。7 章の注記)</td></tr>
+<tr><th>費用</th><td>IMU モジュール 1 個と配線。価格は部品表を見てください</td></tr>
+</table>
+
+<h3 id="opt-ics">11.3 ICS 通信(現在位置の読み戻しが要るとき)</h3>
+<figure>
+<svg viewBox="0 0 980 300" xmlns="http://www.w3.org/2000/svg" font-family="sans-serif" font-size="12.5">
+  <defs><marker id="c2" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0,0 L10,4 L0,8 z" fill="#1f6fb5"/></marker></defs>
+  <rect width="980" height="300" fill="#fff"/>
+  <rect x="20" y="40" width="150" height="90" rx="8" fill="#e9f6ee" stroke="#1f8a4c" stroke-width="2"/>
+  <text x="32" y="64" font-weight="700" fill="#1f8a4c">UNO R4</text><text x="32" y="86">D1 TX →</text><text x="32" y="104">D0 RX ←</text><text x="32" y="122">D2 EN →</text>
+  <path d="M170 85 H226" stroke="#1f6fb5" stroke-width="2" marker-end="url(#c2)"/>
+  <rect x="230" y="40" width="170" height="90" rx="8" fill="#eef1f5" stroke="#333"/>
+  <text x="242" y="64" font-weight="700">ICS変換基板</text><text x="242" y="86">TX と RX を 1 本に</text><text x="242" y="104">まとめる。EN で</text><text x="242" y="122">送信と受信を切替</text>
+  <path d="M400 85 H456" stroke="#1f6fb5" stroke-width="2" marker-end="url(#c2)"/>
+  <rect x="460" y="50" width="120" height="70" rx="8" fill="#2a2d33"/><text x="474" y="76" fill="#fff" font-weight="700">S1</text><text x="474" y="96" fill="#c9d0da">ID 1</text><text x="474" y="112" fill="#c9d0da" font-size="11.5">床脚の解除</text>
+  <path d="M580 85 H626" stroke="#1f6fb5" stroke-width="2" marker-end="url(#c2)"/>
+  <rect x="630" y="50" width="120" height="70" rx="8" fill="#2a2d33"/><text x="644" y="76" fill="#fff" font-weight="700">S2</text><text x="644" y="96" fill="#c9d0da">ID 2</text><text x="644" y="112" fill="#c9d0da" font-size="11.5">前壁脚の股</text>
+  <path d="M750 85 H796" stroke="#1f6fb5" stroke-width="2" stroke-dasharray="6 4" marker-end="url(#c2)"/>
+  <rect x="800" y="50" width="120" height="70" rx="8" fill="#fff" stroke="#2a2d33" stroke-width="2" stroke-dasharray="6 4"/><text x="814" y="76" font-weight="700">S3</text><text x="814" y="96">ID 3</text><text x="814" y="112" fill="#5b6675" font-size="11.5">後ろ壁脚(構成B)</text>
+  <text x="460" y="36" fill="#5b6675" font-size="11.5">ZH ケーブル(電源 +、GND、信号の 3 線)で数珠つなぎ。終端抵抗は不要</text>
+  <!-- frame -->
+  <text x="20" y="176" font-weight="700">1 回のやりとり(位置の指令)にかかる時間</text>
+  <g>
+    <rect x="20" y="190" width="70" height="34" fill="#dbe9f6" stroke="#1f6fb5"/><rect x="90" y="190" width="70" height="34" fill="#dbe9f6" stroke="#1f6fb5"/><rect x="160" y="190" width="70" height="34" fill="#dbe9f6" stroke="#1f6fb5"/>
+    <rect x="270" y="190" width="70" height="34" fill="#fbe5d6" stroke="#d9661a"/><rect x="340" y="190" width="70" height="34" fill="#fbe5d6" stroke="#d9661a"/><rect x="410" y="190" width="70" height="34" fill="#fbe5d6" stroke="#d9661a"/>
+    <g font-size="11.5" text-anchor="middle"><text x="55" y="212">送信 1</text><text x="125" y="212">送信 2</text><text x="195" y="212">送信 3</text><text x="305" y="212">返信 1</text><text x="375" y="212">返信 2</text><text x="445" y="212">返信 3</text></g>
+    <text x="236" y="212" fill="#5b6675" font-size="11.5">切替</text>
+  </g>
+  <text x="500" y="204">1 バイト = スタート 1 + データ 8 + パリティ 1 + ストップ 1 = 11 ビット</text>
+  <text x="500" y="224">11 ÷ 115200 = 95.5 µs。6 バイトで 573 µs</text>
+  <text x="20" y="254" fill="#5b6675">「送信 3 バイト + 返信 3 バイト」というバイト数は手元の資料に無く、推定です(ICS3.5/3.6 ソフトウェアマニュアルで確認)。</text>
+  <text x="20" y="274" fill="#5b6675">切替の待ちとライブラリの処理を含めて、1 回あたり 1.0 ms を予算に置きます(推定。実測で置き換えます)。</text>
+</svg>
+<figcaption>図11-2 ICS バスのつなぎ方と、1 回のやりとりの時間の見積り(rev.1 の図)。1 バイトの時間(95.5 µs)は公式の通信設定から計算した値で、バイト数は推定です。</figcaption></figure>
+<figure>
+<svg viewBox="0 0 980 250" xmlns="http://www.w3.org/2000/svg" font-family="sans-serif" font-size="12.5">
+  <rect width="980" height="250" fill="#fff"/>
+  <text x="20" y="26" font-weight="700">FLIGHT_AIM の 1 周期(5 ms)の内訳。1 ms = 180 px</text>
+  <!-- bar: origin 40, 180px/ms -->
+  <rect x="40" y="50" width="900" height="40" fill="#f3f5f8" stroke="#333"/>
+  <rect x="40" y="50" width="70" height="40" fill="#1f8a4c"/>
+  <rect x="110" y="50" width="180" height="40" fill="#1f6fb5"/>
+  <rect x="290" y="50" width="180" height="40" fill="#5a9bd5"/>
+  <rect x="470" y="50" width="18" height="40" fill="#b7791f"/>
+  <rect x="488" y="50" width="180" height="40" fill="#fff" stroke="#1f6fb5" stroke-dasharray="6 4"/>
+  <g font-size="11.5" fill="#fff"><text x="46" y="75">IMU</text><text x="150" y="75">S2 へ指令 1.0 ms</text><text x="322" y="75">S2 の読み戻し 1.0 ms</text></g>
+  <text x="506" y="75" font-size="11.5" fill="#1f6fb5">S3 へ指令 1.0 ms(構成B)</text>
+  <text x="700" y="75" font-size="11.5" fill="#5b6675">残り 2.5 ms(構成B は 1.5 ms)</text>
+  <g stroke="#333"><line x1="40" y1="90" x2="40" y2="100"/><line x1="220" y1="90" x2="220" y2="100"/><line x1="400" y1="90" x2="400" y2="100"/><line x1="580" y1="90" x2="580" y2="100"/><line x1="760" y1="90" x2="760" y2="100"/><line x1="940" y1="90" x2="940" y2="100"/></g>
+  <g font-size="11.5" text-anchor="middle"><text x="40" y="116">0</text><text x="220" y="116">1</text><text x="400" y="116">2</text><text x="580" y="116">3</text><text x="760" y="116">4</text><text x="940" y="116">5 ms</text></g>
+  <line x1="75" y1="50" x2="75" y2="36" stroke="#1f8a4c"/><text x="82" y="42" font-size="11.5" fill="#1f8a4c">0.39 ms</text>
+  <line x1="479" y1="50" x2="479" y2="36" stroke="#b7791f"/><text x="474" y="42" font-size="11.5" fill="#b7791f" text-anchor="end">計算と記録 0.1 ms</text>
+  <text x="20" y="150" font-weight="700">FLOOR_RELEASE の 1 周期(1 ms)</text>
+  <rect x="40" y="164" width="180" height="34" fill="#f3f5f8" stroke="#333"/><rect x="40" y="164" width="70" height="34" fill="#1f8a4c"/><text x="46" y="186" font-size="11.5" fill="#fff">IMU</text>
+  <text x="232" y="186">サーボとは通信しない(S1 への指令は、この状態に入るときに 1 回だけ)</text>
+  <text x="20" y="232" fill="#5b6675">どの数字も計算からの推定です。スケッチは 1 周期の処理時間の最大値を記録していて、<tspan font-family="Consolas,monospace">stat</tspan> コマンドで見られます。</text>
+</svg>
+<figcaption>図11-3 ICS と IMU の両方を使う場合の 1 周期の時間の内訳(推定、rev.1 の図)。基準構成(PWM、IMU なし)では通信が無いので、1 周期の処理は 0.1 ms 程度(推定)です。</figcaption></figure>
+<table>
+<tr><th style="width:150px">足すもの</th><td>ICS変換基板(必要なら KSBシールド2)。D0、D1 が Serial1、D2 が EN。115200 bps、8 ビット、偶数パリティ。74HC125 などで公式の回路を組む案(約 340 円、未実証)もあります(ファクトシート 11節)</td></tr>
+<tr><th>得られるもの</th><td>サーボの現在位置の読み戻し(記録に実測の脚角が残る)、サーボが応答しないときにアームを断ること、サーボ側の電流制限・温度制限の変更</td></tr>
+<tr><th>ID</th><td>出荷時は全部 ID 0 です(ファクトシート 11節)。同じ ID が 2 個あると通信が壊れるので、1 個ずつ ICS USB アダプタにつないで S1 = 1、S2 = 2、S3 = 3 に設定します。通信速度は 115200 bps のまま変えません</td></tr>
+<tr><th>未確認</th><td><b>ICS ライブラリの関数名。</b>スケッチの ICS 版ラッパ(<code>krs.begin / setPos / setFree / getPos / degPos / posDeg</code>、コンストラクタの引数)は記憶に基づく仮の記述で、<code>TODO: 近藤科学 ICS Library の関数名を公式マニュアルで確認</code> と書いてあります。基板の許容電流と質量も未確認です</td></tr>
+</table>
+
+<h3 id="opt-swing">11.4 飛行中に S2 を振る(AIM_MODE 1、IMU なし)</h3>
+<table>
+<tr><th style="width:150px">何をするか</th><td>発射の間は下向き 40° の別のストッパに預け、床脚の解除の約 30 ms 後に機体座標 12° へ振って保ちます。条件は前傾 20°、壁距離 290 mm(rev.2 の計算。最終版では計算していません)</td></tr>
+<tr><th>時間</th><td>28° ÷ 545 °/s = 51 ms(7.4 V、無負荷)。30 + PWM の周期 20(推定)+ サーボの遅れ 20(仮定)+ 51 = 121 ms で、壁に着く 142 ms までの余裕は約 20 ms です</td></tr>
+<tr><th>基準にしない理由</th><td>rev.2 のモンテカルロの割合は外乱小 94 %、外乱大 83 % と、ストッパ方式(当時 99 % 以上、96〜97 %。最終計算では 99 %、96 %)より低い結果でした。公称の差(+70 mm)は大きめですが、蹴りの間は S2 が停動トルクまで使います。S1 の解除時間のばらつきが、そのまま狙いの開始時刻のずれになります</td></tr>
+<tr><th>使う場面</th><td>ストッパを狙いの角度(25.8° 前後)に置けない事情が出たとき</td></tr>
+</table>
+
+<h2 id="sw">12. ソフトウェアのモジュール</h2>
+<p>スケッチは 1 ファイル(約 1,190 行、コメントは日本語)です。基準構成で使う外部ライブラリは Servo だけです。</p>
+<table>
+<tr><th>節</th><th>内容</th><th>主な関数</th><th>ライブラリに触るか</th></tr>
+<tr><td>1〜5</td><td>ピン、サーボの番号と向き、IMU の定数(オプション)、周期、パラメータ</td><td>―</td><td>―</td></tr>
+<tr><td>8</td><td>サーボのラッパ</td><td><code>servoBegin</code>、<code>servoSetAngleDeg</code>、<code>servoFree</code>、<code>servoReadAngleDeg</code>、<code>commandLogical</code>、<code>commandHip</code>、<code>restBeta</code></td><td>ここだけが Servo(または ICS)に触る</td></tr>
+<tr><td>9</td><td>IMU のラッパ(<code>USE_IMU</code> のときだけ)</td><td><code>imuBegin</code>、<code>imuUpdate</code>、<code>readGyroPitchRate</code></td><td>ここだけが Wire に触る</td></tr>
+<tr><td>10</td><td>表示、電池電圧、離床検出線、記録</td><td><code>say</code>、<code>readVbat</code>、<code>onBase</code>、<code>logPut</code>、<code>logDump</code></td><td>―</td></tr>
+<tr><td>11</td><td>状態の出入り</td><td><code>enterSafe</code>、<code>canArm</code>、<code>enterArmed</code>、<code>enterCountdown</code>、<code>enterFloorRelease</code>、<code>enterFlight</code></td><td>―</td></tr>
+<tr><td>12、13</td><td>入力の確定、ブザーと LED、USB のコマンド</td><td><code>inputsUpdate</code>、<code>outputsUpdate</code>、<code>serialPoll</code>、<code>handleCommand</code></td><td>―</td></tr>
+<tr><td>14、15</td><td><code>setup</code> と <code>loop</code>(状態機械の本体)</td><td>―</td><td>―</td></tr>
+</table>
+<h3>コンパイル時の切替</h3>
+<table>
+<tr><th>名前</th><th>既定</th><th>意味</th></tr>
+<tr><td><code>AIM_MODE</code></td><td>0</td><td>0 = ストッパが狙い角を決める。飛行中は動かさない(基準)。1 = 飛行中に S2 を動かす(11.2 と 11.4)</td></tr>
+<tr><td><code>USE_PWM</code></td><td>1</td><td>1 = Servo ライブラリ(基準)。0 = ICS(11.3)</td></tr>
+<tr><td><code>USE_IMU</code></td><td>0</td><td>0 = IMU なし(基準)。1 = MPU-6050 を読む。<code>AIM_MODE 0</code> なら記録だけ、1 なら世界角を保つ(11.2)</td></tr>
+<tr><td><code>USE_LIFT_WIRE</code></td><td>0</td><td>1 = 離床検出線(11.1)。<code>USE_IMU 1</code> のときは加速度が優先で、線はアームとカウントダウンの確認にだけ使います</td></tr>
+<tr><td><code>CONFIG_B</code></td><td>0</td><td>1 = 後ろ壁脚(S3)あり。<code>AIM_MODE 1</code> と組み合わせるときは <code>USE_IMU 1</code> が前提で、そうでなければコンパイルを止めます(2 回目の狙いには蹴りの検出が要るため)</td></tr>
+<tr><td><code>USE_BATT_MON</code></td><td>0</td><td>1 = A0 で電池電圧を見る</td></tr>
+</table>
+<h3>スケッチの要所</h3>
+<p>(1) サーボのラッパ(PWM)。±135° を ±800 µs に対応させます。</p>
+<pre class="src">void servoSetAngleDeg(uint8_t idx, float deg) {
+  if (idx &gt;= NUM_SERVO) return;
+  deg = constrain(deg, -SERVO_LIMIT_DEG, SERVO_LIMIT_DEG);
+  int us = 1500 + (int)(deg * (800.0f / 135.0f));   <span class="c">// ±135° が ±800 us</span>
+  us = constrain(us, 700, 2300);
+  if (!pwmAttached[idx]) {
+    pwmServo[idx].attach(PWM_PIN[idx], 700, 2300);
+    pwmAttached[idx] = true;
+  }
+  pwmServo[idx].writeMicroseconds(us);
+  lastServoDeg[idx] = deg;
+}</pre>
+<p>(2) 壁脚が待つ角度。基準構成では、この値を 1 回指令したら、着地の後まで変えません。</p>
+<pre class="src">float restBeta() {
+#if AIM_MODE
+  return prm.stow;
+#else
+  return prm.stopBody + prm.press;           <span class="c">// ストッパを 1° だけ越えた角度 = 軽く押し付ける</span>
+#endif
+}</pre>
+<p>(3) FLIGHT の中。基準構成では <code>#if</code> の中が全部消え、残るのは記録と「時間が来たら SAFE」だけです。</p>
+<pre class="src">if (state == ST_FLIGHT) {
+#if AIM_MODE || USE_IMU
+  if (tf &gt;= (uint32_t)prm.aimDelay) { ... }  <span class="c">// オプション: 狙い角の指令、蹴りの検出</span>
+#endif
+  <span class="c">// 基準構成では何もしない</span>
+  ...
+}
+logPut(nowMs, meas2);
+if (tf &gt;= SEQ_END_MS) {                      <span class="c">// 1500 ms。着地の後</span>
+  enterSafe(!wallLive);                      <span class="c">// S2 を脱力、S1 を保持へ</span>
+}</pre>
+<h3>USB のコマンド</h3>
+<table>
+<tr><th>コマンド</th><th>使える状態</th><th>内容</th></tr>
+<tr><td><code>help</code>、<code>stat</code>、<code>show</code></td><td>SAFE、ARMED</td><td>一覧、状態(入力、1 周期の最大時間、ビルドの切替)、パラメータの表示</td></tr>
+<tr><td><code>set 名前 値</code></td><td>SAFE</td><td>パラメータの変更。範囲の外は断ります。電源を切ると初期値に戻ります(決まった値はスケッチの初期値を書き換えます)</td></tr>
+<tr><td><code>arm</code>、<code>go</code>、<code>safe</code></td><td>SAFE、ARMED、ARMED</td><td>アームの要求(アームスイッチが ON でなければ断ります)、カウントダウン開始、SAFE に戻る</td></tr>
+<tr><td><code>ack</code></td><td>SAFE</td><td>警報の解除。機体を安全にしてから送ります</td></tr>
+<tr><td><code>dump</code></td><td>SAFE</td><td>記録を CSV で出力</td></tr>
+<tr><td><code>jog 番号 角度</code></td><td>2、3 は SAFE。1 は ARMED</td><td>サーボを論理角で動かします。<code>jog 1</code> は床脚を発射させうるので、アームスイッチを入れた ARMED のときだけ受け付けます</td></tr>
+<tr><td><code>free 番号</code></td><td>SAFE</td><td>サーボの脱力</td></tr>
+</table>
+
+<h2 id="pc">13. PC 側のシミュレーションと最適化とのつなぎ</h2>
+<ul>
+<li>sim/study_final.py が、CAD rev.2.2 の質量・慣性・股の位置・トリガの力・ストッパのばねを入れて、前傾、壁距離、ストッパの角度を探します。出てきた値(前傾 20°、壁距離 300 mm、機体座標 25.8° = 穴 30° + シム 2 mm)を、発射台、置く位置、ストッパの位置に使います。ソフトに入れる値は <code>stopBody</code> だけです。</li>
+<li>実機の試験で、効率、摩擦係数、質量、離床のピッチ角速度を測り、シミュレーションの仮定を置き換えます(試験計画 8 章)。</li>
+<li>機体の制御器に学習させるものはありません。基準構成では、飛行中にすることがありません。強化学習やベイズ最適化が役に立つのは PC 側で、調整する 3 つの量(前傾、壁距離、ストッパの角度)を、少ない試行で探す用途です。1 回の試行に手での仕込みが要るので、実機の試行は 20〜30 回程度が現実的です。</li>
+<li>連続した壁蹴り(蹴るたびにばねを巻き直す)は将来の研究課題です。この方式では届かないので、進めるなら前案 WK-1(QDD)のモデルを使ってシミュレーションで行う案があります(<a href="index.html">概要</a>の提案。方針はユーザーが決めます)。条件は、巻き直しの出力 3〜5 W 以上、自動でかかり直す掛け金、遅れ 10〜15 ms 以下の接触トリガ、姿勢の保持の 4 つです(ファクトシート 11節)。この文書の制御は、そこまでを含みません。</li>
+<li><b>簡略化の候補。</b>ストッパが狙い角を決めるなら、S2 は必須ではない可能性があります(輪ゴムなどで代用すれば約 34 g 軽く、部品も減ります。ファクトシート 13節)。ただし CAD rev.2.1 の見積りでは、床脚が伸び切る瞬間に脚がストッパから浮き、輪ゴム程度の力では戻りが遅くなります。重心と強度も計算し直していないので、いまは候補として書くだけです。</li>
+</ul>
+
+<h2 id="bringup">14. 立上げ手順</h2>
+<div class="warn">この章の作業は、<b>ばねを仕込まずに</b>行います。壁脚の安全ピンは差したままにします。ばねを入れる前に、サーボの向きとシーケンスを全部確かめます。</div>
+<ol>
+<li><b>マイコンだけで動かす。</b>サーボと電池をつながず、USB だけで既定のビルド(<code>USE_PWM 1</code>、<code>USE_IMU 0</code>)を書き込みます。<code>stat</code> の最後の行でビルドの切替を確かめます。</li>
+<li><b>入力と出力。</b>アームスイッチとスタートボタンを操作して <code>stat</code> の <code>arm_sw</code>、<code>start_btn</code> が変わること、スタートボタンを押したままではアームを断ること、カウントダウンでブザーが鳴ることを確かめます。</li>
+<li><b>サーボが PWM で動くか。</b>サーボ 1 個を、ホーンを付けずに机の上でつなぎます(信号線にプルダウン)。電源を入れ、<code>jog 2 0</code>、<code>jog 2 30</code> で軸が回ることを見ます。動かなければ、サーボが「シリアル専用」に設定されている可能性があります(5 章)。</li>
+<li><b>電源投入の瞬間の動き。</b>電源の入り切りを繰り返し、入れた瞬間に軸が大きく動かないことを見ます。</li>
+<li><b>パルスを止めたときの動き。</b><code>free 2</code> を送り、軸が手で回せる(脱力)か、保持したままかを確かめて記録します。</li>
+<li><b>角度の刻み。</b><code>jog 2 20</code>、<code>jog 2 21</code>、<code>jog 2 22</code> で軸が少しずつ動くかを見ます。動かなければ Servo ライブラリの刻みが粗い疑いがあります(5 章)。</li>
+<li><b>ニュートラルと向き。</b>ホーンを付けずにサーボを機体に載せ、<code>jog</code> で回る向きを見ます。足が下がる向きに回らなければ <code>SERVO_DIR</code> の符号を変えます。</li>
+<li><b>ホーンの取り付け。</b><code>jog 2 0</code> の状態で、壁脚が水平になる歯の位置にホーンを付けます。セレーションは 23 歯なので、1 歯は 360 ÷ 23 = 15.7° です。残りのずれは <code>SERVO_ZERO_DEG</code> で合わせます。S1 は、保持(−20°)でクランクピンが爪の尾から離れている位置にします。</li>
+<li><b>ストッパの角度を測る。</b>当たりのゴム(EVA)が切れたり、はがれたりしていないことを見ます。<code>free 2</code> で脱力し、壁脚を手で軽くストッパへ当てて、機体座標での角度を分度器かスマートフォンの傾斜計で測ります(機体の上面との差)。25.8°(穴 30° + シム 2 mm)からのずれが ±2° を超えたら(L-PR-10)、シムの枚数(1 mm で 2.1°)で直します。測った値を <code>set stopBody</code> に入れます。</li>
+<li><b>押し付けの確認。</b><code>jog 2 15</code> で脚がストッパから離れること、アームスイッチを入れて切ると(SAFE に入り直すと)ストッパへ戻ることを見ます。脚の先を指で持ち上げると抵抗があり、離すと戻ることを確かめます。そのまま 5 分置いて、サーボが熱くならないことを確かめます。熱くなるなら <code>press</code> を 0.5° に下げます。戻らないなら 0.5° ずつ上げます(上限 3°)。</li>
+<li><b>S1 の範囲。</b>ARMED にしてから <code>jog 1 20</code> で、クランクピンが爪の尾を押し切ることを見ます。</li>
+<li><b>ばね無しの通し。</b>アーム → スタート → カウントダウン → S1 が動く → S2 は動かない → 約 1.6 s 後に S2 が脱力、S1 が戻る → SAFE、までを確かめます。カウントダウン中に USB から 1 文字送って中止できることも確かめます。USB を抜いて電池だけでも 1 回通します。</li>
+</ol>
+<p>ここまで済んだら、<a href="11_test_plan.html#t05">試験計画</a> の T-05 に進みます。ばねを入れるのは、そのあとです。</p>
+
+<h2 id="open">15. 決まっていないこと</h2>
+<table>
+<tr><th>項目</th><th>いまの状況</th><th>決め方</th></tr>
+<tr><td>スケッチのコンパイル</td><td>未実施</td><td>Arduino IDE 2.3.4 以降、UNO R4 Boards 1.3.2 以降で通す。直した点は README に書き足す</td></tr>
+<tr><td>ストッパの形、固さ、強さ</td><td>CAD rev.2.2 で形を決めた(柔らかい NBR、見積り 23〜67 N·m/rad)。設計モーメント 4 N·m に対し最終計算の最大 3.0 N·m(90 % 点 3.5〜3.8)。ゴムや EVA の実物の固さは未測定。床脚が伸び切る瞬間に脚が浮く大きさは粗い見積りだけ</td><td>T-05 でおもりを吊って固さと角度を測る。T-06 で浮きと戻り、T-10 の後でゴム・ガイドパイプ・穴の傷みを見る</td></tr>
+<tr><td>S2 の保持ゲイン</td><td>PWM では変えられない。最終計算では 0〜15 N·m/rad で頂点の差 +36〜+41 mm と効きが小さい</td><td>ICS USB アダプタがあればサーボの設定を調べる。無ければそのまま使う(7 章)</td></tr>
+<tr><td>押し付けの量(<code>press</code> 1°)</td><td>サーボの実際のゲインは未測定。最終計算は 2°・5 N·m/rad の仮定</td><td>14 章の押し付けの確認(温度と戻り)</td></tr>
+<tr><td>IMU を足すか</td><td>未定。最終計算では、離床ピッチ ±3 rad/s の場合に 31 % → 73 %</td><td>T-07 の結果</td></tr>
+<tr><td>借用の電池の機種、電圧、コネクタ</td><td>未確認</td><td>現物で確認。2S LiPo なら直結しない</td></tr>
+<tr><td>借用サーボの設定(PWM で動くか)、ICS USB アダプタの有無</td><td>未確認</td><td>14 章の 3</td></tr>
+<tr><td>Servo ライブラリの刻みと周期(UNO R4)</td><td>未確認</td><td>14 章の 6。飛行中に角度を変えないので、優先度は低い</td></tr>
+<tr><td>パルスを止めたときのサーボの動作</td><td>未確認</td><td>14 章の 5。保持する場合も、基準構成ではシーケンスの後に S2 が弱く押し続けるだけです。長く置くときは電源を切ります</td></tr>
+<tr><td>スイッチ(φ6 取付で DC 5 A)</td><td>該当品があるか未確認</td><td>無ければコネクタの抜き差しで代用</td></tr>
+<tr><td>構成B</td><td>公称の 1 回蹴りで 558 → 621 mm(rev.2 の値。CAD rev.2.2 の 549.0 g では計算していない)。2 回目の蹴りが得になる条件は見つかっていない(rev.1 形状での結論)。CAD rev.2.1 の後ろ脚にはストッパが無く、S3 が角度を保持する形</td><td>構成A が成立してから検討する</td></tr>
+</table>
+
+</main>
+</body>
+</html>

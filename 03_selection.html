@@ -1,0 +1,709 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WK-L 機構選定書</title>
+<link rel="stylesheet" href="style.css">
+<style>
+svg text{font-family:sans-serif;font-size:12px;fill:#1c2430}
+svg .t-s{font-size:12px;fill:#5b6675}
+svg .t-b{font-size:13px;font-weight:700}
+svg .t-h{font-size:14px;font-weight:700}
+svg .c-bad{fill:#c0392b}
+svg .c-acc{fill:#d9661a}
+svg .b-phys{fill:#eef5fb;stroke:#1f6fb5}
+svg .b-gate{fill:#fff;stroke:#5b6675;stroke-width:1.3}
+svg .b-drop{fill:#fdecea;stroke:#c0392b}
+svg .b-keep{fill:#fdf1e7;stroke:#d9661a;stroke-width:1.8}
+svg .a-k{stroke:#5b6675;stroke-width:1.5;fill:none}
+svg .a-r{stroke:#c0392b;stroke-width:1.8;fill:none}
+svg .b-ad{fill:#d9661a} svg .b-nm{fill:#7b8797} svg .b-ng{fill:#d9a9a3}
+table.score td,table.score th{text-align:center}
+table.score td.l,table.score th.l{text-align:left}
+table.why td{font-size:12.5px;line-height:1.5}
+table.why td:first-child{font-weight:700;white-space:nowrap}
+tr.adopt td{background:#fdf1e7;font-weight:700}
+table.why tr.adopt td{font-weight:400}
+.st-ok{color:#1f8a4c;font-weight:700}
+.st-ng{color:#c0392b;font-weight:700}
+.st-un{color:#b7791f;font-weight:700}
+</style>
+</head>
+<body>
+<header class="top">
+  <h1>WK-L(KRSサーボ+Arduino UNO R4 案)</h1>
+  <p>03 機構選定書 ― 11 の機構案から「床脚 + 狙える壁脚」(WK-L)を選んだ理由を、評価の基準、点数、重みの感度、シミュレーションの証拠、限界、うまくいかなかった場合の手当てまで含めて示します。</p>
+</header>
+<nav class="toc">
+  <a href="index.html">概要</a>
+  <a href="01_requirements.html">要求仕様</a>
+  <a href="02_concepts.html">機構案</a>
+  <a href="03_selection.html" class="here">選定</a>
+  <a href="04_design.html">詳細設計</a>
+  <a href="05_calculations.html">設計計算書</a>
+  <a href="06_drawings.html">図面・CAD</a>
+  <a href="07_bom_cost.html">部品表・見積</a>
+  <a href="08_assembly.html">組立手順</a>
+  <a href="09_control_electrical.html">制御・電装</a>
+  <a href="10_fmea_safety.html">FMEA・安全</a>
+  <a href="11_test_plan.html">試験計画</a>
+  <a href="12_plan_review.html">開発計画・DR</a>
+  <a href="https://github.com/kazuumi-fuwa/jumpbot/blob/1a1d99c7241d0675ba1b79dd56a34640675f9a07/WallKick_QDD/docs/index.html">前案WK-1(QDD)</a>
+</nav>
+
+<svg width="0" height="0" viewBox="0 0 10 10" style="position:absolute" aria-hidden="true">
+  <defs>
+    <marker id="sK" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 Z" fill="#5b6675"/></marker>
+    <marker id="sR" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 Z" fill="#c0392b"/></marker>
+    <marker id="sB" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 Z" fill="#1f6fb5"/></marker>
+  </defs>
+</svg>
+
+<main>
+
+<h2 id="s1">1. 結論</h2>
+<div class="note"><b>このページの読み方(2026-12-18 改訂)。</b>1章は現在の結論です。2〜5章(3章の点数を含む)は<b>選定したときの記録</b>で、数値は初期の比較計算(0.42 kg)のまま残してあります。その後に CAD で計算し直して変わったこと、点数を見直した結果は <a href="#s11">11章 その後の検証と改訂</a> にまとめました。食い違う所は 11章を優先してください。</div>
+<p>採用するのは <a href="02_concepts.html#concept-k4">K4</a> を段階構成にした <b>WK-L =「床脚 + 狙える壁脚」</b>です。エネルギーは圧縮ばねに蓄え、床脚はサーボ S1 で解除し、壁脚は壁との接触で機械的に発射します。<b>基準は構成A(床脚1 + 前壁脚1、サーボ2個)</b>で、壁脚の角度は調整できる股のストッパ(最終の基準は機体座標 25.8° = 穴 30°+シム 2 mm)で決め、S2 は脚を押し付けるだけです。構成B(後ろ壁脚と S3 を追加)は、CAD の形では2回目の蹴りに得が無いと分かったため、将来の研究用の後付けとします。つまり現在の機体は、<b>実質的に「K1(2ショット最小)+ 角度を調整できる股」</b>です。</p>
+<div class="kpi">
+  <div><b>95 対 93 点</b><span>見直し後の構成A と K1(120 点満点)。ほぼ同点。当初は K4 102、K1 93</span></div>
+  <div><b>サーボ 2 個</b><span>S1 = 床脚の解除、S2 = 壁脚をストッパへ押す</span></div>
+  <div><b>604 → 645 mm</b><span>垂直跳び → 壁蹴り後の頂点(重心高さ、最終の平面シミュレーション、CAD rev.2.2)</span></div>
+  <div><b>+41 mm</b><span>同じ機体の垂直跳びとの差(約 7 %。効率 55〜80 % で +25〜+50 mm)</span></div>
+  <div><b>+0.33 m/s</b><span>壁での上向き速度の増加(同)</span></div>
+  <div><b>438.5 g</b><span>構成A の質量(CAD rev.2.2、電池 78 g)</span></div>
+</div>
+<div class="warn">この結論の根拠は、設計段階の評価点(設計者の判断による相対評価)と、平面モデルによるシミュレーション(伝達効率 70 % の仮定、μ = 0.8)です。<b>実機は未製作で、試験結果は1つもありません。</b>シミュレーションは成立性の目安であり、保証ではありません。限界は <a href="#s6">6章</a>、選定が保証しないことは <a href="#s10">10章</a> にまとめました。数値は <span class="mono">KRS_FACTS.md</span>、<a href="https://github.com/kazuumi-fuwa/jumpbot/blob/1a1d99c7241d0675ba1b79dd56a34640675f9a07/WallKick_KRS/sim/RESULTS_FINAL.md"><span class="mono">sim/RESULTS_FINAL.md</span></a>(最終。rev.2 の記録は <span class="mono">RESULTS_REV2.md</span>、2〜5章の記録は <span class="mono">sim/RESULTS.md</span>)。最終計算を受けた振り返りは <a href="#final">11.8 節</a>、<span class="mono">PARTS_RESEARCH.md</span> に基づきます。</div>
+
+<h2 id="s2">2. 選定の筋道</h2>
+<p>選定は「物理と時間が機構に何を要求するか」から始め、要求を満たせない案を順に外しました。評価表(3章)の点数は、この筋道を数字に置き直したものです。</p>
+<figure>
+<svg viewBox="0 0 960 590" width="960" height="590" role="img" aria-label="選定の流れ図">
+<rect x="20" y="10" width="920" height="50" rx="8" class="b-phys"/>
+<text x="34" y="32" class="t-b">出発点: 必須 = 床から跳び、壁を1回蹴って上へ。KRS-3304R2(4個まで)、UNO R4、金属加工なし、部品を少なく</text>
+<text x="34" y="50" class="t-s">検討した案: K1〜K11(11案)</text>
+<line x1="230" y1="60" x2="230" y2="84" class="a-k" marker-end="url(#sK)"/>
+<rect x="20" y="86" width="420" height="58" rx="8" class="b-gate"/>
+<text x="34" y="108" class="t-b">関門1 サーボだけで跳べるか、ばねが要るか</text><text x="34" y="128" class="t-s">0.4 m に 70〜90 W。4個で 13.0 W</text>
+<line x1="440" y1="115" x2="476" y2="115" class="a-r" marker-end="url(#sR)"/>
+<rect x="480" y="86" width="460" height="58" rx="8" class="b-drop"/>
+<text x="492" y="108" class="t-b c-bad">外れる: K5(直接駆動)</text><text x="492" y="128" class="t-s">理想伝達でも上昇 88 mm。ばね床脚は 485 mm</text>
+<line x1="230" y1="144" x2="230" y2="168" class="a-k" marker-end="url(#sK)"/>
+<text x="240" y="161" class="t-s">残り: K1 K2 K3 K4 K6 K7 K8 K9 K10 K11</text>
+<rect x="20" y="170" width="420" height="58" rx="8" class="b-gate"/>
+<text x="34" y="192" class="t-b">関門2 壁で上向きの速度を得られるか</text><text x="34" y="212" class="t-s">壁で放すエネルギーを持っているか</text>
+<line x1="440" y1="199" x2="476" y2="199" class="a-r" marker-end="url(#sR)"/>
+<rect x="480" y="170" width="460" height="58" rx="8" class="b-drop"/>
+<text x="492" y="192" class="t-b c-bad">外れる: K7(受動反発足)</text><text x="492" y="212" class="t-s">戻り 7 %、Δv z = −1.65 m/s。持ち込めるのは 0.1〜0.2 J</text>
+<line x1="230" y1="228" x2="230" y2="252" class="a-k" marker-end="url(#sK)"/>
+<text x="240" y="245" class="t-s">残り: K1 K2 K3 K4 K6 K8 K9 K10 K11</text>
+<rect x="20" y="254" width="420" height="58" rx="8" class="b-gate"/>
+<text x="34" y="276" class="t-b">関門3 壁との接触 24 ms に発射を合わせられるか</text><text x="34" y="296" class="t-s">飛行中に巻き直せるか(200 ms)</text>
+<line x1="440" y1="283" x2="476" y2="283" class="a-r" marker-end="url(#sR)"/>
+<rect x="480" y="254" width="460" height="58" rx="8" class="b-drop"/>
+<text x="492" y="276" class="t-b c-bad">外れる: K6(スネイルカム)、K8(自己巻き上げ)</text><text x="492" y="296" class="t-s">発射がカム角で決まる / 1.55 J に 0.48 秒以上かかる</text>
+<line x1="230" y1="312" x2="230" y2="336" class="a-k" marker-end="url(#sK)"/>
+<text x="240" y="329" class="t-s">残り: K1 K2 K3 K4 K9 K10 K11</text>
+<rect x="20" y="338" width="420" height="58" rx="8" class="b-gate"/>
+<text x="34" y="360" class="t-b">関門4 形式に証拠と入手の見通しがあるか</text><text x="34" y="380" class="t-s">直動 + 圧縮ばね + 回転爪は計算と部品調査あり</text>
+<line x1="440" y1="367" x2="476" y2="367" class="a-r" marker-end="url(#sR)"/>
+<rect x="480" y="338" width="460" height="58" rx="8" class="b-drop"/>
+<text x="492" y="360" class="t-b c-bad">外れる: K9、K10、K11(形式の違う脚)</text><text x="492" y="380" class="t-s">解除・巻き角・継手のガタが未検証。ばね/ゴムの見通しが弱い</text>
+<line x1="230" y1="396" x2="230" y2="420" class="a-k" marker-end="url(#sK)"/>
+<text x="240" y="413" class="t-s">残り: K1 K2 K3 K4</text>
+<rect x="20" y="422" width="420" height="58" rx="8" class="b-gate"/>
+<text x="34" y="444" class="t-b">関門5 足した部品に見合う効果が示されているか</text><text x="34" y="464" class="t-s">部品を減らすのが今回の目的</text>
+<line x1="440" y1="451" x2="476" y2="451" class="a-r" marker-end="url(#sR)"/>
+<rect x="480" y="422" width="460" height="58" rx="8" class="b-drop"/>
+<text x="492" y="444" class="t-b c-bad">外れる: K2(巻き上げ)、K3 の尾</text><text x="492" y="464" class="t-s">便利さだけ / 尾の効果は未計算(狙いだけで 98 %)</text>
+<line x1="230" y1="480" x2="230" y2="504" class="a-k" marker-end="url(#sK)"/>
+<text x="240" y="497" class="t-s">残り: K1 K4</text>
+<rect x="20" y="506" width="420" height="72" rx="8" class="b-keep"/>
+<text x="34" y="528" class="t-h c-acc">採用: K4 を段階構成にした WK-L(構成A → 構成B)</text>
+<text x="34" y="548" class="t-s">狙える(α と壁距離を作り直さず調整)。後ろ脚を足せば2回</text>
+<text x="34" y="566" class="t-s">構成A はサーボ2個・ばね脚2本で、K1 と同じ数</text>
+<line x1="440" y1="542" x2="476" y2="542" stroke="#1f6fb5" stroke-width="1.8" fill="none" marker-end="url(#sB)"/>
+<rect x="480" y="506" width="460" height="72" rx="8" class="b-phys"/>
+<text x="492" y="528" class="t-b">簡略化の道として残す: K1(股を固定)</text>
+<text x="492" y="548" class="t-s">実機の離床ピッチ角速度が ±1 rad/s 未満なら股を固定してよい</text>
+<text x="492" y="566" class="t-s">K4 の S2 を動かさなければ K1 と同じ動作になる</text>
+</svg>
+<figcaption>図1 選定の流れ。見るところ: 関門1〜3 で外れる4案(K5、K7、K6、K8)は、点数の問題ではなく、必須要件を満たす見込みが無いと判断した案です(K8 だけは「原理的に不可能」ではなく「未実証」と後で訂正しました。11.5 節)。関門4〜5 で外れる案は「不可能」ではなく「この依頼の条件では K4 より不利」という意味です。最後に残る K1 と K4 の違いは、壁脚を狙えるかどうかだけです。</figcaption>
+</figure>
+<div class="note">各案の構造図と計算は <a href="02_concepts.html">02 機構案</a> にあります。関門1 の根拠は同ページ 1章(直接駆動のシミュレーション)、関門2 は K7 の欄、関門3 は 1.4 節と K6・K8 の欄です。</div>
+
+<h2 id="s3">3. 評価基準・重み・点数</h2>
+<div class="note">この章は選定したときの記録です。K4 の点は「構成B で2回目の蹴りに得がある」という初期の計算を含んでいます。見直した点は <a href="#rescore">11.6 節</a> にあります。</div>
+
+<h3>3.1 評価基準と重み(要求仕様からの導出)</h3>
+<p>基準は <a href="01_requirements.html">01 要求仕様</a> の要求をまとめたものです。重みは 1〜5 で、「必須要件に直結するか」「今回の再検討の動機(部品が多い、費用が大きい)に直結するか」で決めました。</p>
+<table>
+  <tr><th style="width:150px">基準</th><th class="num" style="width:50px">重み</th><th>何を見るか</th><th style="width:210px">元になる要求</th><th>重みの理由</th></tr>
+  <tr><td>必須の見込み</td><td class="num">5</td><td>床から跳び、壁を1回蹴って上へ飛べる見込み。4 = 計算で成立、3 = 原理は同じだが未検証、1 = 原理的に不可。実機で確かめた案は無いので 5 はありません。</td><td>L-FR-01、L-FR-02、L-PR-01〜L-PR-05</td><td>これを満たさない案は、他が良くても採れません。最大の重み。</td></tr>
+  <tr><td>外乱・調整</td><td class="num">3</td><td>離床時の回転や壁距離のずれに耐えるか。発射条件を作り直しなしで調整できるか。</td><td>L-FR-05、L-FR-12、L-PR-02、L-PR-08、L-PR-10</td><td>計算どおりに飛ばない前提で、実機で合わせ込めるかが成否を分けます。</td></tr>
+  <tr><td>点数・作りやすさ</td><td class="num">4</td><td>部品の種類と数。150 mm のプリンタと手工具で作れるか。金属加工が要らないか。</td><td>L-DC-03、L-DC-04、L-DC-06</td><td>再検討の動機そのもの(「部品多くね」)。必須の次に重く。</td></tr>
+  <tr><td>費用</td><td class="num">3</td><td>サーボを借りる前提での購入費。</td><td>L-DC-07</td><td>再検討の動機。ただしサーボが借用なので案の間の差は小さく、点数より軽く。</td></tr>
+  <tr><td>質量</td><td class="num">2</td><td>載せる個数で数えた推定質量。5 = 370 g 以下、4 = 410 g 以下、3 = 450 g 以下。</td><td>L-DC-05</td><td>重いほど低くなりますが、計算では 1.0 kg まで壁蹴りの得は残るので軽め。</td></tr>
+  <tr><td>理想への拡張</td><td class="num">2</td><td>2回目の蹴り(理想要件の実演)へ、部品の追加だけで進めるか。</td><td>L-FR-10、L-PR-12</td><td>理想要件。必須より軽く。</td></tr>
+  <tr><td>リスクの低さ</td><td class="num">3</td><td>未検証の要素の少なさ。計算・CAD・部品調査の証拠があるか。高いほど低リスク。</td><td>01 の 12章(前提と未決事項)</td><td>作ってから原理的な問題が見つかると、部品も費用も無駄になります。</td></tr>
+  <tr><td>安全・扱い</td><td class="num">2</td><td>仕込みの力と手間、誤発射のしにくさ。</td><td>L-FR-06、L-FR-07、L-SR-01〜L-SR-10</td><td>どの案も手順と安全ピンで補えるので軽め。</td></tr>
+</table>
+<p>重みの合計は 5 + 3 + 4 + 3 + 2 + 2 + 3 + 2 = 24、満点は 24 × 5 = 120 点です。</p>
+
+<h3>3.2 評価表</h3>
+<p>点は 5 点満点(5 = 最良)です。</p>
+<table class="score">
+  <tr><th>案</th><th class="l">方式</th><th>必須の見込み</th><th>外乱・調整</th><th>点数・作りやすさ</th><th>費用</th><th>質量</th><th>理想への拡張</th><th>リスクの低さ</th><th>安全・扱い</th><th>重み付き合計<br>(120 点満点)</th><th>順位</th></tr>
+  <tr><th>重み</th><th class="l"></th><th>5</th><th>3</th><th>4</th><th>3</th><th>2</th><th>2</th><th>3</th><th>2</th><th>(計 24)</th><th></th></tr>
+  <tr><td>K1</td><td class="l">2ショット最小(壁脚は固定角)</td><td>4</td><td>2</td><td>5</td><td>5</td><td>5</td><td>2</td><td>4</td><td>3</td><td>93</td><td>2</td></tr>
+  <tr><td>K2</td><td class="l">2ショット + 自動巻き上げ</td><td>4</td><td>2</td><td>2</td><td>3</td><td>3</td><td>2</td><td>2</td><td>4</td><td>67</td><td>6</td></tr>
+  <tr><td>K3</td><td class="l">2ショット + 狙い + 尾</td><td>4</td><td>4</td><td>3</td><td>4</td><td>3</td><td>2</td><td>3</td><td>3</td><td>81</td><td>3</td></tr>
+  <tr class="adopt"><td>K4</td><td class="l">3ショット対向壁脚(WK-L、構成A → B) ← 採用</td><td>4</td><td>5</td><td>4</td><td>4</td><td>4</td><td>5</td><td>5</td><td>3</td><td>102</td><td>1</td></tr>
+  <tr><td>K5</td><td class="l">サーボ直接駆動5節リンク</td><td>1</td><td>3</td><td>3</td><td>4</td><td>4</td><td>4</td><td>1</td><td>5</td><td>67</td><td>6</td></tr>
+  <tr><td>K6</td><td class="l">1本脚 + スネイルカム</td><td>1</td><td>1</td><td>4</td><td>5</td><td>5</td><td>1</td><td>2</td><td>5</td><td>67</td><td>6</td></tr>
+  <tr><td>K7</td><td class="l">受動反発足</td><td>1</td><td>1</td><td>5</td><td>5</td><td>5</td><td>1</td><td>1</td><td>4</td><td>66</td><td>9</td></tr>
+  <tr><td>K8</td><td class="l">1本脚の自己巻き上げ</td><td>1</td><td>2</td><td>3</td><td>4</td><td>4</td><td>3</td><td>1</td><td>4</td><td>60</td><td>11</td></tr>
+  <tr><td>K9</td><td class="l">オーバーセンター式の双安定脚</td><td>3</td><td>2</td><td>4</td><td>5</td><td>5</td><td>2</td><td>2</td><td>2</td><td>76</td><td>4</td></tr>
+  <tr><td>K10</td><td class="l">ねじりばね式の回転脚</td><td>3</td><td>3</td><td>3</td><td>4</td><td>5</td><td>3</td><td>2</td><td>3</td><td>76</td><td>4</td></tr>
+  <tr><td>K11</td><td class="l">パンタグラフ脚 + ゴムひも</td><td>3</td><td>2</td><td>2</td><td>4</td><td>4</td><td>2</td><td>2</td><td>3</td><td>65</td><td>10</td></tr>
+</table>
+<p>検算(Python で全 11 案を計算): K4 は 20 + 15 + 16 + 12 + 8 + 10 + 15 + 6 = 102、K1 は 20 + 6 + 20 + 15 + 10 + 4 + 12 + 6 = 93、K3 は 20 + 12 + 12 + 12 + 6 + 4 + 9 + 6 = 81 です。</p>
+<figure>
+<svg viewBox="0 0 960 358" width="960" height="358" role="img" aria-label="重み付き合計の棒グラフ">
+<text x="14" y="20" class="t-h">重み付き合計(基準の重み、120 点満点)</text>
+<text x="14" y="50" class="t-b">K4 3ショット対向壁脚(WK-L、構成A → B)</text>
+<rect x="300" y="36" width="510" height="18" class="b-ad"/>
+<text x="818" y="50" class="t-b">102</text>
+<text x="14" y="76">K1 2ショット最小(壁脚は固定角)</text>
+<rect x="300" y="62" width="465" height="18" class="b-nm"/>
+<text x="773" y="76" class="t-s">93</text>
+<text x="14" y="102">K3 2ショット + 狙い + 尾</text>
+<rect x="300" y="88" width="405" height="18" class="b-nm"/>
+<text x="713" y="102" class="t-s">81</text>
+<text x="14" y="128">K9 オーバーセンター式の双安定脚</text>
+<rect x="300" y="114" width="380" height="18" class="b-nm"/>
+<text x="688" y="128" class="t-s">76</text>
+<text x="14" y="154">K10 ねじりばね式の回転脚</text>
+<rect x="300" y="140" width="380" height="18" class="b-nm"/>
+<text x="688" y="154" class="t-s">76</text>
+<text x="14" y="180">K2 2ショット + 自動巻き上げ</text>
+<rect x="300" y="166" width="335" height="18" class="b-nm"/>
+<text x="643" y="180" class="t-s">67</text>
+<text x="14" y="206">K5 サーボ直接駆動5節リンク</text>
+<rect x="300" y="192" width="335" height="18" class="b-ng"/>
+<text x="643" y="206" class="t-s">67(必須を満たせない)</text>
+<text x="14" y="232">K6 1本脚 + スネイルカム</text>
+<rect x="300" y="218" width="335" height="18" class="b-ng"/>
+<text x="643" y="232" class="t-s">67(必須を満たせない)</text>
+<text x="14" y="258">K7 受動反発足</text>
+<rect x="300" y="244" width="330" height="18" class="b-ng"/>
+<text x="638" y="258" class="t-s">66(必須を満たせない)</text>
+<text x="14" y="284">K11 パンタグラフ脚 + ゴムひも</text>
+<rect x="300" y="270" width="325" height="18" class="b-nm"/>
+<text x="633" y="284" class="t-s">65</text>
+<text x="14" y="310">K8 1本脚の自己巻き上げ</text>
+<rect x="300" y="296" width="300" height="18" class="b-ng"/>
+<text x="608" y="310" class="t-s">60(必須を満たせない)</text>
+<line x1="300" y1="30" x2="300" y2="328" stroke="#5b6675"/>
+<line x1="300" y1="328" x2="300" y2="333" stroke="#5b6675"/><text x="292" y="348" class="t-s">0</text>
+<line x1="400" y1="328" x2="400" y2="333" stroke="#5b6675"/><text x="392" y="348" class="t-s">20</text>
+<line x1="500" y1="328" x2="500" y2="333" stroke="#5b6675"/><text x="492" y="348" class="t-s">40</text>
+<line x1="600" y1="328" x2="600" y2="333" stroke="#5b6675"/><text x="592" y="348" class="t-s">60</text>
+<line x1="700" y1="328" x2="700" y2="333" stroke="#5b6675"/><text x="692" y="348" class="t-s">80</text>
+<line x1="800" y1="328" x2="800" y2="333" stroke="#5b6675"/><text x="792" y="348" class="t-s">100</text>
+<line x1="900" y1="328" x2="900" y2="333" stroke="#5b6675"/><text x="892" y="348" class="t-s">120</text>
+<line x1="300" y1="328" x2="900" y2="328" stroke="#5b6675"/>
+</svg>
+<figcaption>図2 基準の重みでの合計点。見るところ: 橙が採用案、薄い赤の4案は「必須の見込み」が 1 点(原理的に不可)の案です。これらは合計点が中位でも採れません。重み付きの合計は「必須を満たせる案どうし」を比べるための道具です。</figcaption>
+</figure>
+<div class="warn">評価点は設計者の判断による相対評価で、測定値ではありません。計算・CAD・部品調査があるのは K4(と、その一部を使う K1、K5、K7)だけで、他の案は推定で採点しています。点数の差が小さいところ(例えば 67 点と 65 点)に意味を読み込みすぎないでください。</div>
+
+<h3>3.3 各点の理由(1 セル 1 行)</h3>
+<table class="why">
+  <tr><th>案</th><th>必須の見込み</th><th>外乱・調整</th><th>点数・作りやすさ</th><th>費用</th><th>質量</th><th>理想への拡張</th><th>リスクの低さ</th><th>安全・扱い</th></tr>
+  <tr><td>K1</td><td><b>4</b> 計算で成立(股固定 713 mm)</td><td><b>2</b> ピッチ ±3 rad/s で 63 %。α を変えられない</td><td><b>5</b> 脚2本、サーボ2個、股なし</td><td><b>5</b> 購入品が最少</td><td><b>5</b> 約 360 g</td><td><b>2</b> 壁脚1本。狙えない</td><td><b>4</b> 計算あり。ずれたとき調整できない</td><td><b>3</b> 手で 112 N。触れば発射</td></tr>
+  <tr><td>K2</td><td><b>4</b> 跳躍は K1 と同じ</td><td><b>2</b> K1 と同じ</td><td><b>2</b> 巻き上げ2組が増える</td><td><b>3</b> ワイヤ・ドラム等が増える</td><td><b>3</b> 約 445 g</td><td><b>2</b> K1 と同じ</td><td><b>2</b> 巻く力が停動に近い。計算なし</td><td><b>4</b> 手で押さずに済む</td></tr>
+  <tr><td>K3</td><td><b>4</b> 狙いは計算で成立</td><td><b>4</b> 狙いで 98 %。尾は未検証</td><td><b>3</b> 尾と4個目のサーボ</td><td><b>4</b> 尾の部品が少し増える</td><td><b>3</b> 約 440 g</td><td><b>2</b> 壁脚1本</td><td><b>3</b> 尾の効果が未計算</td><td><b>3</b> K1 と同じ。長い尾が当たる</td></tr>
+  <tr class="adopt"><td>K4</td><td><b>4</b> 計算で成立(711 mm)</td><td><b>5</b> 98 %。α と壁距離を作り直さず調整</td><td><b>4</b> 構成A は脚2本 + 股1つ</td><td><b>4</b> 調査リストで 38,950 円</td><td><b>4</b> 構成A 約 360 g、B 約 435 g</td><td><b>5</b> 後ろ脚の追加で2回</td><td><b>5</b> 計算・CAD・部品調査がある</td><td><b>3</b> 手で 112 N。安全ピンが要る</td></tr>
+  <tr><td>K5</td><td><b>1</b> 上昇 88 mm で不足</td><td><b>3</b> 脚の向きは自由</td><td><b>3</b> リンクと軸受</td><td><b>4</b> ばね類が不要</td><td><b>4</b> 約 395 g</td><td><b>4</b> 届けば何度でも(届かない)</td><td><b>1</b> 不成立が計算で確定</td><td><b>5</b> 蓄えたばねが無い</td></tr>
+  <tr><td>K6</td><td><b>1</b> 壁で発射を合わせられない</td><td><b>1</b> 狙い・調整なし</td><td><b>4</b> 爪が不要</td><td><b>5</b> 購入品が少ない</td><td><b>5</b> 約 290〜320 g</td><td><b>1</b> 壁を蹴れない</td><td><b>2</b> カムのトルクが停動の 62 %</td><td><b>5</b> 手で仕込まない</td></tr>
+  <tr><td>K7</td><td><b>1</b> 壁で Δv z = −1.65 m/s</td><td><b>1</b> 受動のみ</td><td><b>5</b> 最少</td><td><b>5</b> 最少</td><td><b>5</b> 約 310 g</td><td><b>1</b> 不可</td><td><b>1</b> 得が無いことが確定</td><td><b>4</b> 仕込むのは床脚だけ</td></tr>
+  <tr><td>K8</td><td><b>1</b> 巻き直しが間に合わない</td><td><b>2</b> 向きは変えられる</td><td><b>3</b> 脚1本だが巻き上げ2組</td><td><b>4</b> 脚が1本</td><td><b>4</b> 約 400 g</td><td><b>3</b> 床の連続ジャンプは可</td><td><b>1</b> 不成立が手計算で確定</td><td><b>4</b> 手で仕込まない</td></tr>
+  <tr><td>K9</td><td><b>3</b> 原理は K1。解除は未検証</td><td><b>2</b> K1 と同じ</td><td><b>4</b> リンクとピンが増える</td><td><b>5</b> K1 並み</td><td><b>5</b> 約 360 g</td><td><b>2</b> K1 と同じ</td><td><b>2</b> 誤発射とガタ</td><td><b>2</b> 衝撃で外れやすい</td></tr>
+  <tr><td>K10</td><td><b>3</b> 計算なし。足が円弧で擦る</td><td><b>3</b> 腕の角度で狙える</td><td><b>3</b> ガイド不要。ばね未確認</td><td><b>4</b> ねじりばねの価格未確認</td><td><b>5</b> 約 350 g</td><td><b>3</b> 腕の追加はしやすい</td><td><b>2</b> 巻き角がサーボの限界</td><td><b>3</b> 腕が振り出す</td></tr>
+  <tr><td>K11</td><td><b>3</b> 原理は2ショット。未検証</td><td><b>2</b> ゴムの力が変わる</td><td><b>2</b> リンク・ピンが多い</td><td><b>4</b> ゴムは安い</td><td><b>4</b> 約 380 g</td><td><b>2</b> K1 と同じ</td><td><b>2</b> 継手のガタ、ゴムのへたり</td><td><b>3</b> ゴム切れ</td></tr>
+</table>
+<p>質量は載せる個数で数えた推定です(共通 200 g + サーボ 33.7 g × 個数 + ばね脚 約 45 g × 本数)。K4 の質量見込みはファクトシート8節では構成A 約 425 g、構成B 約 470 g(サーボ4個分で計上)でした。CAD の集計は rev.2 で 401.7 g と 489.0 g、最終の rev.2.2 で 438.5 g と 549.0 g です。</p>
+
+<h3>3.4 感度: 重みを変えると順位は変わるか</h3>
+<p>重みは設計者が決めたものなので、重みを変えたときに結論が変わるかを確かめました(点数は 3.2 の表のまま、重みだけを変更。Python で計算)。</p>
+<table class="score">
+  <tr><th class="l">重みの設定</th><th>必須の見込み</th><th>外乱・調整</th><th>点数・作りやすさ</th><th>費用</th><th>質量</th><th>理想への拡張</th><th>リスクの低さ</th><th>安全・扱い</th><th>満点</th><th class="l">意図</th></tr>
+  <tr><td class="l">基準</td><td>5</td><td>3</td><td>4</td><td>3</td><td>2</td><td>2</td><td>3</td><td>2</td><td>120</td><td class="l">―</td></tr>
+  <tr><td class="l">(a) 少なさ・安さ重視</td><td>5</td><td>1</td><td>6</td><td>5</td><td>2</td><td>0</td><td>3</td><td>2</td><td>120</td><td class="l">点数と費用を重く、調整と拡張を軽く</td></tr>
+  <tr><td class="l">(b) 均等</td><td>1</td><td>1</td><td>1</td><td>1</td><td>1</td><td>1</td><td>1</td><td>1</td><td>40</td><td class="l">重みづけをやめる</td></tr>
+  <tr><td class="l">(c) 確実さ重視</td><td>6</td><td>5</td><td>2</td><td>1</td><td>1</td><td>1</td><td>5</td><td>3</td><td>120</td><td class="l">必須・外乱・リスク・安全を重く</td></tr>
+  <tr><td class="l">(d) 理想要件も重視</td><td>5</td><td>3</td><td>3</td><td>2</td><td>2</td><td>5</td><td>3</td><td>1</td><td>120</td><td class="l">2回目の蹴りへの拡張を重く</td></tr>
+</table><table class="score">
+  <tr><th>案</th><th>基準<br>(/120)</th><th>(a) 少なさ・安さ重視<br>(/120)</th><th>(b) 均等<br>(/40)</th><th>(c) 確実さ重視<br>(/120)</th><th>(d) 理想要件も重視<br>(/120)</th></tr>
+  <tr class="adopt"><td>K4</td><td>102</td><td>98</td><td>34</td><td>104</td><td>106</td></tr>
+  <tr><td>K1</td><td>93</td><td>105</td><td>30</td><td>85</td><td>86</td></tr>
+  <tr><td>K3</td><td>81</td><td>83</td><td>26</td><td>83</td><td>77</td></tr>
+  <tr><td>K9</td><td>76</td><td>86</td><td>25</td><td>64</td><td>71</td></tr>
+  <tr><td>K10</td><td>76</td><td>78</td><td>26</td><td>70</td><td>75</td></tr>
+  <tr><td>K2</td><td>67</td><td>69</td><td>22</td><td>68</td><td>64</td></tr>
+  <tr><td>K5</td><td>67</td><td>67</td><td>25</td><td>59</td><td>67</td></tr>
+  <tr><td>K6</td><td>67</td><td>81</td><td>24</td><td>55</td><td>56</td></tr>
+  <tr><td>K7</td><td>66</td><td>82</td><td>23</td><td>49</td><td>55</td></tr>
+  <tr><td>K11</td><td>65</td><td>69</td><td>22</td><td>61</td><td>62</td></tr>
+  <tr><td>K8</td><td>60</td><td>64</td><td>22</td><td>50</td><td>58</td></tr>
+  <tr><th>1位</th><th>K4</th><th>K1</th><th>K4</th><th>K4</th><th>K4</th></tr>
+  <tr><th>2位(1位との差)</th><th>K1(9)</th><th>K4(7)</th><th>K1(4)</th><th>K1(19)</th><th>K1(20)</th></tr>
+</table>
+<p>5 通りのうち 4 通りで K4 が 1 位です。<b>(a)「少なさ・安さ重視」だけは K1 が K4 を上回ります</b>(105 対 98)。3 位以下は入れ替わりますが、上位 2 案は常に K1 と K4 です。</p>
+
+<div class="card">
+<h4>K1 と K4 の逆転条件(点数の構造)</h4>
+<p>K4 の点(4, 5, 4, 4, 4, 5, 5, 3)と K1 の点(4, 2, 5, 5, 5, 2, 4, 3)を項目ごとに比べると、次のとおりです。</p>
+<ul>
+  <li>K1 が高い: 点数・作りやすさ(5 対 4)、費用(5 対 4)、質量(5 対 4)。各 1 点差。</li>
+  <li>K4 が高い: 外乱・調整(5 対 2)、理想への拡張(5 対 2)、リスクの低さ(5 対 4)。3 点差、3 点差、1 点差。</li>
+</ul>
+<p>したがって K1 が上回る条件は w<sub>点数</sub> + w<sub>費用</sub> + w<sub>質量</sub> &gt; 3·w<sub>外乱</sub> + 3·w<sub>拡張</sub> + w<sub>リスク</sub> です。基準の重みでは左辺 4 + 3 + 2 = 9、右辺 9 + 6 + 3 = 18 で K4。(a) では左辺 6 + 5 + 2 = 13、右辺 3 + 0 + 3 = 6 で K1 です。</p>
+<p>つまり「調整のしやすさと2回目の蹴りに価値を置かないなら K1」です。これは判断として筋が通っており、だからこそ K1 を簡略化の道として残しています。実際には、K4 の構成A と K1 の違いは「S2 を安全ロックに使うか、股に使うか」と「股の軸受け部品があるか」だけで、サーボの数もばね脚の数も同じです。K3 と K11 は 8 項目すべてで K4 以下なので、重みが負でない限り K4 を上回りません。</p>
+</div>
+
+<h2 id="s4">4. 決定(ファクトシート8節、当初の決定の記録)</h2>
+<div class="note">この章は CAD を作る前の決定です。角度の決め方、構成B の位置づけ、電池、通信、質量、費用は、その後に変わりました。<b>現在の決定は <a href="#now">11.7 節</a> です。</b></div>
+<figure>
+<svg viewBox="0 0 960 226" width="960" height="226" role="img" aria-label="段階構成の進め方">
+<rect x="20" y="20" width="152" height="96" rx="8" class="b-keep"/>
+<text x="30" y="42" class="t-b">構成A を作る</text>
+<text x="30" y="62" class="t-s">床脚 + 前壁脚</text>
+<text x="30" y="79" class="t-s">サーボ2個(S1、S2)</text>
+<text x="30" y="96" class="t-s">床ばね3本、壁ばね2本</text>
+<line x1="172" y1="68" x2="208" y2="68" class="a-k" marker-end="url(#sK)"/>
+<rect x="212" y="20" width="152" height="96" rx="8" class="b-gate"/>
+<text x="222" y="42" class="t-b">台上で確かめる</text>
+<text x="222" y="62" class="t-s">T-01〜T-05</text>
+<text x="222" y="79" class="t-s">T-08、T-09</text>
+<text x="222" y="96" class="t-s">ばね、爪、通信、摩擦</text>
+<line x1="364" y1="68" x2="400" y2="68" class="a-k" marker-end="url(#sK)"/>
+<rect x="404" y="20" width="152" height="96" rx="8" class="b-gate"/>
+<text x="414" y="42" class="t-b">垂直に跳ばす</text>
+<text x="414" y="62" class="t-s">T-06 高さ ≥ 0.40 m</text>
+<text x="414" y="79" class="t-s">T-07 離床ピッチ角速度</text>
+<text x="414" y="96" class="t-s">T-11 落下</text>
+<line x1="556" y1="68" x2="592" y2="68" class="a-k" marker-end="url(#sK)"/>
+<rect x="596" y="20" width="152" height="96" rx="8" class="b-keep"/>
+<text x="606" y="42" class="t-b">壁を1回蹴る</text>
+<text x="606" y="62" class="t-s">T-10</text>
+<text x="606" y="79" class="t-s">必須要件の達成</text>
+<text x="606" y="96" class="t-s"></text>
+<line x1="748" y1="68" x2="784" y2="68" class="a-k" marker-end="url(#sK)"/>
+<rect x="788" y="20" width="152" height="96" rx="8" class="b-phys"/>
+<text x="798" y="42" class="t-b">構成B を足す</text>
+<text x="798" y="62" class="t-s">後ろ壁脚 + S3</text>
+<text x="798" y="79" class="t-s">T-12 2回蹴り</text>
+<text x="798" y="96" class="t-s">(壁の間隔 約 470 mm)</text>
+<line x1="480" y1="116" x2="480" y2="150" class="a-k" marker-end="url(#sK)"/>
+<rect x="250" y="152" width="460" height="62" rx="8" class="b-drop"/>
+<text x="262" y="172" class="t-b">分かれ道(T-06、T-07 の結果で決める)</text>
+<text x="262" y="190" class="t-s">高さが足りない → 床ばねを4本に(仕込み荷重 112 → 150 N)</text>
+<text x="262" y="206" class="t-s">離床ピッチ角速度が ±1 rad/s 未満 → 股を固定してもよい(S2 を省ける)</text>
+</svg>
+<figcaption>図3 段階構成の進め方。見るところ: 必須要件は左から4つ目の箱(T-10)で達成です。構成B はその後の追加で、構成A の部品はそのまま使います。下の赤い箱は、実測の結果で決める2つの分かれ道です。</figcaption>
+</figure>
+<table>
+  <tr><th style="width:170px">項目</th><th>決定</th><th>理由・但し書き</th></tr>
+  <tr><td>方式</td><td><b>WK-L =「床脚 + 狙える壁脚」</b>。段階構成にする。</td><td>図1 と 3章。</td></tr>
+  <tr><td>構成A(必須要件用、まずこれを作る)</td><td>床脚1 + 前の壁脚1。サーボ2個(S1 = 床脚の解除、S2 = 前壁脚の股 = 狙い)。</td><td>必須要件に要る最小の構成。</td></tr>
+  <tr><td>構成B(理想要件の実演用、後付け)</td><td>構成A に後ろ壁脚(前と同一部品)と S3 を足す。向かい合う壁(間隔 約 470 mm)で2回蹴る。</td><td>高さの得は小さく(+66 mm)、成立する壁の間隔も狭い(450〜510 mm)ので「実演」と位置づける。</td></tr>
+  <tr><td>サーボの数</td><td>借りられる4個のうち使うのは 2〜3 個。残りは予備(破損時の交換、将来の拡張)。</td><td>4個すべてを使う案(K2、K3)は、足した部品に見合う効果が示されていない。</td></tr>
+  <tr><td>壁脚の角度と発射条件</td><td>α = 44° を基準(0〜60° 可変)。足は股より下。発射の前傾 19°、壁距離 310 mm を初期値とし、実機で調整する。</td><td>格子探索で「壁距離 ±20 mm でも成功し、μ = 0.6 でも成立する」条件から選んだ値。当初の基準 30° より大きい。</td></tr>
+  <tr><td>股サーボ(狙い)</td><td><b>構成A でも付ける。</b></td><td>(1) 離床ピッチ角速度が大きい場合の保険(負荷試験で 63 % → 98 %)。(2) α と壁距離の調整が部品の作り直しなしでできる。(3) 発射前は水平にたたんで格納できる。実機の離床ピッチ角速度が ±1 rad/s 未満なら固定でもよい。</td></tr>
+  <tr><td>ばねの本数</td><td>床3本 / 壁2本で開始(2.86 J / 1.55 J、仕込み荷重 112 N / 68 N)。高さが足りなければ床の4本目を足す。</td><td>4本目で仕込み荷重は 112 → 150 N。計算では壁蹴り後の頂点(最悪値)684 → 866 mm。質量増は未考慮。</td></tr>
+  <tr><td>電池</td><td>基準は近藤科学 ROBO パワーセル E タイプ 6N-800mAh Ni-MH(7.2 V、78 g、3,850 円、現行品)。</td><td>KRS-3304R2 の定格は 6〜7.4 V(HV 不可)なので、満充電 8.4 V の 2S LiPo は直結しない。軽量化の代替は 2 セル LiFe 6.6 V(入手性・質量は未確認)。</td></tr>
+  <tr><td>質量の見直し</td><td>構成A 約 425 g、構成B 約 470 g。</td><td>電池が約 30 → 78 g になるため。CAD の質量集計で確定する。</td></tr>
+  <tr><td>通信</td><td>近藤科学 ICS Library for Arduino ver.3.0 + ICS 変換基板(03121、1,980 円)+ KSB シールド2(03149、1,320 円)。Serial1(D0/D1)、EN = D2。</td><td>ライブラリは UNO R4 動作確認済みと公式に記載。はんだ付けが要る。代替は PWM モード(700〜2300 µs)。</td></tr>
+  <tr><td>マイコン</td><td>UNO R4 Minima を基準。無線でログを取りたければ UNO R4 WiFi。</td><td>Minima の方が軽く安い(質量は未確認)。</td></tr>
+  <tr><td>費用</td><td>サーボ借用時の推奨購入リスト合計は 38,950 円。</td><td>フィラメント、M2 ねじ、インサート、送料の大半を除く。ばね単価は旧参考値 390 円の推定を含む。部品表で CAD の数量に合わせて再計算する。</td></tr>
+</table>
+<div class="note"><b>未確認のまま残る事項(8節)。</b>サーボのストール電流(ヒューズ・スイッチ・電池の選定に影響)、UNO R4 の質量、Adventurer 3 での PETG 可否(公式表記は「ABS, PLAなど」)、ばね 11-1238 の現行価格(仕様は確認済み: 0.68 N/mm、全たわみ 69.9 mm、最大荷重 47.9 N)、多くの機構小物の現行価格。</div>
+
+<h3>4.1 なぜ股の位置は (+35, +20) mm か</h3>
+<table>
+  <tr><th>股位置 (x, z) [mm]</th><th class="num">頂点の最悪値(壁 ±20 mm)</th><th class="num">離壁後のピッチ角速度</th><th class="num">負荷試験の成功率(サーボ)</th><th>2回目の蹴り</th></tr>
+  <tr class="adopt"><td>(+35, +20)基準</td><td class="num">684 mm</td><td class="num">+1.6 rad/s</td><td class="num">98 %</td><td>成立(450〜510 mm)</td></tr>
+  <tr><td>(+35, −20)代替</td><td class="num">692 mm</td><td class="num">+4.4 rad/s</td><td class="num">80 %</td><td>成立する条件が見つからない</td></tr>
+</table>
+<p>代替位置は頂点がわずかに高い(692 対 684 mm、粗い格子での値)ものの、蹴った後の回転が大きく、外乱に弱く、2回目の蹴りが成立しません。基準の位置を変えない判断です。</p>
+
+<h2 id="s5">5. シミュレーションによる裏づけ</h2>
+<div class="note">この章は<b>選定に使った初期の比較計算(0.42 kg、仮定形状)</b>の記録です。CAD rev.2 での結果は <a href="#s11">11章</a> にあります。</div>
+<p>ここからの図と数値は、平面(矢状面)の MuJoCo モデルによる計算です。条件は質量 0.42 kg、ばねエネルギーから運動エネルギーへの伝達効率 70 %(粘性減衰1個で合わせた仮定)、μ = 0.8、股サーボは KRS-3304R2 の公称値(停動 1.363 N·m、無負荷 9.52 rad/s、指令遅れ 20 ms)です。<b>計算結果であって、試験結果ではありません。</b></p>
+
+<h3>5.1 全体の動き</h3>
+<div class="grid g2">
+<figure>
+  <img src="img/sim_wallkick.gif" alt="壁蹴りのシミュレーションのアニメーション">
+  <figcaption>図4 基準軌道のアニメーション(1/8 倍速)。見るところ: 上の表示が時刻と場面です。機体は壁側へ 19° 傾けた姿勢から始まり、床脚(下向き)で跳び、右向きの前壁脚で壁を蹴ります。計算に使ったモデルは3脚(構成B の形)で、質量は 0.42 kg です。</figcaption>
+</figure>
+<div>
+<table>
+  <tr><th>量</th><th class="num">値</th></tr>
+  <tr><td>発射条件</td><td class="num">前傾 19°、壁まで 310 mm、α = 44°</td></tr>
+  <tr><td>壁到達時の速度 (x, z)</td><td class="num">(+0.98, +0.96) m/s</td></tr>
+  <tr><td>離壁時の速度 (x, z)</td><td class="num">(−1.38, +1.83) m/s</td></tr>
+  <tr><td>Δv<sub>z</sub></td><td class="num">+0.87 m/s</td></tr>
+  <tr><td>接触時間</td><td class="num">24 ms</td></tr>
+  <tr><td>足すべり</td><td class="num">2.3 mm</td></tr>
+  <tr><td>摩擦使用率(瞬間最大 / 力積平均)</td><td class="num">0.77 / 0.58</td></tr>
+  <tr><td>頂点(重心高さ)</td><td class="num"><b>711 mm</b></td></tr>
+  <tr><td>同じ発射で壁が無い場合</td><td class="num">553 mm</td></tr>
+  <tr><td>壁を使わない垂直跳び</td><td class="num">607 mm</td></tr>
+  <tr><td>離壁後のピッチ角速度</td><td class="num">+0.5 rad/s</td></tr>
+</table>
+<p>ストロボ図(50 ms ごとの姿勢を重ねた図)は <a href="02_concepts.html#concept-k4">02 機構案の K4</a> に載せています。</p>
+</div>
+</div>
+
+<h3>5.2 時系列</h3>
+<figure>
+  <img src="img/sim_timeseries.png" alt="基準軌道の時系列">
+  <figcaption>図5 基準軌道の時系列(青帯 = 床を蹴っている間、赤帯 = 壁に触れている間)。見るところ: (1) 右上の速度。橙の v<sub>z</sub> は床蹴りで約 2.9 m/s まで上がり、重力で下がり、赤帯でもう一度 +0.96 → +1.83 m/s へ上がっています。青の v<sub>x</sub> は赤帯で +0.98 から −1.38 m/s へ反転します。(2) 3段目右の壁反力。橙の摩擦力が、破線の摩擦限界(μN)より下に収まっています。接触の最初だけ負(足が上向きに擦れている)です。(3) 最下段左の股サーボのトルク。赤帯で停動トルク(破線、−1.363 N·m)に張り付いています。サーボは狙いには足りますが、蹴りの反力は支えきれず、2段目左の脚の角度(橙)が目標 44° から 8° ほど起きています。</figcaption>
+</figure>
+
+<h3>5.3 頑健性(股固定 対 サーボで狙う)</h3>
+<figure>
+  <img src="img/sim_robustness.png" alt="頑健性の計算結果">
+  <figcaption>図6 条件を変えたときの結果。上2段は条件を1つずつ変えたときの頂点の増分(壁が無い場合の弾道頂点との差。青 = 股固定、橙 = サーボで世界角を保持、× = 失敗)、下段はモンテカルロ(各 400 回)の成功確率です。見るところ: (1) 上2段の8枚のうち7枚では、青と橙にほとんど差がなく、× もありません。(2) 右端の下(離床時の追加ピッチ角速度)だけが違います。青はおおよそ ±1 rad/s の外で × になり、橙はおおよそ −3〜+4 rad/s まで成功しています。(3) 上段の右から2枚目(壁の摩擦係数)は、μ が 0.6 を下回ると増分が落ち始めます。(4) 下段左の3組目の棒が、63 %(股固定)対 98 %(サーボ)です。</figcaption>
+</figure>
+<table>
+  <tr><th>外乱の条件(各 400 回)</th><th>方式</th><th class="num">成功確率</th><th class="num">成功かつすべり ≤ 5 mm</th><th class="num">成功かつ頂点増 ≥ 50 mm</th><th>失敗の内訳</th></tr>
+  <tr><td rowspan="2">小(重心 ±2 mm、壁距離 ±20 mm ほか)</td><td>股固定</td><td class="num">100 %</td><td class="num">88 %</td><td class="num">99 %</td><td>なし</td></tr>
+  <tr><td>サーボ</td><td class="num">100 %</td><td class="num">85 %</td><td class="num">98 %</td><td>なし</td></tr>
+  <tr><td rowspan="2">大(重心 ±5 mm、壁距離 ±40 mm ほか)</td><td>股固定</td><td class="num">100 %</td><td class="num">82 %</td><td class="num">94 %</td><td>なし</td></tr>
+  <tr><td>サーボ</td><td class="num">100 %</td><td class="num">82 %</td><td class="num">94 %</td><td>なし</td></tr>
+  <tr><td rowspan="2">大 + 離床ピッチ角速度 ±3 rad/s</td><td>股固定</td><td class="num"><b>63 %</b></td><td class="num">42 %</td><td class="num">55 %</td><td>v<sub>z</sub> が増えない 80、足以外が先に当たる 52、胴体等が壁に触れる 17</td></tr>
+  <tr class="adopt"><td>サーボ</td><td class="num"><b>98 %</b></td><td class="num">69 %</td><td class="num">88 %</td><td>足以外が先に当たる 8、胴体等が壁に触れる 1</td></tr>
+</table>
+<p>共通に振った条件: 壁と床の μ 0.5〜1.0、ばねエネルギー ±15 %、効率 55〜85 %、トリガ遅れ 0/2/5 ms、質量 0.35〜0.50 kg、発射の傾き誤差 ±2°。</p>
+<div class="warn"><b>この表の読み方。</b>依頼された外乱の範囲では、股固定とサーボに差は出ませんでした。差が出たのは、モデルに入っていない外乱の代表として後から足した「離床ピッチ角速度 ±3 rad/s」だけです。重心ずれ ±5 mm が作る離床ピッチ角速度は約 ±0.9 rad/s で、これだけなら股固定で足ります。つまり股サーボは「実機で何が起きるか分からない分への保険」と「調整の手段」です。また、成功の定義は緩く(すべりが 5 mm を超えた回や、頂点がほとんど伸びない回も成功に数える)、平面・点接触のモデルは実機で多い失敗(片当たり、ロール、爪の渋り)を含まないので、成功確率は楽観側です。</div>
+
+<h3>5.4 質量の効き方</h3>
+<figure>
+  <img src="img/sim_mass_sweep.png" alt="質量スイープの結果">
+  <figcaption>図7 質量を変えたときの頂点(ばねは同じ: 床 2.86 J、壁 1.55 J)。見るところ: 左図で、橙(床跳び + 壁蹴り)は全域で青(壁なしの垂直跳び)より上にあります。どちらも重くなるほど下がります。右図の橙が「垂直跳びとの差」で、0.30 kg の +123 mm から 1.0 kg の +43 mm まで縮みます。縦の点線は当初の見込み質量(0.375 kg と 0.42 kg)です。緑の四角は、0.42 kg 用の発射条件のまま質量だけを変えた場合です。</figcaption>
+</figure>
+<table>
+  <tr><th>質量</th><th class="num">垂直跳びの頂点</th><th class="num">壁蹴り後の頂点(再調整)</th><th class="num">垂直跳び比</th><th>位置づけ</th></tr>
+  <tr><td>0.375 kg</td><td class="num">655 mm</td><td class="num">753 mm</td><td class="num">+98 mm</td><td>壁脚1本の当初見込み</td></tr>
+  <tr><td>0.420 kg</td><td class="num">607 mm</td><td class="num">696 mm</td><td class="num">+89 mm</td><td>計算の基準。構成A の見込み(約 425 g)に近い</td></tr>
+  <tr><td>0.450 kg</td><td class="num">578 mm</td><td class="num">672 mm</td><td class="num">+94 mm</td><td>構成A の上限(L-DC-05)</td></tr>
+  <tr><td>0.500 kg</td><td class="num">537 mm</td><td class="num">615 mm</td><td class="num">+78 mm</td><td>構成B の上限。構成B の見込みは約 470 g</td></tr>
+  <tr><td>0.600 kg</td><td class="num">473 mm</td><td class="num">539 mm</td><td class="num">+65 mm</td><td>参考</td></tr>
+</table>
+<p>「再調整」の列は、粗い格子で壁距離 ±20 mm の最悪値を最大化した点なので、基準軌道の 711 mm より低く出ています(0.42 kg で 696 mm)。効率の感度は、55 % で頂点 547 mm(垂直跳び 503 mm)、85 % で 876 mm(同 709 mm)です。</p>
+
+<h2 id="s6">6. 正直な限界</h2>
+
+<h3>6.1 壁蹴りの得は小さい</h3>
+<div class="danger">
+<p>最終の計算(CAD rev.2.2、438.5 g)で、構成A の壁蹴り後の頂点 645 mm は、同じ機体の垂直跳び 604 mm より <b>41 mm 高いだけ</b>です(約 7 %)。rev.2(401.7 g、固いストッパ)では +70 mm、初期の比較計算では +104 mm(607 → 711 mm)でした。しかも効率の仮定を 55〜80 % に振ると、垂直跳びだけで 505〜671 mm 動きます。<b>得はこの不確かさより小さく、実機では壁蹴りの効果をばらつきから見分けにくいかもしれません。</b>一方、床ばねを4本にすれば、壁を使わない垂直跳びだけで 836 mm です(rev.2 の値で再計算していない。強度も未再計算)。初期の計算では、ばね5本をすべて床脚に付けると 981 mm でした。<b>高さだけが目的なら、壁を蹴らない方が高く跳べます。</b></p>
+<p>それでも壁蹴りを行うのは、それが依頼の必須要件(「壁を1回蹴って上に飛ぶ」)だからです。この機体が示せるのは「壁で上向きの速度を増やせる(+0.33 m/s)」ことであり、「壁を使うと高く跳べる」ことではありません。</p>
+</div>
+<table>
+  <tr><th>ばね本数 床 / 壁(初期の比較計算)</th><th class="num">垂直跳びの頂点</th><th class="num">壁蹴り後の頂点(最悪値)</th><th class="num">仕込み荷重</th></tr>
+  <tr class="adopt"><td>3 / 2(採用)</td><td class="num">607 mm</td><td class="num">684 mm</td><td class="num">112 / 68 N</td></tr>
+  <tr><td>4 / 2(拡張)</td><td class="num">794 mm</td><td class="num">866 mm</td><td class="num">150 / 68 N</td></tr>
+  <tr><td>3 / 3</td><td class="num">607 mm</td><td class="num">755 mm</td><td class="num">112 / 102 N</td></tr>
+  <tr><td>5 / 0(壁脚なし)</td><td class="num">981 mm</td><td class="num">―</td><td class="num">187 / 0 N</td></tr>
+</table>
+
+<h3>6.2 シミュレーションが見ていないもの</h3>
+<table>
+  <tr><th style="width:300px">モデルに入っていないもの</th><th>実機で起こり得ること</th><th style="width:150px">最初に分かる試験</th></tr>
+  <tr><td>3次元のロール・ヨー、左右の非対称、足の横棒の片当たり</td><td>足の片側だけが先に当たり、機体が横に回る。成功率が計算より下がる。</td><td>T-10</td></tr>
+  <tr><td>リンク・案内・樹脂部品のたわみとガタ、ばねのサージ</td><td>脚がこじれて効率が下がる。足の向きがずれる。</td><td>T-03、T-06</td></tr>
+  <tr><td>爪の摩擦と解除時間のばらつき(計算は遅れ 0/2/5 ms の一律値)</td><td>発射が遅れる、外れない、勝手に外れる。</td><td>T-02、T-09</td></tr>
+  <tr><td>ゴムの粘弾性(μ の速度・面圧依存、粘着)。足は点接触、接触は時定数 3 ms の減衰ばね</td><td>すべり量が変わる。結果は接触の柔らかさの仮定に依存する(時定数 6 ms で頂点 681 mm、1.5 ms で 716 mm)。</td><td>T-08、T-10</td></tr>
+  <tr><td>サーボのむだ時間の内訳、バックラッシ、逆駆動の損失、電圧降下。位置ゲインと反射慣性は仮定値</td><td>狙いの遅れ、蹴りの間の角度のずれが変わる。</td><td>T-05</td></tr>
+  <tr><td>IMU の誤差・ドリフト(計算は真値を 20 ms 遅らせて使用)</td><td>26 g の発射加速度の直後に、ピッチ角の積分がずれる。</td><td>T-05、T-07</td></tr>
+  <tr><td>発射前に機体を傾けて保持する支え(離れる際の外乱はゼロと仮定)</td><td>支えが機体を引っかけて回す。</td><td>T-07</td></tr>
+  <tr><td>効率(粘性減衰1個で合わせた仮定値 70 %)</td><td>実際の損失はクーロン摩擦や衝突で、形が違う。高さが変わる。</td><td>T-06</td></tr>
+  <tr><td>空気抵抗、床の傾きや弾性</td><td>影響は小さいと見ているが未評価。</td><td>―</td></tr>
+</table>
+
+<h3>6.3 その他の限界</h3>
+<ul>
+  <li><b>2回目の蹴りは、CAD の形では得になりません。</b>初期の計算では壁の間隔 450〜510 mm で最大 +66 mm でしたが、rev.1 の構成B(0.456 kg)で計算し直すと、得のある間隔はありませんでした。</li>
+  <li><b>着地は制御しません。</b>接地は 3.7 m/s(約 3.0 J)で、胴体から、発射点から約 0.65 m の所へ落ちます(最終計算)。柔らかい敷物(手持ちの布団、クッション等。壁から 0.5〜1.5 m)が必須です。</li>
+  <li><b>壁脚は、壁へ持ち込んだ法線方向の運動エネルギー(約 0.2 J)を捨てています。</b>底付きの位置で爪を掛けるためです。余分に縮める余地を作れば一部を回収できますが、ばねの推奨圧縮上限 55.9 mm に対する余裕は 5 mm しかなく、未評価です。</li>
+  <li><b>毎回、手で仕込みます。</b>床脚は最大 約 112 N です。</li>
+  <li><b>評価点は相対評価です。</b>K4 以外の多くの案は図面も計算もなく、推定で採点しています。</li>
+</ul>
+
+<h2 id="s7">7. 採らなかった案と、その理由</h2>
+<table>
+  <tr><th style="width:50px">案</th><th style="width:210px">方式</th><th class="num" style="width:50px">点</th><th>採らなかった理由</th><th style="width:300px">どうなれば見直すか</th></tr>
+  <tr><td>K1</td><td>2ショット最小(壁脚は固定角)</td><td class="num">93</td><td>α がずれたとき、部品を作り直すしかない。<b>ただし現在の構成A は「K1 + 角度を調整できる股」で、差はほとんど残っていません</b>(11.6 節)。</td><td>T-10 で角度が定まった後。S2 をストッパと輪ゴム等で置き換えて簡略化する候補(重心と強度は未計算)。</td></tr>
+  <tr><td>K3</td><td>2ショット + 狙い + 尾</td><td class="num">81</td><td>狙いだけで 98 %(初期の計算)に達しており、尾の効果が示されていない。尾は壁や床に当たりやすい。</td><td>着地の姿勢を選びたくなったとき(理想要件「安定した着地」に取り組む場合)。</td></tr>
+  <tr><td>K9</td><td>オーバーセンター式の双安定脚</td><td class="num">76</td><td>解除は軽くできるが、誤発射しやすい。ガタで解除力がばらつく。</td><td>回転爪が T-02 で通らなかった場合の、爪の代替。</td></tr>
+  <tr><td>K10</td><td>ねじりばね式の回転脚</td><td class="num">76</td><td>足が円弧で動き壁を擦る。サーボで直接巻くと動作角をほぼ使い切る。ねじりばねの品番・価格が未確認。</td><td>直動ガイドのこじれが解決できなかった場合。</td></tr>
+  <tr><td>K2</td><td>2ショット + 自動巻き上げ</td><td class="num">67</td><td>手で押す手間をなくすためだけに、サーボ2個と巻き上げ機構が増える。</td><td>必須達成後、繰り返し試験の手間を減らしたくなったとき(予備サーボの使い道)。</td></tr>
+  <tr><td>K5</td><td>サーボ直接駆動5節リンク</td><td class="num">67</td><td>出力不足。理想伝達でも上昇 88 mm。</td><td>KRS より1桁以上出力の大きいアクチュエータを使う場合(それが前案 WK-1)。</td></tr>
+  <tr><td>K6</td><td>1本脚 + スネイルカム</td><td class="num">67</td><td>発射の時刻がカム角で決まり、壁との接触に合わせられない。</td><td>床脚だけを自動で巻く部品として(K2 より部品が少ない)。</td></tr>
+  <tr><td>K7</td><td>受動反発足</td><td class="num">66</td><td>壁で上向きの得がない(Δv<sub>z</sub> = −1.65 m/s)。</td><td>見直さない。</td></tr>
+  <tr><td>K11</td><td>パンタグラフ脚 + ゴムひも</td><td class="num">65</td><td>継手が多く、ゴムの力が再現しない。既存系統はこの形で金属加工品が多くなった。</td><td>見直さない(軽量化が最優先になった場合のみ)。</td></tr>
+  <tr><td>K8</td><td>1本脚の自己巻き上げ</td><td class="num">60</td><td>離床から壁まで 200 ms で、サーボ1個で 2 J の巻き直しは間に合わない。複数個で 1〜2 J なら計算上は可能だが、別セッションの計算で成功率 10〜20 %、掛け金と姿勢保持が未実証。</td><td>連続壁蹴りを研究課題として扱うとき。</td></tr>
+</table>
+
+<h2 id="s8">8. 試験でうまくいかなかった場合の手当て</h2>
+<p>実機は計算どおりには動かない前提で、試験ごとに「起きそうなこと」と「対処」を先に決めておきます。対処はどれも、採用案の中で部品を大きく作り直さずにできるものを先に並べています。試験の番号は <a href="11_test_plan.html">11 試験計画</a> のものです。</p>
+<figure>
+<svg viewBox="0 0 960 560" width="960" height="560" role="img" aria-label="試験でうまくいかなかった場合の対処の流れ">
+<text x="20" y="20" class="t-h">試験</text>
+<text x="262" y="20" class="t-h">起きたこと</text>
+<text x="560" y="20" class="t-h">対処(上から順に試す)</text>
+<rect x="20" y="30" width="200" height="46" rx="8" class="b-gate"/><text x="32" y="58" class="t-b">T-06 垂直跳び</text>
+<rect x="262" y="30" width="260" height="46" rx="8" class="b-drop"/><text x="274" y="58">上昇が 0.40 m に届かない</text>
+<line x1="522" y1="53" x2="554" y2="53" class="a-k" marker-end="url(#sK)"/>
+<rect x="558" y="30" width="392" height="46" rx="8" class="b-phys"/>
+<text x="568" y="49" class="t-s">1. ガイドのこじれ・摩擦を直す(効率 70 % は仮定)</text><text x="568" y="67" class="t-s">2. 床ばねを4本に(rev.2 の値で 643 → 836 mm。強度は要再計算)</text>
+<rect x="20" y="86" width="200" height="46" rx="8" class="b-gate"/><text x="32" y="114" class="t-b">T-07 離床の姿勢</text>
+<rect x="262" y="86" width="260" height="46" rx="8" class="b-drop"/><text x="274" y="114">ピッチ角速度が ±1 rad/s を超える</text>
+<line x1="522" y1="109" x2="554" y2="109" class="a-k" marker-end="url(#sK)"/>
+<rect x="558" y="86" width="392" height="46" rx="8" class="b-phys"/>
+<text x="568" y="105" class="t-s">1. 電池トレイで重心を合わせる(目安 −0.5〜+1 rad/s)</text><text x="568" y="123" class="t-s">2. 床で足が滑っていないか確かめ、ゴム板を敷く</text>
+<rect x="262" y="142" width="260" height="46" rx="8" class="b-drop"/><text x="274" y="170">重心を調整しても ±1 rad/s を超える</text>
+<line x1="522" y1="165" x2="554" y2="165" class="a-k" marker-end="url(#sK)"/>
+<rect x="558" y="142" width="392" height="46" rx="8" class="b-phys"/>
+<text x="568" y="161" class="t-s">IMU を追加し、S2 で世界角保持に切り替える</text><text x="568" y="179" class="t-s">(±3 rad/s の最終計算で 31 → 73 %。約 2,780 円、予算の外)</text>
+<rect x="20" y="198" width="200" height="46" rx="8" class="b-gate"/><text x="32" y="226" class="t-b">T-08 摩擦</text>
+<rect x="262" y="198" width="260" height="46" rx="8" class="b-drop"/><text x="274" y="226">μ が 0.6 に届かない</text>
+<line x1="522" y1="221" x2="554" y2="221" class="a-k" marker-end="url(#sK)"/>
+<rect x="558" y="198" width="392" height="46" rx="8" class="b-phys"/>
+<text x="568" y="217" class="t-s">1. ゴムの種類を替える(NBR、シリコーン等を実測で比べる)</text><text x="568" y="235" class="t-s">2. 0.4 以上なら試してよい(μ = 0.5 で +40 mm の計算)</text>
+<rect x="20" y="254" width="200" height="46" rx="8" class="b-gate"/><text x="32" y="282" class="t-b">T-09 接触トリガ</text>
+<rect x="262" y="254" width="260" height="46" rx="8" class="b-drop"/><text x="274" y="282">作動しない回がある</text>
+<line x1="522" y1="277" x2="554" y2="277" class="a-k" marker-end="url(#sK)"/>
+<rect x="558" y="254" width="392" height="46" rx="8" class="b-phys"/>
+<text x="568" y="273" class="t-s">1. ノーズの力を測る(7 N 以下)。押し棒のこじれを直す</text><text x="568" y="291" class="t-s">2. 脚の世界角が 31〜52.8° に入っているか動画で確かめる</text>
+<rect x="20" y="310" width="200" height="46" rx="8" class="b-gate"/><text x="32" y="338" class="t-b">T-10 壁蹴り</text>
+<rect x="262" y="310" width="260" height="46" rx="8" class="b-drop"/><text x="274" y="338">足以外が先に壁に当たる</text>
+<line x1="522" y1="333" x2="554" y2="333" class="a-k" marker-end="url(#sK)"/>
+<rect x="558" y="310" width="392" height="46" rx="8" class="b-phys"/>
+<text x="568" y="329" class="t-s">1. 壁距離(基準 300 mm)と前傾(基準 20°)を合わせ直す</text><text x="568" y="347" class="t-s">2. ストッパの角度をシム 1 枚(2.1°)ずつ変える(基準 25.8°)</text>
+<rect x="262" y="366" width="260" height="46" rx="8" class="b-drop"/><text x="274" y="394">足が大きくすべる(5 mm 超)</text>
+<line x1="522" y1="389" x2="554" y2="389" class="a-k" marker-end="url(#sK)"/>
+<rect x="558" y="366" width="392" height="46" rx="8" class="b-phys"/>
+<text x="568" y="385" class="t-s">1. T-08 に戻ってゴムを替える。壁とゴムの粉を拭く</text><text x="568" y="403" class="t-s">2. 壁に当たる時刻を早める(より上昇中に当てる)</text>
+<rect x="262" y="422" width="260" height="46" rx="8" class="b-drop"/><text x="274" y="450">蹴っても頂点が垂直跳びを超えない</text>
+<line x1="522" y1="445" x2="554" y2="445" class="a-k" marker-end="url(#sK)"/>
+<rect x="558" y="422" width="392" height="46" rx="8" class="b-phys"/>
+<text x="568" y="441" class="t-s">1. 下降中に蹴っていないか動画で確かめ、壁距離を縮める</text><text x="568" y="459" class="t-s">2. 壁ばねを3本に(初期の計算で 684 → 755 mm)</text>
+<line x1="220" y1="53" x2="258" y2="53" class="a-k" marker-end="url(#sK)"/>
+<line x1="220" y1="109" x2="258" y2="109" class="a-k" marker-end="url(#sK)"/>
+<path d="M240,109 L240,165 L258,165" class="a-k" marker-end="url(#sK)"/>
+<line x1="220" y1="221" x2="258" y2="221" class="a-k" marker-end="url(#sK)"/>
+<line x1="220" y1="277" x2="258" y2="277" class="a-k" marker-end="url(#sK)"/>
+<line x1="220" y1="333" x2="258" y2="333" class="a-k" marker-end="url(#sK)"/>
+<path d="M240,333 L240,389 L258,389" class="a-k" marker-end="url(#sK)"/>
+<path d="M240,333 L240,445 L258,445" class="a-k" marker-end="url(#sK)"/>
+<rect x="20" y="484" width="930" height="64" rx="8" class="b-keep"/>
+<text x="32" y="506" class="t-b c-acc">どれも効かない場合</text>
+<text x="32" y="524" class="t-s">形式を変える前に、平面モデルに入っていない現象(ロール、片当たり、爪の渋り)を動画で特定する。爪が原因なら K9(トグル)、</text>
+<text x="32" y="540" class="t-s">ガイドが原因ならリニアブッシュを試す。必須要件そのものが届かないと分かったら、前案 WK-1(モータで直接蹴る)に戻って比べ直す。</text>
+</svg>
+<figcaption>図8 うまくいかなかった場合の対処の流れ。見るところ: 対処の多くは「ストッパの角度を変える」「置き方を変える」「ばねやゴムを替える」で済みます。これが、股のストッパを調整できる形にし、IMU とばねを後から足せるようにしておく理由です。数値はシミュレーションの値で、対処の効果を保証するものではありません。</figcaption>
+</figure>
+
+<h2 id="s9">9. WK-1 と WK-L の比較と、使い分け</h2>
+<p>同じ依頼に対する2つの案を並べます。どちらも実機は未製作です。WK-1 の値は <a href="https://github.com/kazuumi-fuwa/jumpbot/blob/1a1d99c7241d0675ba1b79dd56a34640675f9a07/WallKick_QDD/docs/index.html">WK-1 の資料</a>のものです。</p>
+<table>
+  <tr><th style="width:190px">項目</th><th>WK-1(QDD モータ4個)</th><th>WK-L(KRS サーボ + ばね)</th></tr>
+  <tr><td>方式</td><td>同軸ツイン5節リンク脚。モータが脚を直接駆動。ばねも爪も無い</td><td>床脚 + 狙える壁脚。ばねに蓄え、サーボは解除と、脚をストッパへ押すだけ</td></tr>
+  <tr><td>アクチュエータ</td><td>Robstride RS02 × 4(ピーク 17 N·m、機械出力の合計ピーク 1232 W)</td><td>KRS-3304R2 × 2(1個 3.24 W。借用)</td></tr>
+  <tr><td>部品</td><td>部品表 74 品目、プリント部品 8 種</td><td>構成A で購入・借用品 30 品目、プリント部品 8 種 9 個(CAD rev.2.2)</td></tr>
+  <tr><td>費用(機体のみ)</td><td>約 19.4 万円(うちモータ4個 約 12.4 万円)</td><td>目標 10,000 円以下(サーボ、UNO R4、電池、アダプタは借用)。rev.2.2 の見積は代替なしで 20,795 円、代替を全部使っても 10,619 円で 619 円超過(推定を含む。<a href="07_bom_cost.html">07</a>)</td></tr>
+  <tr><td>質量</td><td>約 2.91 kg</td><td>構成A 438.5 g、構成B 549.0 g(CAD rev.2.2)</td></tr>
+  <tr><td>電源</td><td>12S(48 V 級)</td><td>借用の電池(定格 6〜7.4 V に収まるもの。機種は未確認)</td></tr>
+  <tr><td>必須要件(計算)</td><td>成立。壁で Δv<sub>z</sub> +1.73 m/s、頂点 0.98 m(垂直跳び比 +0.05 m)</td><td>成立。壁で Δv<sub>z</sub> +0.33 m/s、頂点 645 mm(垂直跳び 604 mm 比 +41 mm。最終計算)</td></tr>
+  <tr><td>連続壁蹴り</td><td>原理上は回数の上限なし。未検証(強化学習方策が必要)</td><td>対象外(CAD の形では2回目の蹴りに得がない)。将来の研究課題</td></tr>
+  <tr><td>安定した着地</td><td>未達成(衝撃は吸収できるが、その後に尾をついて座る)</td><td>対象外(柔らかい敷物へ落とす)</td></tr>
+  <tr><td>ロール・ヨー</td><td>左右の脚が独立に力を出せる(未検証)</td><td>制御手段なし。幅 100 mm の足で受動的に抑える(未検証)</td></tr>
+  <tr><td>制御</td><td>力制御と強化学習。GPU 機での学習が前提</td><td>状態機械と固定角の指令(IMU なし)。発射条件は事前に決める</td></tr>
+  <tr><td>1回の試行の手間</td><td>電源を入れれば繰り返せる</td><td>毎回、手でばねを仕込む(最大 約 112 N)</td></tr>
+  <tr><td>主なリスク</td><td>費用が大きく、壊したときの損失も大きい。高電圧・高出力で人への危険が大きい。資料では安全率が 1 未満の未解決事項が 3 件</td><td>離床時のピッチ角速度、接触トリガの確実さ、片当たり・ロール、効率の仮定。蹴れるのは1回</td></tr>
+  <tr><td>金属加工</td><td>0 点</td><td>0 点(丸棒を使う場合は手で切断)</td></tr>
+</table>
+<div class="card">
+<h4>どちらを選ぶか</h4>
+<ul>
+  <li><b>WK-L が向く場合:</b> 目的が「必須要件(床から跳び、壁を1回蹴って上へ)を、少ない部品と費用で、まず実物で確かめる」ことであるとき。今回の追加前提(部品を減らす、費用を抑える、KRS と UNO R4 を使う)に合うのはこちらです。</li>
+  <li><b>WK-1 が向く場合:</b> 目的に「回数に上限のない連続壁蹴り」「安定した着地」「強化学習による制御の研究」が入るとき。これらは、蹴るたびにモータが仕事をする方式でなければ狙えません。費用と安全対策の負担を受け入れられることが条件です。</li>
+  <li><b>勧める順序:</b> 先に WK-L の構成A を作ります。そこで測る値(足ゴムと壁の摩擦係数、壁に当てる角度と距離、離床時の回転、着地の衝撃)は、方式が違っても WK-1 の設計と制御に使えます。WK-L で必須要件を確かめた後、理想要件に進むかどうかを、WK-1 の費用と合わせて判断するのが、失敗したときの損失が最も小さい進め方です。</li>
+</ul>
+</div>
+
+<h2 id="s10">10. この選定が保証しないこと</h2>
+<ul>
+  <li>実機が計算どおりに跳ぶこと。効率 70 %、μ = 0.8 は仮定、質量 438.5 g は CAD rev.2.2 の集計値です。</li>
+  <li>接触トリガが毎回作動すること。成立性は T-09 で初めて分かります。</li>
+  <li>計算の成功確率(外乱大で 96 %)が実機で出ること。外乱の幅は仮定で、モデルは楽観側です。離床時に ±3 rad/s の回転が付くと 31 %(IMU ありで 73 %)に落ちます。</li>
+  <li>購入額が 10,000 円に収まること。rev.2.2 の見積では、代替を全部使っても 10,619 円で収まりません。価格が未確認の行も多く残っています。</li>
+  <li>借りる電池とアダプタが使えること。電池の機種と、「アダプタ」に ICS USB アダプタが含まれるかは未確認です。</li>
+  <li>評価点が客観的であること。点は設計者の判断です。</li>
+</ul>
+
+<h2 id="s11">11. その後の検証と改訂</h2>
+<p>選定のあと、CAD を作って質量と形を入れ直し、シミュレーションをやり直しました。採用案の骨格(床脚 + 壁脚、ばねに蓄える、接触で発射)は変わりませんが、<b>「狙う」の意味と、構成B の位置づけが変わりました</b>。この章の数値も、すべて平面モデルの計算値です。実機の測定はありません。</p>
+
+<h3>11.1 何がどう変わったか</h3>
+<figure>
+<svg viewBox="0 0 960 160" width="960" height="160" role="img" aria-label="選定後の改訂の流れ">
+<rect x="10" y="16" width="212" height="132" rx="8" class="b-gate"/><text x="20" y="38" class="t-b">初期の比較計算</text><text x="20" y="60" class="t-s">0.42 kg、仮定の形</text><text x="20" y="79" class="t-s">607 → 711 mm(+104)</text><text x="20" y="98" class="t-s">2回目の蹴り +66 mm</text><text x="20" y="117" class="t-s">→ K4 を採用(2〜4章)</text>
+<rect x="256" y="16" width="212" height="132" rx="8" class="b-drop"/><text x="266" y="38" class="t-b">CAD rev.1</text><text x="266" y="60" class="t-s">構成A 0.358 kg</text><text x="266" y="79" class="t-s">704 → 765 mm(+60)</text><text x="266" y="98" class="t-s">2回目の蹴りは得なし</text><text x="266" y="117" class="t-s">トリガ 16.4 N、重心 +17 mm</text>
+<rect x="502" y="16" width="212" height="132" rx="8" class="b-phys"/><text x="512" y="38" class="t-b">CAD rev.2(予算1万円)</text><text x="512" y="60" class="t-s">構成A 0.402 kg を基準に</text><text x="512" y="79" class="t-s">トリガ 6.1 N(ころ)</text><text x="512" y="98" class="t-s">傾けた壁足、電池トレイ</text><text x="512" y="117" class="t-s">IMU と ICS 基板を外す</text>
+<rect x="748" y="16" width="202" height="132" rx="8" class="b-keep"/><text x="758" y="38" class="t-b">現在(rev.2.2・最終計算)</text><text x="758" y="60" class="t-s">ストッパ 25.8°(穴30°+シム)</text><text x="758" y="79" class="t-s">604 → 645 mm(+41)</text><text x="758" y="98" class="t-s">前傾 20°、壁 300 mm</text><text x="758" y="117" class="t-s">構成B は将来の研究用</text>
+<line x1="222" y1="82" x2="252" y2="82" class="a-k" marker-end="url(#sK)"/>
+<line x1="468" y1="82" x2="498" y2="82" class="a-k" marker-end="url(#sK)"/>
+<line x1="714" y1="82" x2="744" y2="82" class="a-k" marker-end="url(#sK)"/>
+</svg>
+<figcaption>図9 選定後の改訂の流れ。見るところ: 2つ目の箱(CAD rev.1)で、初期の計算が楽観的だったことが分かりました。3つ目と4つ目は、その対処と予算1万円への対応です。rev.2 の公称は 645 → 715 mm(+70、固いストッパ)で、4つ目の箱の最終計算では質量増とたわむストッパのため +41 mm に下がりました。</figcaption>
+</figure>
+<table>
+  <tr><th>項目</th><th class="num">初期の比較計算</th><th class="num">CAD rev.1 構成A</th><th class="num">CAD rev.2 構成A</th><th class="num">CAD rev.2.2 構成A(最終・現在の基準)</th></tr>
+  <tr><td>質量</td><td class="num">0.42 kg(仮定、3脚)</td><td class="num">0.358 kg</td><td class="num">401.7 g</td><td class="num">438.5 g</td></tr>
+  <tr><td>垂直跳びの頂点</td><td class="num">607 mm(台なし)</td><td class="num">704 mm</td><td class="num">645 mm</td><td class="num">604 mm</td></tr>
+  <tr><td>壁蹴り後の頂点</td><td class="num">711 mm</td><td class="num">765 mm</td><td class="num">715 mm</td><td class="num"><b>645 mm</b></td></tr>
+  <tr><td>垂直跳びとの差</td><td class="num">+104 mm</td><td class="num">+60 mm</td><td class="num">+70 mm</td><td class="num"><b>+41 mm</b></td></tr>
+  <tr><td>Δv<sub>z</sub></td><td class="num">+0.87 m/s</td><td class="num">+0.23 m/s</td><td class="num">+0.40 m/s</td><td class="num">+0.33 m/s</td></tr>
+  <tr><td>角度の決め方</td><td class="num">世界角保持(IMU)44°</td><td class="num">世界角保持(IMU)</td><td class="num">ストッパで機体座標 20°(固い)</td><td class="num">たわむストッパで 25.8°</td></tr>
+  <tr><td>トリガに要るノーズの力</td><td class="num">3 N(仮定)</td><td class="num">16.4 N</td><td class="num">6.1 N</td><td class="num">6.1 N</td></tr>
+</table>
+<p>CAD rev.1 で見つかった主な問題と、rev.2 での対処は次のとおりです。</p>
+<ul>
+  <li>トリガが重く(16.4 N)、α が 40° 以上では外れない → 爪の掛かりを、ころ(693ZZ)と鋼ナットの面にして 6.1 N に下げました。</li>
+  <li>構成A の重心が 17.4 mm 前にずれ、離床時に +3.8 rad/s で回る → 電池を前後に動かせるトレイに載せ、重心を床脚の軸に合わせました。</li>
+  <li>α が約 15° 以上になると、ゴムより先に胴体の塔の角が壁に当たる → 壁足の板を 35° 傾けました。成立する世界角は 31〜52° です。</li>
+  <li>片当たりでガイドのパイプに 396 MPa(耐力 205 MPa)がかかる → 119 MPa まで下げました。</li>
+</ul>
+<figure>
+  <img src="img/sim_r2_compare.png" alt="入力値の3世代の比較">
+  <figcaption>図10 初期の仮定、CAD rev.1、CAD rev.2 の比較。見るところ: 左の2枚で、どの世代でも壁蹴り後(2枚目)が垂直跳び(1枚目)より高いこと。3枚目で、壁で増える上向き速度が初期の +0.87 m/s から大きく下がったこと。<b>注意:</b> この図の壁蹴りは IMU で世界角を保つ方式、右端の「IMUなし」の rev.2 は「格納 → 機体座標 12°」方式の値で、現在の基準(ストッパ 20°)ではありません。成功確率の定義も世代ごとに違い、rev.2 がいちばん厳しいので、棒の高さを世代間で直接比べないでください。</figcaption>
+</figure>
+
+<h3>11.2 2回目の蹴りが外れた</h3>
+<p>初期の計算では、構成B の2回目の蹴りで頂点が +66 mm 伸びました。rev.1 の構成B(0.456 kg)で計算し直すと、2回目が成立する壁の間隔はあっても(700〜840 mm)、<b>1回蹴りより高くなる間隔は1つもありませんでした</b>。最良でも頂点は 632 → 404 mm に下がります。rev.2 の構成B は、1回蹴りだけなら 558 → 621 mm(+64 mm、公称のみ)です。2回目は rev.2 では計算していません。</p>
+<p>このため、構成B は「理想要件の実演」から「将来の研究用の後付け」に変えました。胴体を刷り直さずに後付けできる形だけは残しています。連続壁蹴りに要る条件は <a href="01_requirements.html#s2">01 要求仕様 2.2 節</a> に書きました。</p>
+
+<h3>11.3 角度の決め方: ストッパ = 狙い角</h3>
+<p>rev.2 では、壁脚の向きを決める方式を比べました。下の表は <b>rev.2(401.7 g、固いストッパ)時点の値</b>です。公称の頂点はどれも 711〜715 mm で、差は数 mm です。違いは外乱への強さと、制御の手間です。</p>
+<table>
+  <tr><th rowspan="2">方式(各 300 回のモンテカルロ)</th><th class="num" rowspan="2">公称の頂点</th><th colspan="3" style="text-align:center">成功し、かつ同じ機体の垂直跳びより高い確率</th><th rowspan="2">IMU</th><th rowspan="2">床発射時の股サーボの負荷</th></tr>
+  <tr><th class="num">外乱小</th><th class="num">外乱大</th><th class="num">外乱大 + ピッチ ±3 rad/s</th></tr>
+  <tr class="adopt"><td>ストッパ = 狙い角 20°(基準)</td><td class="num">715 mm</td><td class="num">100 %</td><td class="num">98 %</td><td class="num">42 %</td><td>不要</td><td>約 0.1 N·m(定格の約 1 割)</td></tr>
+  <tr><td>格納 → 機体座標 12°(頂点が最大の角度)</td><td class="num">713 mm</td><td class="num">94 %</td><td class="num">83 %</td><td class="num">42 %</td><td>不要</td><td rowspan="3">支えなしで 0.87 N·m(定格の 64 %)。格納のストッパに預ければ約 0.1 N·m</td></tr>
+  <tr><td>格納 → 機体座標 16°(成立範囲の中央寄り)</td><td class="num">712 mm</td><td class="num">100 %</td><td class="num">97 %</td><td class="num">42 %</td><td>不要</td></tr>
+  <tr><td>IMU で世界角 35° を保つ</td><td class="num">713 mm</td><td class="num">100 %</td><td class="num">100 %</td><td class="num">75 %</td><td>要る</td></tr>
+</table>
+<figure>
+  <img src="img/sim_r2_robustness.png" alt="CAD rev.2 構成Aのモンテカルロの結果">
+  <figcaption>図11 【rev.2 時点の記録】CAD rev.2 構成A のモンテカルロ(各 300 回)。最終計算の結果は図11b です。見るところ: 緑が rev.2 の基準です。(1) 中央の図の「外乱大」まででは、緑は 98 % で、IMU を使う濃い青(100 %)とほとんど変わりません。(2) 右端の組(離床時に ±3 rad/s の回転を足した場合)では、IMU なしの3方式はそろって 42 % に落ち、IMU ありの 75 % と大きな差が付きます。(3) 右の図は「+30 mm 以上」の厳しい基準で、緑は 89 %、28 % です。外乱の幅は仮定で、実機の成功率の予測ではありません。</figcaption>
+</figure>
+<p><b>最終計算(CAD rev.2.2、438.5 g、たわむストッパ)では</b>、基準方式(ストッパ 25.8°)の公称は 604 → 645 mm(+41 mm)、「垂直跳びより高い」は外乱小/大/大+ピッチ ±3 rad/s で 99 / 96 / 31 %、IMU で世界角を保つ方式は公称 663 mm(同じ機体の垂直跳び 605 mm より +58 mm)で 100 / 99 / 73 % でした。「+30 mm 以上」は基準 62 / 46 / 15 %、IMU 89 / 84 / 57 % です。</p>
+<figure>
+  <img src="img/sim_f_robustness.png" alt="最終計算のモンテカルロの結果">
+  <figcaption>図11b 最終計算(CAD rev.2.2)のモンテカルロ(各 300 回)。外乱大まででは基準方式と IMU の差は小さく、離床ピッチ ±3 rad/s を足すと 31 % 対 73 % と大きく開きます。外乱の幅は仮定で、実機の成功率の予測ではありません。</figcaption>
+</figure>
+<p>基準をストッパ方式にした理由は、次の3つです。</p>
+<ul>
+  <li>IMU なしの方式の中で、外乱大までの成功率がいちばん高い。ただし<b>機体座標 16° へ振る方式(97 %)との差は 1 ポイントで、意味のある差ではありません</b>。決め手は次の2つです。</li>
+  <li>制御がいちばん簡単。S2 は押し付けるだけで、振り始めの時刻もゲインも調整しなくてよい。</li>
+  <li>床発射と壁蹴りの荷重をストッパが受けるので、借用サーボの負担が小さい。</li>
+</ul>
+<div class="warn"><b>この決定から出てくる注意。</b>(1) S2 は必須ではなくなった可能性があります。ストッパと輪ゴム等で代用すれば約 34 g 軽くなりますが、重心と強度を計算していないので「簡略化の候補」にとどめます。(2) ストッパは rev.2.1 で追加し、rev.2.2 でゴムを柔らかくしました。最終計算のモーメントは最大 3.0 N·m(設計 4)。ただし足先の横力は最大 102 N で、CAD でピンを確かめた設計横力 49.8 N の約 2 倍です(未解決)。(3) IMU なしで許せる離床ピッチ角速度は、最終計算で約 −0.5〜+1 rad/s です(−1 rad/s で垂直跳びを 4 mm 下回る)。T-07 で超えたら、まず電池トレイで重心を合わせ、それでも超えるなら IMU を追加します。</div>
+
+<h3>11.4 予算1万円で外したもの</h3>
+<table>
+  <tr><th style="width:220px">外したもの</th><th>理由</th><th style="width:320px">失うもの・戻す条件</th></tr>
+  <tr><td>IMU(候補 2,780 円)</td><td>外乱大までなら、無くても成功率はほとんど変わらない(最終計算で 96 % 対 99 %。ただし ±3 rad/s では 31 % 対 73 %)</td><td>離床時の回転が大きいときの保険。T-07 の結果しだいで戻す</td></tr>
+  <tr><td>ICS 変換基板と KSB シールド2(1,980 + 1,320 = 3,300 円)</td><td>サーボは PWM(700〜2300 µs)で動かせる</td><td>サーボの現在位置の読み出し。PWM への切替に、借用の ICS USB アダプタが要る(含まれるかは未確認)</td></tr>
+  <tr><td>着地用のマット</td><td>手持ちの布団やクッションで代用する</td><td>厚さと広さがそろわない。敷く範囲は要求仕様 L-SR-05</td></tr>
+  <tr><td>電池、充電器、UNO R4 の購入</td><td>借用する</td><td>機種が未確認。どの電池でもサーボの定格 6〜7.4 V は守る</td></tr>
+</table>
+
+<h3>11.5 別セッションの検討による確認</h3>
+<p>別のセッションが、独立のモデルで同じ問いを検討しました(ブランチ <span class="mono">worktree-krs-low-power-exploration</span>。この資料の側では計算し直していません)。結論は、<b>必須要件について構成A をはっきり上回る方式は見つからなかった</b>、です。自動で巻く版は、部品と質量が増えて +0.05 m、1本の脚を2回使う案は成功率 10〜20 % でした。案の一覧は <a href="02_concepts.html#branch">02 機構案 3.14 節</a> にあります。</p>
+<p>一方で、「飛行中の巻き直しは原理的にできない」という書き方は誤りでした。正しくは「サーボ1個で 2 J は間に合わない。複数個で 1〜2 J なら計算上は 0.2〜0.3 秒に収まるが、未実証」です。K8 を外した判断は変わりませんが、理由は「不可能だから」ではなく「成功率の見込みが低く、未実証の要素が多いから」です。</p>
+
+<h3 id="rescore">11.6 点数の見直し: K4 と K1 の差はほぼ無くなった</h3>
+<p>3章で K4 が K1 に 9 点差を付けた主な理由は、「外乱・調整」(5 対 2)と「理想への拡張」(5 対 2)でした。どちらも前提が変わったので、<b>今作る構成A だけを、同じ基準と重みで採点し直しました</b>。3章の表は書き換えていません。</p>
+<table class="score">
+  <tr><th class="l">案</th><th>必須の見込み</th><th>外乱・調整</th><th>点数・作りやすさ</th><th>費用</th><th>質量</th><th>理想への拡張</th><th>リスクの低さ</th><th>安全・扱い</th><th>合計(/120)</th></tr>
+  <tr><th class="l">重み(基準)</th><th>5</th><th>3</th><th>4</th><th>3</th><th>2</th><th>2</th><th>3</th><th>2</th><th></th></tr>
+  <tr><td class="l">K4(当初の採点)</td><td>4</td><td>5</td><td>4</td><td>4</td><td>4</td><td>5</td><td>5</td><td>3</td><td>102</td></tr>
+  <tr class="adopt"><td class="l">構成A 単体(見直し)</td><td>4</td><td>4</td><td>4</td><td>4</td><td>5</td><td>2</td><td>5</td><td>3</td><td>95</td></tr>
+  <tr><td class="l">K1</td><td>4</td><td>2</td><td>5</td><td>5</td><td>5</td><td>2</td><td>4</td><td>3</td><td>93</td></tr>
+  <tr><td class="l">K3</td><td>4</td><td>4</td><td>3</td><td>4</td><td>3</td><td>2</td><td>3</td><td>3</td><td>81</td></tr>
+</table>
+<ul>
+  <li><b>外乱・調整 5 → 4。</b>基準方式は飛行中に狙わないので、離床時の回転への強さは固定角と同じです(±3 rad/s で rev.2 は 42 %、最終計算は 31 %)。残る利点は、角度を胴体の作り直しなしで変えられることと、後から IMU を足せることです。</li>
+  <li><b>理想への拡張 5 → 2。</b>構成B の2回目の蹴りに得が無いので、K1 と同じ点にしました。</li>
+  <li><b>質量 4 → 5。</b>3章と同じ数え方で構成A だけなら約 360 g の区分に入ります(K1 と同じ)。</li>
+</ul>
+<table class="score">
+  <tr><th class="l">重みの設定</th><th>K4(当初)</th><th>構成A(見直し)</th><th>K1</th><th class="l">見直し後の1位</th></tr>
+  <tr><td class="l">基準(/120)</td><td>102</td><td>95</td><td>93</td><td class="l">構成A(差 2)</td></tr>
+  <tr><td class="l">(a) 少なさ・安さ重視(/120)</td><td>98</td><td>99</td><td>105</td><td class="l">K1(差 6)</td></tr>
+  <tr><td class="l">(b) 均等(/40)</td><td>34</td><td>31</td><td>30</td><td class="l">構成A(差 1)</td></tr>
+  <tr><td class="l">(c) 確実さ重視(/120)</td><td>104</td><td>97</td><td>85</td><td class="l">構成A(差 12)</td></tr>
+  <tr><td class="l">(d) 理想要件も重視(/120)</td><td>106</td><td>90</td><td>86</td><td class="l">構成A(差 4)</td></tr>
+</table>
+<div class="danger"><b>はっきり書くと、点数はもう K4 を選ぶ決め手になりません。</b>構成A は 95 点、K1 は 93 点で、採点のぶれの範囲です。「外乱・調整」を 3 点と見れば 92 点になり、K1 と逆転します。当初の K4 の 102 点は、後から成り立たなくなった「2回目の蹴りの得」と「飛行中の狙い」を含んだ点でした。</div>
+<p>それでも構成A のまま進めるのは、点数ではなく次の理由によります。</p>
+<ul>
+  <li><b>構成A は、実質的に「K1 + 角度を調整できる股」です。</b>サーボの数も脚の数も K1 と同じで、違いは股の軸受けとストッパだけです。どちらを選んでも、作るものの大半は同じです。</li>
+  <li>壁脚の角度には成立範囲があり(世界角 31〜52.8°)、外れるとトリガが外れないか、樹脂が先に当たります。最初の1台では、刷り直さずに変えられることに価値があります。</li>
+  <li>離床時の回転が大きかったときに、IMU を足して世界角保持へ移れます。K1 にはその道がありません。</li>
+</ul>
+<p>角度が試験で定まれば、K1 の形(股を固定し、S2 を外す)へ簡略化するのが自然な次の一手です。</p>
+
+<h3 id="now">11.7 現在の決定</h3>
+<table>
+  <tr><th style="width:150px">項目</th><th>当初(4章)</th><th>現在</th></tr>
+  <tr><td>作る構成</td><td>構成A → 構成B</td><td><b>構成A だけ。</b>構成B は将来の研究用の後付け</td></tr>
+  <tr><td>壁脚の角度</td><td>S2 と IMU で世界角 44° を保つ(0〜60° 可変)</td><td>調整できる股のストッパで<b>機体座標 25.8°</b>(穴 30° にシム 2 mm。CAD の標準は 20°)。S2 は軽く押し付けるだけ</td></tr>
+  <tr><td>据え付け</td><td>前傾 19°、壁まで 310 mm</td><td>前傾 <b>20°</b>、床脚軸から壁面まで <b>300 mm</b>(最終計算で選んだ値。CAD の標準は 19°・290 mm)</td></tr>
+  <tr><td>ばね</td><td>床3本 / 壁2本</td><td>同じ。床の4本目は、強度を再計算してから</td></tr>
+  <tr><td>センサ</td><td>IMU あり</td><td>IMU なし(任意で追加)</td></tr>
+  <tr><td>サーボの通信</td><td>ICS(変換基板 + シールド)</td><td>PWM(700〜2300 µs)。追加の基板なし</td></tr>
+  <tr><td>電池</td><td>Ni-MH 6N-800mAh を購入</td><td>借用。6〜7.4 V に収まるもの。置き場は 48×32.5×22 mm、78 g まで</td></tr>
+  <tr><td>質量</td><td>約 425 g / 約 470 g(見込み)</td><td>構成A 438.5 g / 構成B 549.0 g(CAD rev.2.2。CAD の目標 420 g は超過)</td></tr>
+  <tr><td>購入額</td><td>38,950 円(サーボ借用)</td><td>目標 10,000 円以下(借用品を除く)。rev.2.2 の見積は代替なしで 20,795 円、代替を全部使っても 10,619 円(619 円超過)</td></tr>
+</table>
+
+
+<h3 id="final">11.8 最終計算後の振り返り(2026-12-18)</h3>
+<p>CAD rev.2.2(438.5 g)での最終の平面シミュレーション(<a href="https://github.com/kazuumi-fuwa/jumpbot/blob/1a1d99c7241d0675ba1b79dd56a34640675f9a07/WallKick_KRS/sim/RESULTS_FINAL.md">sim/RESULTS_FINAL.md</a>)を受けて、選定が今も成り立つかを見直しました。</p>
+<div class="grid g2">
+<figure><img src="img/sim_f_strobe.png" alt="最終計算のストロボ図"><figcaption>図12 最終計算の基準方式(ストッパ 25.8°、傾き 20°、壁まで 300 mm)。壁蹴り後の頂点 645 mm、垂直跳び 604 mm。</figcaption></figure>
+<figure><img src="img/sim_f_setup_window.png" alt="据え付けの許容範囲"><figcaption>図13 据え付けの許容範囲(壁距離と傾き)。1項目ずつなら壁 ±60 mm、傾き −6〜+2° で垂直跳びを上回ります。両方同時のずれは図で見てください。</figcaption></figure>
+</div>
+<ul>
+  <li><b>選んだ骨格(ばね2ショット、接触トリガ、ストッパで角度を決める)は変わりません。</b>サーボで直接跳ぶ案が成り立たない理由、接触で発射する理由は、質量が増えても同じです。</li>
+  <li><b>壁蹴りの得は +104(初期)→ +70(rev.2)→ +41 mm(最終、約 7 %)と縮みました。</b>質量が 401.7 → 438.5 g に増え、固いストッパをたわむストッパに替えたためです。得は効率の不確かさ(505〜671 mm、約 ±80 mm)より小さいので、実機では同じ日に垂直跳びと壁蹴りを繰り返して平均を比べないと、効果を見分けにくいかもしれません。</li>
+  <li><b>K1 との差はさらに小さくなりました。</b>11.6 節の採点は変えませんが、「外乱・調整」の利点は「角度を刷り直さずに変えられる」と「IMU を足せる」の2つだけです。</li>
+  <li><b>IMU の価値は、離床時の回転が大きいときにだけ出ます。</b>±3 rad/s を足した条件で、垂直跳びを上回るのは基準方式 31 %、IMU で世界角を保つと 73 %(約 2.4 倍)です。外乱大まででは 96 % 対 99 % で差がありません。付けるかは、これまでどおり T-07 の測定で決めます。</li>
+  <li><b>理想要件(連続壁蹴り・安定着地)はこの方式では届きません。</b>前案 WK-1(QDD)は計算上 垂直跳び 0.932 m → 壁蹴り後 0.980 m(+49 mm)で、1回の得はほぼ同じですが、モータが毎回仕事をするので連続蹴りと着地の研究の余地があります。</li>
+  <li>予算は代替を全部使っても 10,619 円で、619 円超えます(<a href="07_bom_cost.html">07</a>)。</li>
+</ul>
+<div class="warn"><b>判定。</b>WK-L 構成A は作れる見込みで、壁蹴りは計算上効きます。ただし得は小さく、実機での確認はばらつきとの勝負になります。進め方(床脚だけを先に作って効率を測る案など)は <a href="12_plan_review.html">12 開発計画・DR</a> と <a href="index.html">概要</a> の提案を見てください。方針は依頼者が決めます。</div>
+
+<p>次に読む資料: <a href="04_design.html">04 詳細設計</a>(採用案の形と寸法)、<a href="05_calculations.html">05 設計計算書</a>、<a href="11_test_plan.html">11 試験計画</a>。</p>
+
+</main>
+</body>
+</html>

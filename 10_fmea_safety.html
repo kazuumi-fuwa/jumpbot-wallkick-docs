@@ -1,0 +1,739 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WK-L FMEA・リスクアセスメント</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <h1>WK-L(KRSサーボ+Arduino UNO R4 案)FMEA・リスクアセスメント</h1>
+  <p>壊れ方と危険を洗い出し、点数を付け、試験の前に何をするかを決める文書です。設計 FMEA(63 件)、人に対する危険の評価、安全な状態の定義、仕込みの手順、運用の決まり、発射前点検表を載せています。2026-12-17 作成、2026-12-18 改訂(CAD rev.2、予算の前提、股のストッパ方式を反映)。実機は未製作で、点数は設計段階の見積りです。</p>
+</header>
+<nav class="toc">
+  <a href="index.html">概要</a><a href="01_requirements.html">要求仕様</a><a href="02_concepts.html">機構案</a><a href="03_selection.html">選定</a><a href="04_design.html">詳細設計</a><a href="05_calculations.html">設計計算書</a><a href="06_drawings.html">図面・CAD</a><a href="07_bom_cost.html">部品表・見積</a><a href="08_assembly.html">組立手順</a><a href="09_control_electrical.html">制御・電装</a><a class="here" href="10_fmea_safety.html">FMEA・安全</a><a href="11_test_plan.html">試験計画</a><a href="12_plan_review.html">開発計画・DR</a><a href="https://github.com/kazuumi-fuwa/jumpbot/blob/1a1d99c7241d0675ba1b79dd56a34640675f9a07/WallKick_QDD/docs/index.html">前案WK-1(QDD)</a>
+</nav>
+<main>
+
+<h2 id="intro">0. この文書の位置づけ</h2>
+<div class="card">
+<ul>
+<li>この機体の危険は、前案 WK-1(高電圧の LiPo と 17 N·m のモータ)とは性質が違います。<b>危険の中心は「仕込んだばね」です。</b>電気を切っても無くなりません。ばねは小さく(床 2.86 J、壁 1.55 J)、機体も軽い(構成A で 401.7 g、CAD rev.2 の計算)ので、大けがにつながる場面は限られますが、<b>目と指</b>は別です。</li>
+<li>壁脚は「触れたら発射する」ことが機能そのものです(L-FR-03)。ソフトでは止められません。<b>壁脚の安全は、手で差す安全ピンと手順だけ</b>です。床脚には、いまの設計では安全ピンがありません(対策として勧めます)。</li>
+<li>点数の根拠にした数値は、ファクトシート、シミュレーション結果、CAD の設計メモ(cad/design_notes.py が CAD の数値から計算する値)です。CAD 由来の応力や解除力は、摩擦係数 0.20 などの仮定を含む計算値で、実測ではありません。</li>
+<li>要求の番号は <a href="01_requirements.html">要求仕様書</a>、試験の番号は <a href="11_test_plan.html">試験計画書</a> のものです。状態(SAFE、ARMED など)は <a href="09_control_electrical.html">制御・電装仕様書</a> の状態機械です。</li>
+<li>点数としきい値は本書で置いたもので、製作と試験が進んだら付け直します(10 章)。</li>
+<li><b>rev.2 での前提。</b>基準は構成A(床脚 + 前の壁脚)、サーボは UNO のピンから PWM で動かし、<b>IMU も ICS 変換基板もありません</b>。壁脚は、柔らかい NBR を挟んだ股のたわむストッパ(CAD rev.2.2)で機体座標 25.8°(穴 30° + シム 2 mm)に止め、S2 は軽く押し付けるだけで、飛行中は何も動かしません。マイコンは離床・不発・撃ち残しを検出できないので、<b>発射の後の確認は人の目だけ</b>です。着地用のマットは買わず、手持ちの柔らかいもので代用します。サーボ、マイコン、電池は借用品で、壊すと買い直しになります。シミュレーションの数値は、特に断らない限り CAD rev.2.2 の形での最終計算(<a href="https://github.com/kazuumi-fuwa/jumpbot/blob/1a1d99c7241d0675ba1b79dd56a34640675f9a07/WallKick_KRS/sim/RESULTS_FINAL.md">sim/RESULTS_FINAL.md</a>、438.5 g)で、実機の測定値は入っていません。RPN の点数は rev.2 の時点で付けたもので、最終計算を受けて付け直してはいません(数値の根拠だけを直しました)。</li>
+</ul>
+</div>
+<div class="kpi">
+<div><b>63 件</b><span>FMEA の項目(rev.2 で 15 件追加)</span></div>
+<div><b>11 件</b><span>RPN 150 以上(ばねを入れる前に対策を決める)</span></div>
+<div><b>22 件</b><span>RPN 100〜149(計画に入れる)</span></div>
+<div><b>2.86 J / 112 N</b><span>床脚の蓄積エネルギーと仕込み力</span></div>
+<div><b>6.1 N</b><span>壁脚が発射するノーズの力(CAD rev.2 の計算)</span></div>
+</div>
+<h3>rev.2 で点数が変わった項目と、足した項目</h3>
+<div class="grid g2">
+<div class="card">
+<h4>点数を付け直した項目</h4>
+<table>
+<tr><th>番号</th><th>内容</th><th class="num">前</th><th class="num">今</th></tr>
+<tr><td>O-02</td><td>安全ピンを抜いた後にノーズに触れる</td><td class="num">225</td><td class="num">270</td></tr>
+<tr><td>O-01</td><td>治具を使わずに手で仕込む</td><td class="num">270</td><td class="num">216</td></tr>
+<tr><td>W-05</td><td>撃ち残した壁脚が後で発射する</td><td class="num">150</td><td class="num">200</td></tr>
+<tr><td>W-01</td><td>壁脚の受け棚が割れる・足が飛ぶ</td><td class="num">108</td><td class="num">144</td></tr>
+<tr><td>L-03</td><td>爪の当たり面(鋼ナット)の圧痕</td><td class="num">210</td><td class="num">120</td></tr>
+<tr><td>T-02</td><td>発射の衝撃でトリガが作動する</td><td class="num">90</td><td class="num">120</td></tr>
+<tr><td>T-01</td><td>ノーズを押しても爪が外れない</td><td class="num">192</td><td class="num">96</td></tr>
+<tr><td>B-03</td><td>電池・基板が外れる</td><td class="num">72</td><td class="num">90</td></tr>
+<tr><td>L-04</td><td>S1 が爪を外しきれない(不発)</td><td class="num">70</td><td class="num">84</td></tr>
+<tr><td>H-05</td><td>サーボに過電圧・逆接</td><td class="num">42</td><td class="num">84</td></tr>
+<tr><td>W-03</td><td>足ゴムがすべる</td><td class="num">100</td><td class="num">80</td></tr>
+<tr><td>S-05</td><td>パラメータの入れ忘れ</td><td class="num">96</td><td class="num">72</td></tr>
+<tr><td>E-03</td><td>ヒューズ切れ・スイッチの定格不足</td><td class="num">60</td><td class="num">36</td></tr>
+</table>
+</div>
+<div class="card">
+<h4>新しく足した項目</h4>
+<table>
+<tr><th>番号</th><th>内容</th><th class="num">RPN</th></tr>
+<tr><td>L-07</td><td>接着した鋼ナットがはがれる・ずれる</td><td class="num">180</td></tr>
+<tr><td>O-05</td><td>治具での仕込み中に治具や機体が外れる</td><td class="num">180</td></tr>
+<tr><td>L-08</td><td>ベアリング 693ZZ の衝撃による傷み</td><td class="num">150</td></tr>
+<tr><td>O-06</td><td>代用の着地面で受けきれない</td><td class="num">144</td></tr>
+<tr><td>H-09</td><td>ストッパが柔らかすぎる・ゴムが切れる</td><td class="num">140</td></tr>
+<tr><td>H-07</td><td>IMU が無く、機体が回った分だけ狙いがずれる</td><td class="num">120</td></tr>
+<tr><td>H-06</td><td>脚がストッパから浮く(発射前・伸び切り)</td><td class="num">112</td></tr>
+<tr><td>P-02</td><td>発射台がすべる</td><td class="num">100</td></tr>
+<tr><td>P-05</td><td>電池トレーが落下で先に当たる</td><td class="num">90</td></tr>
+<tr><td>P-03</td><td>案内柱に胴体が引っかかる</td><td class="num">80</td></tr>
+<tr><td>W-06</td><td>傾いた壁足の印刷不良</td><td class="num">75</td></tr>
+<tr><td>P-04</td><td>重心が床脚の軸からずれている</td><td class="num">60</td></tr>
+<tr><td>H-08</td><td>ストッパの角度の設定違い</td><td class="num">60</td></tr>
+<tr><td>P-01</td><td>発射台の上で機体が倒れる</td><td class="num">54</td></tr>
+<tr><td>E-07</td><td>PWM の角度の刻みが粗い</td><td class="num">48</td></tr>
+</table>
+<p><small class="src">狙い方が変わったので、中身を入れ替えた項目が 3 つあります。H-03 は「狙いが間に合わない」から「股のストッパが固すぎる」(140)へ、S-02 は「狙いの式の誤り」から「S2 がストッパを強く押し続ける」(112)へ、E-04 は「ICS 通信が通らない」から「PWM で動かない」(32)へ。飛行中に動かすものが無くなったので、狙いの時間に関する壊れ方は基準構成から消えました。S-04 と E-05 は IMU を足した場合の項目として残しています。</small></p>
+</div>
+</div>
+
+<h2 id="system">1. システムの分解</h2>
+<figure>
+<svg viewBox="0 0 980 370" xmlns="http://www.w3.org/2000/svg" font-family="sans-serif" font-size="12.5">
+  <rect width="980" height="370" fill="#fff"/>
+  <rect x="330" y="16" width="320" height="50" rx="8" fill="#1c2430"/>
+  <text x="490" y="38" text-anchor="middle" fill="#fff" font-weight="700">WK-L</text>
+  <text x="490" y="56" text-anchor="middle" fill="#c9d0da" font-size="11.5">構成A 438.5 g、構成B 549.0 g(CAD rev.2.2 の計算)</text>
+  <g stroke="#8a94a3" fill="none"><path d="M490 66 V86 M106 86 H874 M106 86 V104 M298 86 V104 M490 86 V104 M682 86 V104 M874 86 V104"/><path d="M490 86 V214 M106 214 H874 M106 214 V232 M298 214 V232 M490 214 V232 M682 214 V232 M874 214 V232"/></g>
+  <g>
+    <rect x="20" y="104" width="172" height="96" rx="8" fill="#fdecea" stroke="#c0392b"/>
+    <text x="30" y="124" font-weight="700">F 床脚</text><text x="30" y="144">ばね 3 本、ガイドピン 3 本</text><text x="30" y="162">床足(ゴム)</text><text x="30" y="186" fill="#c0392b" font-weight="700">2.86 J、112 N</text>
+    <rect x="212" y="104" width="172" height="96" rx="8" fill="#fdecea" stroke="#c0392b"/>
+    <text x="222" y="124" font-weight="700">L 爪(ラッチ)</text><text x="222" y="144">シア、ベアリング、ナット</text><text x="222" y="162">支点、S1 のクランクピン</text><text x="222" y="186" fill="#5b6675" font-size="11.5">3 脚とも同じ部品</text>
+    <rect x="404" y="104" width="172" height="96" rx="8" fill="#fdecea" stroke="#c0392b"/>
+    <text x="414" y="124" font-weight="700">W 壁脚</text><text x="414" y="144">ばね 2 本、ガイドピン 2 本</text><text x="414" y="162">壁足(35° 傾き、ゴム)</text><text x="414" y="186" fill="#c0392b" font-weight="700">1.55 J、68 N(1 脚)</text>
+    <rect x="596" y="104" width="172" height="96" rx="8" fill="#fff7ef" stroke="#d9661a"/>
+    <text x="606" y="124" font-weight="700">T 接触トリガ</text><text x="606" y="144">ノーズ(4 mm 突出)</text><text x="606" y="162">M3 の棒、戻しばね</text><text x="606" y="186" fill="#d9661a" font-weight="700">安全ピン(旗付き)</text>
+    <rect x="788" y="104" width="172" height="96" rx="8" fill="#eef1f5" stroke="#333"/>
+    <text x="798" y="124" font-weight="700">H 股とサーボ</text><text x="798" y="144">S2(前)、S3(後、構成B)</text><text x="798" y="162">ストッパ 25.8°(rev.2.2)</text><text x="798" y="186" fill="#5b6675" font-size="11.5">最大 1.363 N·m</text>
+  </g>
+  <g>
+    <rect x="20" y="232" width="172" height="96" rx="8" fill="#eef1f5" stroke="#333"/>
+    <text x="30" y="252" font-weight="700">G ガイド</text><text x="30" y="272">SUS パイプ φ4</text><text x="30" y="290">樹脂ブッシュ、止め輪</text>
+    <rect x="212" y="232" width="172" height="96" rx="8" fill="#eef1f5" stroke="#333"/>
+    <text x="222" y="252" font-weight="700">B 胴体、P 発射台と重心</text><text x="222" y="272">胴体 L01、電池トレー L08</text><text x="222" y="290">発射台 L07(案内柱 2 本)</text><text x="222" y="314" fill="#5b6675" font-size="11.5">発射で約 32 g</text>
+    <rect x="404" y="232" width="172" height="96" rx="8" fill="#e9f6ee" stroke="#1f8a4c"/>
+    <text x="414" y="252" font-weight="700">E 電装と電源</text><text x="414" y="272">借用の電池、ヒューズ 5 A</text><text x="414" y="290">UNO R4(PWM 3 本)</text><text x="414" y="314" fill="#5b6675" font-size="11.5">IMU、ICS はオプション</text>
+    <rect x="596" y="232" width="172" height="96" rx="8" fill="#e9f6ee" stroke="#1f8a4c"/>
+    <text x="606" y="252" font-weight="700">S ソフトウェア</text><text x="606" y="272">状態機械、発射の順序</text><text x="606" y="290">記録(検出はしない)</text><text x="606" y="314" fill="#5b6675" font-size="11.5">未コンパイル</text>
+    <rect x="788" y="232" width="172" height="96" rx="8" fill="#fdf6e6" stroke="#b7791f"/>
+    <text x="798" y="252" font-weight="700">O 運用</text><text x="798" y="272">治具での仕込み、安全ピン</text><text x="798" y="290">代用の着地面、回収</text><text x="798" y="314" fill="#5b6675" font-size="11.5">人の作業</text>
+  </g>
+  <text x="20" y="356" fill="#5b6675" font-size="12">赤い枠はばねのエネルギーを持つか、それを止めている部分。橙は壁脚の発射と安全を決める部分。FMEA の番号の頭文字はこの記号です。</text>
+</svg>
+<figcaption>図1-1 FMEA で使う区分。P(発射台と重心)は rev.2 で足した区分です。蓄えたエネルギーは構成A で 2.86 + 1.55 = 4.41 J、構成B で 2.86 + 1.55 × 2 = 5.96 J です。</figcaption></figure>
+
+<h2 id="fmea">2. 設計 FMEA</h2>
+<h3>点数の付け方(本書での定義)</h3>
+<div class="grid g3">
+<div class="card">
+<h4>重大度 S(影響のひどさ)</h4>
+<table>
+<tr><th class="num">点</th><th>基準</th></tr>
+<tr><td class="num">9〜10</td><td>人がけがをするおそれ(10 は予告なしに起きる)</td></tr>
+<tr><td class="num">7〜8</td><td>借用のサーボが壊れる、機体が大きく壊れる、部品が飛ぶ</td></tr>
+<tr><td class="num">5〜6</td><td>跳べない、壁蹴りが成立しない。部品の交換や調整で直る</td></tr>
+<tr><td class="num">3〜4</td><td>高さや精度が下がる</td></tr>
+<tr><td class="num">1〜2</td><td>気づかない程度</td></tr>
+</table>
+</div>
+<div class="card">
+<h4>発生度 O(起こりやすさ)</h4>
+<table>
+<tr><th class="num">点</th><th>基準</th></tr>
+<tr><td class="num">9〜10</td><td>ほぼ毎回起きる</td></tr>
+<tr><td class="num">7〜8</td><td>計算上、成り立っていない(余裕が 1 未満)</td></tr>
+<tr><td class="num">5〜6</td><td>余裕が小さい、または仮定・未確認の値に頼っている</td></tr>
+<tr><td class="num">3〜4</td><td>余裕はあるが、ばらつきや作業の誤りで起きうる</td></tr>
+<tr><td class="num">1〜2</td><td>起きるとは考えにくい</td></tr>
+</table>
+</div>
+<div class="card">
+<h4>検出度 D(気づきにくさ)</h4>
+<table>
+<tr><th class="num">点</th><th>基準</th></tr>
+<tr><td class="num">9〜10</td><td>起きるまで分からない</td></tr>
+<tr><td class="num">7〜8</td><td>分解しないと分からない</td></tr>
+<tr><td class="num">5〜6</td><td>測定や記録の解析をすれば分かる。または、起きる瞬間まで兆しが無い</td></tr>
+<tr><td class="num">3〜4</td><td>点検表の目視・手触りで分かる</td></tr>
+<tr><td class="num">1〜2</td><td>マイコンが自動で検出して止める、または必ず気づく</td></tr>
+</table>
+</div>
+</div>
+<p>RPN = S × O × D(最大 1000)。本書では <span style="background:#fdecea;padding:1px 6px">150 以上</span> を「ばねを入れた試験(T-03 以降)の前に対策を決める」、<span style="background:#fdf6e6;padding:1px 6px">100 以上</span> を「対策を計画に入れる」とします。S が 9 以上のものは、RPN に関係なく 4 章でも扱います。このしきい値は本書で置いたものです。</p>
+
+<h3>FMEA 表(全 63 件、区分ごと)</h3>
+<table style="font-size:13px">
+<tr><th>番号</th><th>品目／機能</th><th>故障モード</th><th>原因</th><th>影響(その場 → 機体全体)</th><th class="num">S</th><th class="num">O</th><th class="num">D</th><th class="num">RPN</th><th>いまの管理</th><th>勧める対策</th><th>要求</th><th>試験</th></tr>
+<tr><th colspan="13">床脚(ばね3本、ガイド、床足)</th></tr>
+<tr><td style="white-space:nowrap">F-01</td><td>床ばね 11-1238 ×3<br><small class="src">2.86 J を蓄える</small></td><td>ばね定数が低い、へたる</td><td>製品のばらつき、推奨上限(55.9 mm)近くでの繰返し使用</td><td>蓄積エネルギーが設計値より小さい<br><small class="src">→ 跳躍高さが足りない</small></td><td class="num">4</td><td class="num">4</td><td class="num">3</td><td class="num"><b>48</b></td><td>仕込み時の圧縮は 55 mm(上限 55.9 mm の内側)</td><td>受入れ時に全数のばね定数を測る。50 回ごとに自由長を測る</td><td>L-PR-11、L-DC-09</td><td>T-01</td></tr>
+<tr><td style="white-space:nowrap">F-02</td><td>ガイドピン後端の止め輪とゴム座金<br><small class="src">伸びきった足を止める</small></td><td>止め輪が外れる、座金が切れる</td><td>rev.2 でも床脚は止め輪のまま(受け棚は印刷できない)。床脚 47 g が約 3.2 m/s の速度差で毎回当たる。溝の無いパイプ上の止め輪の保持力は未確認</td><td>足とピンとばねが機体から抜ける<br><small class="src">→ 部品が飛ぶ。人に当たるおそれ</small></td><td class="num">9</td><td class="num">4</td><td class="num">4</td><td class="num" style="background:#fdf6e6"><b>144</b></td><td>ばねはピンと同軸で、ピンが抜けなければ飛ばない</td><td>台上で 20 回撃つ。すべるなら、パイプ端に M3 ねじを接着して頭で受ける(未設計)。毎回の点検項目にする</td><td>L-SR-10</td><td>T-03</td></tr>
+<tr><td style="white-space:nowrap">F-03</td><td>床足 L03 の舌(二股)<br><small class="src">爪の力 112 N を足に伝える</small></td><td>層間ではがれる</td><td>直立で刷るので引張が層間方向(計算上は 3.2 MPa と低い)。造形不良</td><td>仕込み中または保持中に足が外れて伸びる<br><small class="src">→ 早発と同じ結果</small></td><td class="num">7</td><td class="num">3</td><td class="num">4</td><td class="num"><b>84</b></td><td>応力が低い形。予備の足</td><td>最初の 1 個を 150 N で 10 分保持する</td><td>L-PR-15</td><td>T-02</td></tr>
+<tr><td style="white-space:nowrap">F-04</td><td>ガイドピン 3 本とブッシュ 6 個<br><small class="src">足をまっすぐ導く</small></td><td>渋る、引っかかる</td><td>3 本のピンを 6 か所で受ける過拘束。舌が中央ばねから 13 mm ずれていて、掛かっている間は 1 か所 17 N の横力。印刷精度、ピンの曲がり</td><td>伸長が遅い、斜めに伸びる<br><small class="src">→ 効率が下がる。離床でピッチ・ロールが付く</small></td><td class="num">5</td><td class="num">6</td><td class="num">4</td><td class="num" style="background:#fdf6e6"><b>120</b></td><td>ブッシュは購入品のまま(rev.2)</td><td>仮組みで足を手で動かし、自重で落ちることを確かめる。効率を測る</td><td>L-PR-01、L-PR-08</td><td>T-03、T-06</td></tr>
+<tr><td style="white-space:nowrap">F-05</td><td>床足のゴムと発射台<br><small class="src">発射の力を台に伝える</small></td><td>すべる</td><td>ゴムと台の組合せ、前傾 20° での横力</td><td>離床の向きがずれる<br><small class="src">→ 離床ピッチ角速度が大きくなる。IMU が無いので、そのまま狙いのずれになる</small></td><td class="num">5</td><td class="num">5</td><td class="num">5</td><td class="num" style="background:#fdf6e6"><b>125</b></td><td>床足は発射台の縁(高さ 3 mm)の中に置く</td><td>発射の動画で足元を見る</td><td>L-EN-02、L-PR-08</td><td>T-08、T-07</td></tr>
+<tr><th colspan="13">爪(ラッチ、シア、ころ)</th></tr>
+<tr><td style="white-space:nowrap">L-01</td><td>シア L05、ベアリング 693ZZ、鋼ナット<br><small class="src">ばね力を保持する</small></td><td>保持中に外れる</td><td>掛かりが浅い(壁 1.2 mm、解除角 5.1°)、支点のがた、衝撃。壁脚は e を 1.0 → 0.6 mm に減らしたので、自己保持のトルクは 41 N·mm</td><td>仕込んだ脚が予告なく伸びる<br><small class="src">→ 床脚なら機体が跳ぶ。人に当たるおそれ</small></td><td class="num">10</td><td class="num">4</td><td class="num">5</td><td class="num" style="background:#fdecea"><b>200</b></td><td>荷重線が支点より掛かる側(床 1.2、壁 0.6 mm)。発射衝撃 32 g に対し余裕 5 倍、伸び切りの衝撃に対し約 2 倍(粗い見積り)</td><td>150 N(床)、102 N(壁)で保持試験。掛かり量を目視できる窓。床脚にも安全ピン穴を設ける(未設計)</td><td>L-PR-15、L-SR-03</td><td>T-02</td></tr>
+<tr><td style="white-space:nowrap">L-02</td><td>シア L05 の首<br><small class="src">ばね力を支点へ渡す</small></td><td>伸びる、折れる</td><td>計算上 23 MPa(床脚、引張 + 曲げ)。PETG の降伏 約 50 MPa の約 46 %。仕込んだまま放置するとクリープ</td><td>掛かりが浅くなり、やがて外れる<br><small class="src">→ 早発。破片が飛ぶ</small></td><td class="num">9</td><td class="num">5</td><td class="num">5</td><td class="num" style="background:#fdecea"><b>225</b></td><td>層に平行に刷る。予備のシア</td><td>仕込んだまま置く時間の上限を決める(提案 5 分)。10 回ごとに首の白化を見る。静的に 150 N で 10 分保持</td><td>L-SR-03、L-PR-15</td><td>T-02</td></tr>
+<tr><td style="white-space:nowrap">L-03</td><td>ベアリング外輪と鋼ナットの面<br><small class="src">力を受ける面</small></td><td>ナットの面がへこむ</td><td>rev.2 で鋼 × 鋼の転がりにした。弾性計算で 649 MPa(床)、505 MPa(壁)。ナットは軟鋼で、圧痕が付くかは未実測。ナットの座(PETG)は 14.7 MPa</td><td>解除に要る力が増える。掛かり位置が変わる<br><small class="src">→ 不発、またはトリガが効かない</small></td><td class="num">6</td><td class="num">4</td><td class="num">5</td><td class="num" style="background:#fdf6e6"><b>120</b></td><td>rev.1 の鋼ピン × 樹脂(109 MPa、降伏超え)を置き換えた</td><td>解除力を 10 回ごとに測る。ナットの面を 10 回ごとにルーペで見る。へこむなら焼入れ品の座金に替える</td><td>L-PR-15、L-PR-09</td><td>T-02、T-09</td></tr>
+<tr><td style="white-space:nowrap">L-04</td><td>S1 のクランクピンとシアの尾<br><small class="src">床脚を解除する</small></td><td>押し切れない</td><td>摩擦係数が仮定(0.20)より大きい、S1 の固定のずれ。行程は必要 2.57 mm に対し 4.10 mm</td><td>床脚が発射しない<br><small class="src">→ 仕込んだまま残る。半掛かりのおそれ。基準構成ではマイコンは不発に気づかない</small></td><td class="num">7</td><td class="num">3</td><td class="num">4</td><td class="num"><b>84</b></td><td>必要トルクは 71 N·mm(定格の 5 %)。行程の余裕 1.53 mm</td><td>解除角の余裕を実測。離床検出線(09 の 11.1)を足すと不発を警報できる</td><td>L-FR-04、L-PR-15</td><td>T-02、T-03</td></tr>
+<tr><td style="white-space:nowrap">L-05</td><td>S1<br><small class="src">指令のあるときだけ爪を外す</small></td><td>電源投入時や信号の乱れで解除側へ動く</td><td>マイコン起動中は信号線が浮く(プルダウンは提案、未検証)。PWM では雑音のパルスも指令になりうる。サーボの電源投入時の挙動は未確認</td><td>仕込んだ床脚が発射する<br><small class="src">→ 早発。人に当たるおそれ</small></td><td class="num">10</td><td class="num">3</td><td class="num">6</td><td class="num" style="background:#fdecea"><b>180</b></td><td>手順: 電源を入れて SAFE を確かめてから仕込む。仕込んだまま電源を入れ直さない</td><td>ばね無しで電源投入を 20 回繰り返し、S1 の動きを観察。信号線にプルダウン。床脚の安全ピン</td><td>L-FR-04、L-SR-03</td><td>T-05</td></tr>
+<tr><td style="white-space:nowrap">L-06</td><td>シアの戻しばね(10 N·mm、品番未定)<br><small class="src">爪を掛かる側へ戻す</small></td><td>ばねが外れる、弱い</td><td>組付け不良、ばねの選定が未確認</td><td>仕込んでも掛からない<br><small class="src">→ 発射できない(安全側)</small></td><td class="num">3</td><td class="num">4</td><td class="num">2</td><td class="num"><b>24</b></td><td>掛かった手応えと目視で確認</td><td>―</td><td>L-FR-06</td><td>T-02</td></tr>
+<tr><td style="white-space:nowrap">L-07</td><td>シアの六角穴に接着した M3 ナット<br><small class="src">掛かり面</small></td><td>浮く、つま先側へずれる、抜ける</td><td>ベアリングがナットの角を転がり落ちるとき、ナットを穴の開いた側へ押す。保持は六角穴と接着だけで、未試験。発射のたびに繰り返す</td><td>掛かりが浅くなる、または掛からなくなる<br><small class="src">→ 浅掛かりのまま仕込むと早発</small></td><td class="num">9</td><td class="num">5</td><td class="num">4</td><td class="num" style="background:#fdecea"><b>180</b></td><td>ナットの上面は印刷面より 0.3 mm 出る(目で見える)</td><td>接着面を荒らす。台上の 20 回で、ナットの浮きを毎回見る。穴のつま先側に壁を足す(設計変更の候補)</td><td>L-PR-15、L-SR-03</td><td>T-02、T-03</td></tr>
+<tr><td style="white-space:nowrap">L-08</td><td>ラッチ軸のベアリング(1 脚 1 個)<br><small class="src">転がりで爪を外す</small></td><td>軌道に圧痕、回りが渋くなる</td><td>静定格はメーカー値で 200 N 前後(未確認)。床脚は静荷重 112 N に加え、発射ごとに角を転がり落ちる衝撃</td><td>転がり抵抗が増え、解除に要る力が増える<br><small class="src">→ 壁脚ではトリガの不作動、床脚では不発</small></td><td class="num">6</td><td class="num">5</td><td class="num">5</td><td class="num" style="background:#fdecea"><b>150</b></td><td>なし</td><td>10 回ごとに指で回して引っかかりを見る。解除力の記録で傾向を追う。予備を買う</td><td>L-PR-09、L-PR-15</td><td>T-02、T-03</td></tr>
+<tr><th colspan="13">壁脚(ばね2本、壁足、ゴム)</th></tr>
+<tr><td style="white-space:nowrap">W-01</td><td>ハウジングの印刷の棚 + ゴム<br><small class="src">ラッチ軸の両端を受けて足を止める</small></td><td>棚が割れる、ゴムがはがれる、軸が抜ける</td><td>rev.2 の新しい構造で未試験。壁脚の可動部 39 g が毎回当たる。ラッチ軸は圧入(両端 3.25 mm)</td><td>足とピンとばねが抜ける<br><small class="src">→ 部品が飛ぶ</small></td><td class="num">9</td><td class="num">4</td><td class="num">4</td><td class="num" style="background:#fdf6e6"><b>144</b></td><td>衝撃は層に平行。ばねはピンと同軸</td><td>台上で発泡材に向けて 20 回、空撃ち 5 回。棚の白化を毎回見る</td><td>L-SR-10</td><td>T-03</td></tr>
+<tr><td style="white-space:nowrap">W-02</td><td>壁足のゴム(幅 30 × 長さ 18 mm)<br><small class="src">壁を面で受ける</small></td><td>片側だけ当たる</td><td>機体のヨー・ロール、壁に対する置き方のずれ(平面モデルに入っていない)。幅を 100 → 30 mm にしたので、ロールを抑える効果は小さくなった</td><td>力が左右にずれる<br><small class="src">→ 蹴った後に横へ回る。高さが出ない</small></td><td class="num">5</td><td class="num">6</td><td class="num">5</td><td class="num" style="background:#fdecea"><b>150</b></td><td>片当たりでもガイドパイプの曲げは 119 MPa(耐力 205、余裕 1.72。股のストッパが受ける横力の分は含まない。H-03)</td><td>発射台に壁と平行を出す当てを付ける。壁蹴りの動画を正面からも撮る</td><td>L-FR-02、L-PR-05</td><td>T-10</td></tr>
+<tr><td style="white-space:nowrap">W-03</td><td>壁足のゴムと壁<br><small class="src">摩擦で上向きの力を出す</small></td><td>すべる</td><td>全くすべらない条件は μ ≥ tan 35° = 0.70 だが、蹴りの成立は計算で μ ≥ 0.4(μ 0.5 で +50 mm)。各ゴムの μ は未確認。ほこり</td><td>足がすべる<br><small class="src">→ 上向きの速度が増えない</small></td><td class="num">5</td><td class="num">4</td><td class="num">4</td><td class="num"><b>80</b></td><td>μ = 0.6 でも成功判定(公称のゴムのすべり 1.0 mm)</td><td>ゴムと壁材の組合せを測って選ぶ(0.5 以上は必須、0.70 以上を目標)。試験前に足と壁を拭く</td><td>L-PR-07、L-PR-06</td><td>T-08</td></tr>
+<tr><td style="white-space:nowrap">W-04</td><td>ゴムの接着</td><td>はがれる</td><td>接着剤の選定、せん断の繰返し</td><td>ゴムがずれる、取れる<br><small class="src">→ 摩擦が不安定になる</small></td><td class="num">4</td><td class="num">4</td><td class="num">3</td><td class="num"><b>48</b></td><td>毎回の目視</td><td>接着面を荒らす。予備の足</td><td>L-IF-08</td><td>T-10</td></tr>
+<tr><td style="white-space:nowrap">W-05</td><td>壁脚全体<br><small class="src">壁に当たったときだけ発射する</small></td><td>壁に届かず仕込んだまま着地し、着地や回収のときに発射</td><td>壁距離や前傾の設定ずれ、不発、片当たり、狙い角が成立範囲(31〜52°)の外</td><td>着地面の上で、または人の手元で脚が伸びる<br><small class="src">→ 人に当たるおそれ</small></td><td class="num">10</td><td class="num">5</td><td class="num">4</td><td class="num" style="background:#fdecea"><b>200</b></td><td>基準構成ではマイコンは知らせない。縮んだままの壁脚は目で見える</td><td>回収の手順(足の前に立たない、先に安全ピン)。着地の後は必ず脚を見てから近づく</td><td>L-SR-02、L-SR-03</td><td>T-10</td></tr>
+<tr><td style="white-space:nowrap">W-06</td><td>壁足 L04(舌が 35° 傾いて立つ)<br><small class="src">ベアリングを二股で挟む</small></td><td>舌が倒れる、反る</td><td>張り出し角 35° の造形。二股の間隔 5.5 mm に対しベアリング幅 4 mm</td><td>ベアリングが挟めない、渋る<br><small class="src">→ 組めない、またはトリガが重くなる</small></td><td class="num">5</td><td class="num">5</td><td class="num">3</td><td class="num"><b>75</b></td><td>なし</td><td>試し刷りで二股の間隔を測る</td><td>L-PR-09</td><td>T-02</td></tr>
+<tr><th colspan="13">接触トリガ(ノーズ、棒、安全ピン)</th></tr>
+<tr><td style="white-space:nowrap">T-01</td><td>接触ノーズ → M3 の棒 → シアの横ラグ<br><small class="src">壁との接触で爪を外す</small></td><td>外れない</td><td>rev.2 の計算でノーズ力 6.1 N、行程 2.03 mm(突出 4 mm、余裕 1.97 mm)。e が印刷誤差で +0.3 mm になると 7.4 N。摩擦係数 0.20 と転がり抵抗は仮定。上限は 7.5 N(ファクトシート 14節)で、余裕は小さい</td><td>壁に当たっても発射しない<br><small class="src">→ 壁蹴り不成立。撃ち残し(W-05)になる</small></td><td class="num">6</td><td class="num">4</td><td class="num">4</td><td class="num"><b>96</b></td><td>作動に要る壁向きの速さは計算で 0.23〜0.41 m/s。到達は 1.03 m/s で 2.5 倍以上の余裕。棒のすきまはダブルナットで調整できる</td><td>ノーズでの作動荷重を実測(7.5 N 以下)。振り子で作動する最小の速さを測る</td><td>L-PR-09、L-FR-03</td><td>T-02、T-09</td></tr>
+<tr><td style="white-space:nowrap">T-02</td><td>同上<br><small class="src">壁に触れるまで作動しない</small></td><td>床発射の約 32 g、または床脚が伸び切る衝撃で、棒やシアが動いて爪が外れる</td><td>トリガを軽くした分、衝撃にも敏感になった。伸び切りの衝撃(粗い見積りで胴体 約 82 g)で、棒とノーズの慣性力 2.1 N はノーズ力 6.1 N の 1/3、爪の余裕は約 2 倍</td><td>離床と同時に壁脚が空中で伸びる<br><small class="src">→ 壁蹴り不成立。壁脚が空撃ちになる</small></td><td class="num">6</td><td class="num">4</td><td class="num">5</td><td class="num" style="background:#fdf6e6"><b>120</b></td><td>発射衝撃に対しては余裕 5 倍(計算)</td><td>安全ピンを抜いた壁脚を付けたまま、垂直跳びを行って確かめる</td><td>L-PR-14、L-FR-03</td><td>T-06</td></tr>
+<tr><td style="white-space:nowrap">T-03</td><td>同上<br><small class="src">接触から 5 ms 以内に外す</small></td><td>遅れる</td><td>棒のすきま(0.6 mm)、摩擦、ノーズの行程</td><td>蹴り始めが遅れる<br><small class="src">→ 接触の後半で蹴ることになり高さが減る</small></td><td class="num">5</td><td class="num">4</td><td class="num">6</td><td class="num" style="background:#fdf6e6"><b>120</b></td><td>計算で接触から解除まで 4.1〜4.3 ms(CAD rev.2 の形)</td><td>240 コマ/秒の動画で接触から伸び始めまでのコマ数を数える</td><td>L-PR-09</td><td>T-09</td></tr>
+<tr><td style="white-space:nowrap">T-04</td><td>安全ピン(旗付き)<br><small class="src">抜くまで爪を止める</small></td><td>抜かずに発射する</td><td>手順の抜け</td><td>壁脚が発射しない<br><small class="src">→ 壁蹴り不成立。壁脚は仕込んだまま着地(ピンがあるので安全側)</small></td><td class="num">4</td><td class="num">5</td><td class="num">2</td><td class="num"><b>40</b></td><td>旗。発射前点検表</td><td>抜いたピンを置く場所を発射台に作り、本数を数える</td><td>L-SR-02</td><td>T-10</td></tr>
+<tr><td style="white-space:nowrap">T-05</td><td>安全ピンとピン穴<br><small class="src">爪の回転を止める</small></td><td>止まらない</td><td>穴の位置ずれ、ピンが細い・曲がる、差し込み不足</td><td>ピンを信じて触れたときに発射する<br><small class="src">→ 人に当たるおそれ</small></td><td class="num">10</td><td class="num">2</td><td class="num">4</td><td class="num"><b>80</b></td><td>なし</td><td>ピンを入れた状態でノーズを 21 N 以上(作動荷重の 3 倍。L-FR-07)で押して外れないことを確かめる。10 回ごとに再確認</td><td>L-FR-07、L-SR-02</td><td>T-09</td></tr>
+<tr><td style="white-space:nowrap">T-06</td><td>ノーズの突出 4 mm、35° 傾いた足<br><small class="src">ノーズ → ゴム → そのほか、の順に当たる</small></td><td>ゴムの下の縁、または樹脂(案内筒のタブ)が先に当たる</td><td>成立するのは脚の世界角 31〜52°。31° 未満は不発、約 52° 超は樹脂が先。ゴムが壁と平行なのは 35° だけ</td><td>ノーズが押されない、または樹脂で壁を受ける<br><small class="src">→ 不発、またはすべる</small></td><td class="num">5</td><td class="num">5</td><td class="num">5</td><td class="num" style="background:#fdf6e6"><b>125</b></td><td>公称は 43°(ストッパ 25.8° + 前傾 20° と飛行中の回転。最終計算)で、範囲 31〜52.8° の内側にある</td><td>手で壁に押し当てて、角度を振っても作動する範囲を測る</td><td>L-PR-09、L-PR-10</td><td>T-09</td></tr>
+<tr><th colspan="13">股とサーボ(S2、S3)</th></tr>
+<tr><td style="white-space:nowrap">H-01</td><td>S2、S3 のギヤ<br><small class="src">壁脚の向きを保つ</small></td><td>歯が欠ける</td><td>蹴りの間、脚が 2〜5° 下がる分だけサーボが逆向きに回される(最終計算で最大 0.38 N·m、ゲイン 5 N·m/rad の仮定。ストッパが無い、または IMU で世界角を保つ方式では停動の 1.36 N·m)。保持ゲインは低くしたいが PWM では変えられない。着地で壁脚から落ちる</td><td>狙いができなくなる<br><small class="src">→ 借用品の破損</small></td><td class="num">7</td><td class="num">4</td><td class="num">4</td><td class="num" style="background:#fdf6e6"><b>112</b></td><td>荷重の大部分はストッパが受ける。着地の後に脱力(パルス停止で脱力するかは未確認)</td><td>10 回ごとに手で回して引っかかりを見る。補修用ギヤセット(02141)</td><td>L-FR-05、L-PR-13</td><td>T-10、T-11</td></tr>
+<tr><td style="white-space:nowrap">H-02</td><td>小径ホーンB とホーン止めビス<br><small class="src">サーボの角度を脚に伝える</small></td><td>歯が飛ぶ、ねじが緩む</td><td>衝撃、締付不足、樹脂ホーン</td><td>押し付けが弱くなる、または強くなりすぎる<br><small class="src">→ 脚がストッパから浮く、またはサーボが押し続けて熱くなる。マイコンは気づかない</small></td><td class="num">5</td><td class="num">4</td><td class="num">4</td><td class="num"><b>80</b></td><td>発射前に、脚を指で持ち上げて戻るかを見る</td><td>合いマークを付ける。発射ごとに戻り方を確かめる</td><td>L-PR-10</td><td>T-05</td></tr>
+<tr><td style="white-space:nowrap">H-03</td><td>股のたわむストッパ(柔らかい NBR を挟む。CAD rev.2.2)<br><small class="src">壁脚を 25.8° で受け、壁蹴りの荷重を逃がす</small></td><td>固すぎる(ゴムが薄い、硬い、つぶれきる)</td><td>設計は 15〜80 N·m/rad、4 N·m。固い当たりでは壁蹴りで 7.7 N·m。最終計算(40 N·m/rad)ではモーメント最大 3.0 N·m(90 % 点 3.5〜3.8)、ばね定数 67 で 3.7、160 で 4.7 N·m。<b>足先の横力は最大 102 N(90 % 点 117〜124 N)で、CAD の強度確認の横力 49.8 N の約 2 倍。比例させると壁脚ピンは約 393 MPa、余裕 2.60 → 約 1.27</b>。ゴムの実物の固さは未測定で、繰り返しでつぶれて固くなることもある</td><td>ガイドパイプ(φ4 × t0.5)が曲がる。板の穴が割れる<br><small class="src">→ 壁脚が渋る、撃てなくなる。曲がったまま仕込むと狙いがずれる</small></td><td class="num">7</td><td class="num">5</td><td class="num">4</td><td class="num" style="background:#fdf6e6"><b>140</b></td><td>固さの範囲を計算で決めてある</td><td>T-05 でおもり 2 kg を吊り、下がる角度から固さを測る。T-10 では 1 回ごとにガイドパイプの曲がり、足の動き、板の穴の白化を見る</td><td>L-FR-05、L-PR-10、L-PR-13</td><td>T-05、T-10</td></tr>
+<tr><td style="white-space:nowrap">H-04</td><td>サーボの受けと結束バンド<br><small class="src">サーボを胴体に固定</small></td><td>ずれる、抜ける</td><td>約 32 g の発射、着地。結束バンドと抜け止め柱だけ(ケースのねじ穴の位置が未確認)</td><td>S1 のクランクと爪の位置がずれる。股の軸がずれる<br><small class="src">→ 不発、狙いのずれ</small></td><td class="num">6</td><td class="num">5</td><td class="num">4</td><td class="num" style="background:#fdf6e6"><b>120</b></td><td>抜け止めの柱</td><td>実物を測ってから受けを直す。合いマーク</td><td>L-PR-14、L-IF-07</td><td>T-06</td></tr>
+<tr><td style="white-space:nowrap">H-05</td><td>電源の接続<br><small class="src">6〜7.4 V を与える</small></td><td>定格を超える、逆につなぐ</td><td>電池は借用品で機種が未確認。2S LiPo(満充電 8.4 V)だった場合の誤用、コネクタの向き</td><td>サーボの基板が壊れる<br><small class="src">→ 借用品の破損</small></td><td class="num">7</td><td class="num">4</td><td class="num">3</td><td class="num"><b>84</b></td><td>つなぐ前に電池の種類と電圧を確かめる手順</td><td>満充電の電圧をテスターで測ってからつなぐ。逆に挿さらないコネクタ</td><td>L-DC-08、L-SR-07</td><td>T-05</td></tr>
+<tr><td style="white-space:nowrap">H-06</td><td>S2 と下限ストッパ<br><small class="src">発射の間、壁脚を支える</small></td><td>ストッパから離れている</td><td>発射前: S2 の押し付けが足りない(ホーンのずれ、press が小さい、stopBody の写し違い)、ケーブルやごみがはさまる。発射中: 床脚が伸び切って胴体だけが減速する瞬間に脚が浮く(CAD の粗い見積り。シミュレーションに無い)。支えが無いと計算で 0.87 N·m(CAD の手計算で 916 N·mm、定格の 64〜67 %)</td><td>脚がストッパへ打ち付けられる。ギヤに衝撃<br><small class="src">→ 借用品の破損。壁に着くまでに戻らなければ狙いのずれ</small></td><td class="num">7</td><td class="num">4</td><td class="num">4</td><td class="num" style="background:#fdf6e6"><b>112</b></td><td>発射の慣性は脚をストッパへ押す向き。預けてあれば約 0.1 N·m(計算)</td><td>発射前に、脚とストッパの間にすきまが無いことを見る。T-06 の動画で、浮きの大きさと戻るまでの時間を見る(126 ms 以内)。10 回ごとにギヤの引っかかりを見る</td><td>L-PR-14、L-FR-05</td><td>T-05、T-06</td></tr>
+<tr><td style="white-space:nowrap">H-07</td><td>ストッパで固定した狙い(機体座標 25.8°)<br><small class="src">壁に着くとき世界角 31〜52.8°</small></td><td>世界角が範囲を外れる</td><td>離床時にピッチ角速度が付く(重心ずれ 5 mm で約 ±1 rad/s、足のすべり、片伸び)。最終計算の許容は −0.5〜+1 rad/s。モンテカルロでは外乱大で 96 %、±3 rad/s を足すと 31 %(最終計算)</td><td>ゴムの縁や樹脂が先に当たる、トリガが外れない<br><small class="src">→ 壁蹴り不成立。撃ち残し</small></td><td class="num">5</td><td class="num">6</td><td class="num">4</td><td class="num" style="background:#fdf6e6"><b>120</b></td><td>構成A の重心は x = −0.08 mm に合わせてあり、電池の位置で −3.2〜+9.3 mm 調整できる(rev.2.2)</td><td>垂直跳びで離床のピッチ角速度を動画で測る。±1 rad/s を超えるなら、まず電池トレーで重心を合わせ、それでも超えるなら IMU を足す(±3 rad/s で 31 % → 73 %、最終計算)</td><td>L-PR-08、L-PR-10、L-FR-05</td><td>T-07、T-04</td></tr>
+<tr><td style="white-space:nowrap">H-08</td><td>股のストッパの角度<br><small class="src">機体座標 25.8°(穴 30° + シム 2 mm)</small></td><td>25.8° からずれて組む</td><td>印刷の寸法、シムの枚数違い、ゴムの厚さの違い、穴の入れ違い</td><td>壁に着くときの世界角がずれる<br><small class="src">→ 最終計算では ±4.2°(シム 2 枚)で頂点の差 +40〜+44 mm。穴を 1 つ間違える(±10°)と外れる。それを超えると高さが出ない、撃ち残し</small></td><td class="num">5</td><td class="num">4</td><td class="num">3</td><td class="num"><b>60</b></td><td>S2 の指令と脚の角度が合わないと、脚が動くので気づきやすい</td><td>組立後に傾斜計か分度器で測り、±2° に入れる。測った値を用紙と stopBody に書く</td><td>L-PR-10、L-FR-12</td><td>T-05</td></tr>
+<tr><td style="white-space:nowrap">H-09</td><td>同上<br><small class="src">壁に着くとき世界角 31〜52.8°、蹴る間の下がりを 2〜5° に抑える(最終計算の沈みは最大 3.8°)</small></td><td>柔らかすぎる、切れる、はがれる、抜ける</td><td>ゴムの選定、接着のはがれ、繰り返しの傷み。10 N·m/rad では蹴りの間に 25° まで下がる</td><td>脚が 20° より下がって止まる。S2 が停動トルク(1.36 N·m)まで使い、ギヤが逆に駆動される<br><small class="src">→ 樹脂が先に当たる、高さが減る、撃ち残し(W-05)。借用サーボの破損</small></td><td class="num">7</td><td class="num">5</td><td class="num">4</td><td class="num" style="background:#fdf6e6"><b>140</b></td><td>S2 も脚を支えるので、すぐに足が落ちることはない</td><td>毎回ゴムの切れ、はがれを見る。10 回ごとに角度(20 ± 2°)を測り直す。予備のゴムを切っておく</td><td>L-FR-05、L-PR-10</td><td>T-05、T-06、T-10</td></tr>
+<tr><th colspan="13">ガイドピンとブッシュ</th></tr>
+<tr><td style="white-space:nowrap">G-01</td><td>SUS パイプ φ4 × t0.5<br><small class="src">足を導く</small></td><td>曲がる</td><td>着地で足の端から落ちる。保持中の曲げは 3 本均等で 113 MPa、中央 1 本だけが受けると 340 MPa(耐力 205)。壁への片当たりは 119 MPa</td><td>脚が渋る、動かなくなる<br><small class="src">→ 跳べなくなる</small></td><td class="num">6</td><td class="num">4</td><td class="num">4</td><td class="num"><b>96</b></td><td>予備のピン。壁足のゴム幅を 30 mm にして片当たりの腕を短くした</td><td>落下試験の後に平らな板(ガラスなど)の上で転がして見る</td><td>L-PR-13</td><td>T-11</td></tr>
+<tr><td style="white-space:nowrap">G-02</td><td>樹脂フランジブッシュ(構成A で 10 個)<br><small class="src">ピンをすべらせる</small></td><td>抜ける、摩耗する</td><td>圧入しろ不足、型番と寸法が未確認</td><td>足ががたつく<br><small class="src">→ 伸長の向きがばらつく</small></td><td class="num">4</td><td class="num">4</td><td class="num">4</td><td class="num"><b>64</b></td><td>フランジ付き</td><td>圧入後に接着。がたを指で確かめる</td><td>L-PR-08</td><td>T-03</td></tr>
+<tr><td style="white-space:nowrap">G-03</td><td>ピンの圧入(+ 接着)<br><small class="src">足とピンを一体にする</small></td><td>抜ける</td><td>圧入しろ不足、接着不良、繰返しの衝撃</td><td>足だけが外れて飛ぶ<br><small class="src">→ 部品が飛ぶ</small></td><td class="num">8</td><td class="num">3</td><td class="num">4</td><td class="num"><b>96</b></td><td>圧入 + 接着</td><td>引抜き力を手で確かめる(はかりがあれば 50 N 以上、提案)</td><td>L-SR-10</td><td>T-03</td></tr>
+<tr><th colspan="13">胴体、電池トレー</th></tr>
+<tr><td style="white-space:nowrap">B-01</td><td>ガイド筒、股の耳、レール<br><small class="src">力を受ける骨組み</small></td><td>割れる</td><td>着地の衝撃(約 3.9 m/s、計算では胴体から)、層間の弱さ、窓を開けた薄い形</td><td>脚やサーボが外れる<br><small class="src">→ 跳べなくなる。破片</small></td><td class="num">7</td><td class="num">4</td><td class="num">4</td><td class="num" style="background:#fdf6e6"><b>112</b></td><td>予備を刷れる</td><td>落下試験を低い高さから段階的に行う</td><td>L-PR-13、L-FR-13</td><td>T-11</td></tr>
+<tr><td style="white-space:nowrap">B-02</td><td>支点ピンの受け(胴体ウェブ 4 mm、ハウジング頬 2 mm)<br><small class="src">爪の支点を保持</small></td><td>割れる、穴が伸びる</td><td>ばね力の繰返し、造形不良。支点ピンの曲げは床脚で 169 MPa(S45C なら可、SUS304 は余裕が小さい)</td><td>爪の支点が動いて外れる<br><small class="src">→ 早発</small></td><td class="num">9</td><td class="num">3</td><td class="num">5</td><td class="num" style="background:#fdf6e6"><b>135</b></td><td>面圧は計算上 4.7〜5.7 MPa と低い</td><td>150 N の保持試験で一緒に確かめる。穴の白化を見る。支点ピンは S45C を使う</td><td>L-PR-15</td><td>T-02</td></tr>
+<tr><td style="white-space:nowrap">B-03</td><td>電池トレー L08 とバンド、基板のねじ<br><small class="src">約 32 g で保持</small></td><td>電池がずれる、抜ける</td><td>電池 78 g に 0.078 × 316 = 25 N。保持はバンドだけ。電池は借用品で形が未確認</td><td>配線が抜ける。重心がずれる<br><small class="src">→ 空中で電源が落ちる。重心が動いてピッチが付く</small></td><td class="num">6</td><td class="num">5</td><td class="num">3</td><td class="num"><b>90</b></td><td>トレーの腕 2 本と M3 × 4</td><td>バンドを 2 本にする、すべり止めを貼る。垂直跳びの後に電池の位置の印を見る</td><td>L-PR-14</td><td>T-06</td></tr>
+<tr><th colspan="13">発射台と重心(rev.2)</th></tr>
+<tr><td style="white-space:nowrap">P-01</td><td>発射台 L07 の案内柱 2 本<br><small class="src">前傾 20° の機体を支える</small></td><td>柱が折れる、すきまが大きい、置き方の誤り</td><td>足だけで立てるのは 13.8° まで。柱(8 × 5 × 81 mm、印刷)に頼る。柱の力は計算上 0.54 N と小さい</td><td>仕込んだ機体が前へ倒れる<br><small class="src">→ 安全ピンを抜いた後なら、壁脚のノーズが床や壁に当たって発射する</small></td><td class="num">9</td><td class="num">2</td><td class="num">3</td><td class="num"><b>54</b></td><td>重心は台の前縁の 31 mm 後ろ(台ごと倒れるのは 34.6°)。柱は三角リブ付き</td><td>置いた後、指で軽く押して倒れないことを確かめてからピンを抜く</td><td>L-FR-11、L-SR-03</td><td>T-05、T-10</td></tr>
+<tr><td style="white-space:nowrap">P-02</td><td>発射台(73 g、地面に固定なし)<br><small class="src">発射の反力を地面に伝える</small></td><td>後ろへすべる</td><td>前傾 20° で水平分力 112 × sin 20° = 38 N。必要な摩擦係数は 38 ÷ (112 × cos 20° + 機体と台の重さ 4.7)= 約 0.35。台の裏のすべり止めは未設計</td><td>発射の向きと速さがばらつく<br><small class="src">→ 高さと壁までの飛び方がばらつく</small></td><td class="num">5</td><td class="num">5</td><td class="num">4</td><td class="num" style="background:#fdf6e6"><b>100</b></td><td>なし</td><td>台の裏にすべり止めゴムを貼る、またはおもりを載せる。発射の動画で台を見る</td><td>L-FR-11、L-EN-02</td><td>T-06、T-10</td></tr>
+<tr><td style="white-space:nowrap">P-03</td><td>案内柱と胴体の当たり面(すきま 0.3 mm)<br><small class="src">発射の最初の 30 mm を案内</small></td><td>こする、引っかかる</td><td>印刷の寸法、置き方の傾き</td><td>離床で横やピッチの外乱が付く<br><small class="src">→ 狙いのずれ(H-07)</small></td><td class="num">4</td><td class="num">4</td><td class="num">5</td><td class="num"><b>80</b></td><td>柱は発射方向に平行で、上へは自由に抜ける。摩擦は計算上 0.2 N 以下</td><td>垂直跳びの動画で柱との当たりを見る。すきまを紙で確かめる</td><td>L-PR-08</td><td>T-06、T-07</td></tr>
+<tr><td style="white-space:nowrap">P-04</td><td>電池トレー上の電池の位置<br><small class="src">重心を床脚の軸に合わせる</small></td><td>合わせ忘れ、電池が計算と違う</td><td>借用の電池の質量が未確認(計算は 78 g)。調整幅は −5.1〜+4.2 mm で、端まで寄せると離床で約 ±1 rad/s(計算)</td><td>離床のピッチ角速度が大きい<br><small class="src">→ IMU が無いので狙いがずれる(H-07)</small></td><td class="num">5</td><td class="num">4</td><td class="num">3</td><td class="num"><b>60</b></td><td>組立手順で、指 1 本で釣り合いを見ながら電池の位置を決める</td><td>刃の上で重心を測り、2 mm 以内に合わせる。電池の位置に印を付ける</td><td>L-PR-08、L-DC-05</td><td>T-04、T-07</td></tr>
+<tr><td style="white-space:nowrap">P-05</td><td>電池トレー L08(後ろへ 134 mm 張り出す)</td><td>割れる、曲がる</td><td>落下時に最初に当たる位置。緩衝材が未配置</td><td>トレーの腕が折れる。電池が外れる<br><small class="src">→ 跳べなくなる。電池の短絡のおそれ</small></td><td class="num">6</td><td class="num">5</td><td class="num">3</td><td class="num"><b>90</b></td><td>M3 × 4 で交換できる</td><td>緩衝材を貼る。落下試験でトレーから落とす姿勢を入れる</td><td>L-PR-13</td><td>T-11</td></tr>
+<tr><th colspan="13">電装と電源</th></tr>
+<tr><td style="white-space:nowrap">E-01</td><td>借用の電池と配線<br><small class="src">電源を供給</small></td><td>+ と − が触れる</td><td>被覆の傷、はんだの不良、衝撃で基板に触れる。落下でトレーが割れる(P-05)</td><td>大電流、発熱<br><small class="src">→ やけど、発煙</small></td><td class="num">9</td><td class="num">3</td><td class="num">4</td><td class="num" style="background:#fdf6e6"><b>108</b></td><td>ヒューズ 5 A(構成A)を電池の直後に入れる</td><td>電池側の電線を短くし二重に被覆</td><td>L-SR-06、L-IF-04</td><td>T-05</td></tr>
+<tr><td style="white-space:nowrap">E-02</td><td>電源の幹線<br><small class="src">サーボと UNO に同時に給電</small></td><td>サーボの起動電流(最大 約 2.2 A/個)で VIN が下がる</td><td>電池の内部抵抗(機種未確認)、VIN の下限 6 V に近い</td><td>飛行中にマイコンが再起動する<br><small class="src">→ 狙いが止まる。再起動で信号線が一瞬浮く</small></td><td class="num">5</td><td class="num">5</td><td class="num">5</td><td class="num" style="background:#fdf6e6"><b>125</b></td><td>アームを断る電圧(6.6 V、提案。監視を付けた場合)</td><td>S1 と S2 を同時に動かして VIN を測る(テスターがあれば)。必要ならダイオードとコンデンサを足す</td><td>L-IF-04</td><td>T-05</td></tr>
+<tr><td style="white-space:nowrap">E-03</td><td>F1(5 A)、SW1(5 A 以上)</td><td>切れる、接点が焼ける</td><td>最大 2.2 A × 2 = 4.4 A に対し 5 A。φ6 取付で DC 5 A のスイッチがあるかは未確認</td><td>電源が落ちる<br><small class="src">→ 発射できない、または空中で電源が落ちる</small></td><td class="num">4</td><td class="num">3</td><td class="num">3</td><td class="num"><b>36</b></td><td>最大消費電流が分かったので定格を決められた</td><td>スイッチが無ければコネクタの抜き差しにする</td><td>L-SR-06</td><td>T-05</td></tr>
+<tr><td style="white-space:nowrap">E-04</td><td>サーボの信号(PWM)</td><td>動かない、シリアルモードで起動する</td><td>借用サーボが「シリアル専用」に設定されている。電源投入時に信号線が L になっていない</td><td>サーボが動かない<br><small class="src">→ 発射できない(安全側)。戻すには ICS USB アダプタが要る(借用品に含まれるかは未確認)</small></td><td class="num">4</td><td class="num">4</td><td class="num">2</td><td class="num"><b>32</b></td><td>なし</td><td>最初に 1 個ずつ机の上で確かめる(09 の 14 章)</td><td>L-IF-01</td><td>T-05</td></tr>
+<tr><td style="white-space:nowrap">E-05</td><td>IMU と I2C</td><td>応答が無い、バスが止まる</td><td>断線、衝撃での接触不良、5 V への直結の可否が未確認</td><td>θ が更新されない。ループが止まるおそれ<br><small class="src">→ 狙いが外れる</small></td><td class="num">5</td><td class="num">3</td><td class="num">4</td><td class="num"><b>60</b></td><td>5 回続けて失敗でアームを断る</td><td>I2C の線を短く固定。線を抜いてもループが止まらないことを確かめる</td><td>L-IF-03</td><td>T-05</td></tr>
+<tr><td style="white-space:nowrap">E-06</td><td>サーボのコネクタ、ピンヘッダ</td><td>抜ける</td><td>約 32 g、着地</td><td>サーボの信号や電源が切れる<br><small class="src">→ 狙いが止まる。S1 の信号が抜けると発射できない</small></td><td class="num">4</td><td class="num">5</td><td class="num">3</td><td class="num"><b>60</b></td><td>なし</td><td>抜け止め(結束、テープ)。発射前に指で押して確かめる</td><td>L-PR-14</td><td>T-06</td></tr>
+<tr><td style="white-space:nowrap">E-07</td><td>Servo ライブラリ(UNO R4)</td><td>粗い段でしか動かない</td><td>古い版で粗い段階動作の報告。現行版で 1 µs 刻みかは未確認</td><td>指令どおりの角度にならない<br><small class="src">→ 狙い角はストッパが決めるので影響しない。S2 の押し付けが強すぎる・弱すぎる、S1 の保持位置がずれて爪に触れる</small></td><td class="num">4</td><td class="num">4</td><td class="num">3</td><td class="num"><b>48</b></td><td>なし</td><td>立上げで 1° ずつ動かして確かめる(09 の 14 章)</td><td>L-PR-10</td><td>T-05</td></tr>
+<tr><th colspan="13">ソフトウェア</th></tr>
+<tr><td style="white-space:nowrap">S-01</td><td>状態機械<br><small class="src">カウントダウンの後だけ S1 を動かす</small></td><td>意図しないときに解除を指令</td><td>スケッチは未コンパイル・未検証。アームスイッチはソフトで読むだけで、S1 の電源を切ってはいない</td><td>仕込んだ床脚が発射する<br><small class="src">→ 早発。人に当たるおそれ</small></td><td class="num">10</td><td class="num">4</td><td class="num">5</td><td class="num" style="background:#fdecea"><b>200</b></td><td>起動時は保持位置。jog 1 は ARMED だけ。発射はスイッチ + ボタン + 5 s</td><td>ばね無しで全遷移を試す(09 の 14 章)。床脚の安全ピン。ソフトを変えたらばね無しでやり直す</td><td>L-FR-08、L-SR-04</td><td>T-05</td></tr>
+<tr><td style="white-space:nowrap">S-02</td><td>stopBody と press の設定<br><small class="src">ストッパを 1° だけ越えた角度を指令する</small></td><td>大きく越えた角度を指令する</td><td>stopBody の写し違い、SERVO_ZERO_DEG のずれ、ストッパの取付角のずれ。仮定のゲインでは 5.2° 越えると最大トルクに達する(15 N·m/rad、実物は未測定)</td><td>サーボが最大トルクで保持し続けて熱くなる(公式の注意に反する)。ストッパにも余分な力<br><small class="src">→ 借用サーボの破損。ストッパのずれ(H-03)</small></td><td class="num">7</td><td class="num">4</td><td class="num">4</td><td class="num" style="background:#fdf6e6"><b>112</b></td><td>press の上限は 3°</td><td>ストッパの角度を測ってから入れる。SAFE で 5 分置いて、サーボが熱くならないことを確かめる(09 の 14 章)</td><td>L-FR-05、L-DC-08</td><td>T-05</td></tr>
+<tr><td style="white-space:nowrap">S-03</td><td>SERVO_DIR、ゼロ点、stopBody</td><td>逆向きに動く</td><td>組立後の設定ミス</td><td>脚が逆へ動く(上を向く、当たる)<br><small class="src">→ 足以外が先に壁に当たる</small></td><td class="num">5</td><td class="num">4</td><td class="num">2</td><td class="num"><b>40</b></td><td>立上げ手順の「ばね無しの通し」</td><td>設定を変えたら必ずやり直す</td><td>L-FR-05、L-PR-10</td><td>T-05</td></tr>
+<tr><td style="white-space:nowrap">S-04</td><td>加速度 5 g での蹴りの判定</td><td>蹴る前に検出する</td><td>股の振り出しや伸長端の衝撃を拾う</td><td>蹴る前に保持の計時が始まり、早く脱力する<br><small class="src">→ 脚の角度が保てない</small></td><td class="num">5</td><td class="num">4</td><td class="num">4</td><td class="num"><b>80</b></td><td>離床の 12 ms 後までは判定しない</td><td>記録の波形を見てしきい値を決める</td><td>L-FR-05</td><td>T-07、T-10</td></tr>
+<tr><td style="white-space:nowrap">S-05</td><td>tilt、stopBody、press などの設定</td><td>電源を入れ直して初期値に戻る</td><td>set の値は電源を切ると消える</td><td>押し付けの強さが今日の値と違う<br><small class="src">→ 狙い角は機械で決まるので影響は小さい。押し付けが強すぎる・弱すぎる</small></td><td class="num">4</td><td class="num">6</td><td class="num">3</td><td class="num"><b>72</b></td><td>dump の末尾に設定値を出す。show で確かめる</td><td>決まった値はスケッチの初期値に書く。試験の用紙に毎回の値を書く</td><td>L-FR-12、L-PR-10</td><td>T-10</td></tr>
+<tr><th colspan="13">運用(人の作業)</th></tr>
+<tr><td style="white-space:nowrap">O-01</td><td>手での仕込み(床 112 N、壁 68 N)</td><td>掛かる前に手が外れ、足がはね返る</td><td>治具が未設計の間、または急いでいるときに手で押す。力が大きい、押す場所がすべる</td><td>足や機体が最大 2.86 J ではね返る<br><small class="src">→ 指をはさむ、顔に当たるおそれ</small></td><td class="num">9</td><td class="num">4</td><td class="num">6</td><td class="num" style="background:#fdecea"><b>216</b></td><td>保護めがね(L-SR-01)。手順は治具を前提にしている</td><td>治具ができるまで、ばねを入れた仕込みをしない(ゲート G1 の条件)。押す場所に印とすべり止め</td><td>L-SR-08、L-FR-06、L-SR-03</td><td>T-03</td></tr>
+<tr><td style="white-space:nowrap">O-02</td><td>発射台へのセット</td><td>ノーズや足に手・物が触れる</td><td>抜いた後で機体を持ち直す、位置を直す。rev.2 でノーズの力が約 6 N になり、軽く触れただけで発射する</td><td>壁脚が発射する<br><small class="src">→ 人に当たるおそれ</small></td><td class="num">9</td><td class="num">6</td><td class="num">5</td><td class="num" style="background:#fdecea"><b>270</b></td><td>旗付きのピン。手順</td><td>ピンは発射台に置いてから最後に抜く。抜いた後は機体に触れない。位置を直すときは先にピンを戻す</td><td>L-SR-02、L-SR-03</td><td>T-10</td></tr>
+<tr><td style="white-space:nowrap">O-03</td><td>仕込みから発射までの時間</td><td>長く置く</td><td>準備の遅れ、中断</td><td>シアの首がクリープする(L-02)<br><small class="src">→ 早発</small></td><td class="num">7</td><td class="num">4</td><td class="num">5</td><td class="num" style="background:#fdf6e6"><b>140</b></td><td>なし</td><td>上限 5 分(提案)を決め、超えたら治具の上で撃って抜く</td><td>L-SR-03</td><td>T-02</td></tr>
+<tr><td style="white-space:nowrap">O-04</td><td>着地の範囲(計算では壁から約 1.1 m)</td><td>外に落ちる</td><td>横へ流れる(モデルに無い)、失敗時は向きが読めない</td><td>硬い床に落ちる<br><small class="src">→ 破損。人のいる方へ飛ぶ</small></td><td class="num">6</td><td class="num">5</td><td class="num">3</td><td class="num"><b>90</b></td><td>着地面と立入禁止の区画</td><td>初期は着地面を広く敷く。着地点を毎回記録して範囲を見直す</td><td>L-SR-05、L-EN-04</td><td>T-10、T-11</td></tr>
+<tr><td style="white-space:nowrap">O-05</td><td>仕込み治具(床脚はてこ、壁脚は押し板)。提案で未設計</td><td>てこがはね返る、機体が治具からずれる、押し板がノーズに触れる</td><td>治具そのものが未設計・未試験。壁脚は安全ピンを仕込んだ後でないと差せないので、掛かってからピンを差すまでの間は無防備</td><td>ばねの力がてこや機体を通して手に返る。壁脚が治具の上で発射する<br><small class="src">→ 指や手のけが。顔に当たるおそれ</small></td><td class="num">9</td><td class="num">4</td><td class="num">5</td><td class="num" style="background:#fdecea"><b>180</b></td><td>てこの腕が機体の上をふさぐ形。押し板にノーズの逃げ</td><td>治具を先に作り、ばね 1 本(力 1/3)で試す。壁脚の足の先を発泡材に向けて仕込む。掛かったらすぐピン</td><td>L-SR-08、L-FR-06</td><td>T-02、T-03</td></tr>
+<tr><td style="white-space:nowrap">O-06</td><td>手持ちの柔らかいもの(布団、クッションなど)。マットは買わない</td><td>底付きする、すべる、はね返る、すきまに落ちる</td><td>着地は計算で 3.9 m/s、胴体から。厚さや硬さが決まっていない。重ねたものがずれる</td><td>機体が硬い床に当たる、またははねて外へ出る<br><small class="src">→ 借用サーボ・胴体の破損。撃ち残した壁脚がはねた先で発射</small></td><td class="num">6</td><td class="num">6</td><td class="num">4</td><td class="num" style="background:#fdf6e6"><b>144</b></td><td>なし</td><td>最低の条件を決めて、機体と同じ重さのおもりを落として確かめる(試験計画 T-11)</td><td>L-SR-05、L-PR-13</td><td>T-11</td></tr>
+</table>
+
+<h2 id="top">3. RPN の高い順と、上位 10 件の検討</h2>
+<figure>
+<svg viewBox="0 0 980 496" xmlns="http://www.w3.org/2000/svg" font-family="sans-serif" font-size="12.5">
+<rect width="980" height="496" fill="#fff"/>
+<line x1="360" y1="30" x2="360" y2="462" stroke="#333"/>
+<text x="360" y="478" text-anchor="middle" font-size="11.5" fill="#5b6675">0</text>
+<line x1="445" y1="30" x2="445" y2="462" stroke="#e6e9ee"/>
+<text x="445" y="478" text-anchor="middle" font-size="11.5" fill="#5b6675">50</text>
+<line x1="530" y1="30" x2="530" y2="462" stroke="#e6e9ee"/>
+<text x="530" y="478" text-anchor="middle" font-size="11.5" fill="#5b6675">100</text>
+<line x1="615" y1="30" x2="615" y2="462" stroke="#e6e9ee"/>
+<text x="615" y="478" text-anchor="middle" font-size="11.5" fill="#5b6675">150</text>
+<line x1="700" y1="30" x2="700" y2="462" stroke="#e6e9ee"/>
+<text x="700" y="478" text-anchor="middle" font-size="11.5" fill="#5b6675">200</text>
+<line x1="785" y1="30" x2="785" y2="462" stroke="#e6e9ee"/>
+<text x="785" y="478" text-anchor="middle" font-size="11.5" fill="#5b6675">250</text>
+<line x1="870" y1="30" x2="870" y2="462" stroke="#e6e9ee"/>
+<text x="870" y="478" text-anchor="middle" font-size="11.5" fill="#5b6675">300</text>
+<line x1="615" y1="24" x2="615" y2="462" stroke="#c0392b" stroke-dasharray="5 4" stroke-width="1.5"/>
+<line x1="530" y1="24" x2="530" y2="462" stroke="#b7791f" stroke-dasharray="5 4" stroke-width="1.5"/>
+<text x="615" y="18" font-size="11.5" fill="#c0392b" text-anchor="middle">150</text><text x="530" y="18" font-size="11.5" fill="#b7791f" text-anchor="middle">100</text>
+<text x="350" y="51" text-anchor="end">O-02 安全ピンを抜いた後にノーズに触れる</text>
+<rect x="360" y="36" width="459" height="18" fill="#c0392b"/>
+<text x="827" y="50" font-weight="700" stroke="#fff" stroke-width="3" paint-order="stroke">270</text><text x="863" y="50" font-size="11.5" fill="#5b6675" stroke="#fff" stroke-width="3" paint-order="stroke">S9 × O6 × D5</text>
+<text x="350" y="77" text-anchor="end">L-02 シアの首のクリープ・破断</text>
+<rect x="360" y="62" width="382" height="18" fill="#c0392b"/>
+<text x="750" y="76" font-weight="700" stroke="#fff" stroke-width="3" paint-order="stroke">225</text><text x="786" y="76" font-size="11.5" fill="#5b6675" stroke="#fff" stroke-width="3" paint-order="stroke">S9 × O5 × D5</text>
+<text x="350" y="103" text-anchor="end">O-01 治具を使わずに手で仕込む</text>
+<rect x="360" y="88" width="367" height="18" fill="#c0392b"/>
+<text x="735" y="102" font-weight="700" stroke="#fff" stroke-width="3" paint-order="stroke">216</text><text x="771" y="102" font-size="11.5" fill="#5b6675" stroke="#fff" stroke-width="3" paint-order="stroke">S9 × O4 × D6</text>
+<text x="350" y="129" text-anchor="end">L-01 爪が勝手に外れる(早発)</text>
+<rect x="360" y="114" width="340" height="18" fill="#c0392b"/>
+<text x="708" y="128" font-weight="700" stroke="#fff" stroke-width="3" paint-order="stroke">200</text><text x="744" y="128" font-size="11.5" fill="#5b6675" stroke="#fff" stroke-width="3" paint-order="stroke">S10 × O4 × D5</text>
+<text x="350" y="155" text-anchor="end">S-01 ソフトの誤りで S1 が解除へ動く</text>
+<rect x="360" y="140" width="340" height="18" fill="#c0392b"/>
+<text x="708" y="154" font-weight="700" stroke="#fff" stroke-width="3" paint-order="stroke">200</text><text x="744" y="154" font-size="11.5" fill="#5b6675" stroke="#fff" stroke-width="3" paint-order="stroke">S10 × O4 × D5</text>
+<text x="350" y="181" text-anchor="end">W-05 撃ち残した壁脚が後で発射する</text>
+<rect x="360" y="166" width="340" height="18" fill="#c0392b"/>
+<text x="708" y="180" font-weight="700" stroke="#fff" stroke-width="3" paint-order="stroke">200</text><text x="744" y="180" font-size="11.5" fill="#5b6675" stroke="#fff" stroke-width="3" paint-order="stroke">S10 × O5 × D4</text>
+<text x="350" y="207" text-anchor="end">L-05 S1 が意図せず動く(電気的な原因)</text>
+<rect x="360" y="192" width="306" height="18" fill="#c0392b"/>
+<text x="674" y="206" font-weight="700" stroke="#fff" stroke-width="3" paint-order="stroke">180</text><text x="710" y="206" font-size="11.5" fill="#5b6675" stroke="#fff" stroke-width="3" paint-order="stroke">S10 × O3 × D6</text>
+<text x="350" y="233" text-anchor="end">L-07 接着した鋼ナットがはがれる・ずれる</text>
+<rect x="360" y="218" width="306" height="18" fill="#c0392b"/>
+<text x="674" y="232" font-weight="700" stroke="#fff" stroke-width="3" paint-order="stroke">180</text><text x="710" y="232" font-size="11.5" fill="#5b6675" stroke="#fff" stroke-width="3" paint-order="stroke">S9 × O5 × D4</text>
+<text x="350" y="259" text-anchor="end">O-05 治具での仕込み中に治具や機体が外れる</text>
+<rect x="360" y="244" width="306" height="18" fill="#c0392b"/>
+<text x="674" y="258" font-weight="700" stroke="#fff" stroke-width="3" paint-order="stroke">180</text><text x="710" y="258" font-size="11.5" fill="#5b6675" stroke="#fff" stroke-width="3" paint-order="stroke">S9 × O4 × D5</text>
+<text x="350" y="285" text-anchor="end">L-08 ベアリング 693ZZ の衝撃による傷み</text>
+<rect x="360" y="270" width="255" height="18" fill="#c0392b"/>
+<text x="623" y="284" font-weight="700" stroke="#fff" stroke-width="3" paint-order="stroke">150</text><text x="659" y="284" font-size="11.5" fill="#5b6675" stroke="#fff" stroke-width="3" paint-order="stroke">S6 × O5 × D5</text>
+<text x="350" y="311" text-anchor="end">W-02 壁足の片当たり</text>
+<rect x="360" y="296" width="255" height="18" fill="#c0392b"/>
+<text x="623" y="310" font-weight="700" stroke="#fff" stroke-width="3" paint-order="stroke">150</text><text x="659" y="310" font-size="11.5" fill="#5b6675" stroke="#fff" stroke-width="3" paint-order="stroke">S5 × O6 × D5</text>
+<text x="350" y="337" text-anchor="end">F-02 床脚の止め輪が外れ足とばねが飛ぶ</text>
+<rect x="360" y="322" width="244" height="18" fill="#d9a441"/>
+<text x="612" y="336" font-weight="700" stroke="#fff" stroke-width="3" paint-order="stroke">144</text><text x="648" y="336" font-size="11.5" fill="#5b6675" stroke="#fff" stroke-width="3" paint-order="stroke">S9 × O4 × D4</text>
+<text x="350" y="363" text-anchor="end">O-06 代用の着地面で受けきれない</text>
+<rect x="360" y="348" width="244" height="18" fill="#d9a441"/>
+<text x="612" y="362" font-weight="700" stroke="#fff" stroke-width="3" paint-order="stroke">144</text><text x="648" y="362" font-size="11.5" fill="#5b6675" stroke="#fff" stroke-width="3" paint-order="stroke">S6 × O6 × D4</text>
+<text x="350" y="389" text-anchor="end">W-01 壁脚の受け棚が割れる・足が飛ぶ</text>
+<rect x="360" y="374" width="244" height="18" fill="#d9a441"/>
+<text x="612" y="388" font-weight="700" stroke="#fff" stroke-width="3" paint-order="stroke">144</text><text x="648" y="388" font-size="11.5" fill="#5b6675" stroke="#fff" stroke-width="3" paint-order="stroke">S9 × O4 × D4</text>
+<text x="350" y="415" text-anchor="end">H-03 股のストッパが固すぎる(ガイドパイプが曲がる)</text>
+<rect x="360" y="400" width="238" height="18" fill="#d9a441"/>
+<text x="606" y="414" font-weight="700" stroke="#fff" stroke-width="3" paint-order="stroke">140</text><text x="642" y="414" font-size="11.5" fill="#5b6675" stroke="#fff" stroke-width="3" paint-order="stroke">S7 × O5 × D4</text>
+<text x="350" y="441" text-anchor="end">H-09 ストッパが柔らかすぎる・ゴムが切れる</text>
+<rect x="360" y="426" width="238" height="18" fill="#d9a441"/>
+<text x="606" y="440" font-weight="700" stroke="#fff" stroke-width="3" paint-order="stroke">140</text><text x="642" y="440" font-size="11.5" fill="#5b6675" stroke="#fff" stroke-width="3" paint-order="stroke">S7 × O5 × D4</text>
+<text x="884" y="478" font-size="11.5" fill="#5b6675">RPN</text>
+</svg>
+<figcaption>図3-1 RPN の高い順(上位 16 件)。赤が 150 以上、黄が 100 以上です。上位は「人が仕込んで、ピンを抜いて、拾う」場面と、「爪が保持し続けるか」の 2 つの話に集まっています。rev.1 で上位にあったトリガの作動荷重(T-01、192 → 96)と当たり面のへこみ(L-03、210 → 120)は、ころと鋼の面にしたことで下がりました。</figcaption></figure>
+<table>
+<tr><th class="num">順位</th><th>番号</th><th>内容</th><th class="num">S</th><th class="num">O</th><th class="num">D</th><th class="num">RPN</th><th>確かめる試験</th></tr>
+<tr><td class="num">1</td><td>O-02</td><td>安全ピンを抜いた後にノーズに触れる</td><td class="num">9</td><td class="num">6</td><td class="num">5</td><td class="num" style="background:#fdecea"><b>270</b></td><td>T-10</td></tr>
+<tr><td class="num">2</td><td>L-02</td><td>シアの首のクリープ・破断</td><td class="num">9</td><td class="num">5</td><td class="num">5</td><td class="num" style="background:#fdecea"><b>225</b></td><td>T-02</td></tr>
+<tr><td class="num">3</td><td>O-01</td><td>治具を使わずに手で仕込む</td><td class="num">9</td><td class="num">4</td><td class="num">6</td><td class="num" style="background:#fdecea"><b>216</b></td><td>T-03</td></tr>
+<tr><td class="num">4</td><td>L-01</td><td>爪が勝手に外れる(早発)</td><td class="num">10</td><td class="num">4</td><td class="num">5</td><td class="num" style="background:#fdecea"><b>200</b></td><td>T-02</td></tr>
+<tr><td class="num">5</td><td>S-01</td><td>ソフトの誤りで S1 が解除へ動く</td><td class="num">10</td><td class="num">4</td><td class="num">5</td><td class="num" style="background:#fdecea"><b>200</b></td><td>T-05</td></tr>
+<tr><td class="num">6</td><td>W-05</td><td>撃ち残した壁脚が後で発射する</td><td class="num">10</td><td class="num">5</td><td class="num">4</td><td class="num" style="background:#fdecea"><b>200</b></td><td>T-10</td></tr>
+<tr><td class="num">7</td><td>L-05</td><td>S1 が意図せず動く(電気的な原因)</td><td class="num">10</td><td class="num">3</td><td class="num">6</td><td class="num" style="background:#fdecea"><b>180</b></td><td>T-05</td></tr>
+<tr><td class="num">8</td><td>L-07</td><td>接着した鋼ナットがはがれる・ずれる</td><td class="num">9</td><td class="num">5</td><td class="num">4</td><td class="num" style="background:#fdecea"><b>180</b></td><td>T-02、T-03</td></tr>
+<tr><td class="num">9</td><td>O-05</td><td>治具での仕込み中に治具や機体が外れる</td><td class="num">9</td><td class="num">4</td><td class="num">5</td><td class="num" style="background:#fdecea"><b>180</b></td><td>T-02、T-03</td></tr>
+<tr><td class="num">10</td><td>L-08</td><td>ベアリング 693ZZ の衝撃による傷み</td><td class="num">6</td><td class="num">5</td><td class="num">5</td><td class="num" style="background:#fdecea"><b>150</b></td><td>T-02、T-03</td></tr>
+</table>
+
+<h3>上位 10 件の検討</h3>
+<div class="grid g2">
+<div class="card">
+<h4>O-02 安全ピンを抜いた後にノーズに触れる(270)</h4>
+<p>rev.2 では、壁脚はノーズを約 6.1 N(計算。約 0.6 kgf)で 2 mm 押すと発射します。rev.1 の計算(約 16 N)より<b>ずっと軽くなったので、うっかり触れて発射する場面が増えます</b>。トリガが確実になった分の裏返しです。安全ピンを抜いた後に機体の位置を直したくなる場面が、いちばん危ない場面です。<b>ピンは発射台に置いてから最後に抜き、抜いたら機体に触れない</b>ことを決まりにします。位置を直すときは、先にピンを戻します。</p>
+</div>
+<div class="card">
+<h4>L-02 シアの首のクリープ(225)、O-03 放置(140)</h4>
+<p>CAD rev.2 の計算では、シアの首に約 23 MPa(床脚、引張と曲げの合計)がかかります。PETG の降伏 約 50 MPa の約 46 % で、静的には持ちますが、樹脂は荷重をかけ続けると伸びます。<b>仕込んだまま置く時間に上限を決めます</b>(提案 5 分)。T-02 で 150 N を 10 分保持して、首の伸びと白化を見ます。持たなければ、首を太くするか、シアを 2 枚重ねにします。</p>
+</div>
+<div class="card">
+<h4>O-01 治具を使わずに手で仕込む(216)、O-05 治具での仕込み(180)</h4>
+<p>床脚は 112 N(約 11.4 kgf)、壁脚は 68 N で押し縮めます。手で直接押すと、床脚では顔が機体の真上に来やすく、壁脚ではノーズに触れやすく、股サーボにも力が通ります。そこで<b>仕込みは治具で行う</b>ことにしました(6 章)。ただし治具はまだ設計されていません。治具そのものが外れる、押し板がノーズに触れる、という新しい壊れ方(O-05)も持ち込みます。壁脚は<b>安全ピンを差したままでは仕込めない</b>ので、掛かってからピンを差すまでの数秒は、どの対策も効いていません。治具は最初にばね 1 本で試します。</p>
+</div>
+<div class="card">
+<h4>L-01 爪が勝手に外れる(200)、S-01 ソフトの誤り(200)</h4>
+<p>どちらも結果は「床脚の早発」です。床脚には安全ピンが無く、爪とソフトの 2 つが両方正しいことに頼っています。<b>床脚にも安全ピンの穴を設けることを勧めます</b>(胴体側のピン穴が未設計です)。rev.2 で壁脚の掛かりの偏心を 1.0 → 0.6 mm に減らしたので、壁脚の自己保持のトルクは 41 N·mm です。発射の衝撃(約 32 g)には計算で 5 倍、床脚が伸び切る衝撃(粗い見積りで約 82 g)には約 2 倍の余裕で、後者は確かな数字ではありません。スケッチは未コンパイルなので、ばねを入れる前に、ばね無しで全部の遷移を試します。</p>
+</div>
+<div class="card">
+<h4>W-05 撃ち残した壁脚(200)</h4>
+<p>壁に届かなかった壁脚は、仕込んだまま着地面に落ちます。着地の衝撃や、拾おうとした手で発射するおそれがあります。rev.1 ではマイコンが撃ち残しの疑いを警報する設計でしたが、<b>基準構成には IMU が無いので、マイコンは何も知らせません</b>(検出度を 3 → 4 に上げました)。撃ち残しの起こりやすさは離床のピッチ角速度で決まります。最終計算では、外乱大でも 96 % が垂直跳びより高く、離床ピッチが ±3 rad/s まで広がると 31 % まで落ちます(失敗の内訳で最も多いのは「トリガが作動しない」で、撃ち残しにつながります。IMU ありでは 73 %)。<b>着地の後は、必ず脚が伸びているかを離れて見てから近づきます</b>。回収の手順は 8 章です。</p>
+</div>
+<div class="card">
+<h4>L-05 S1 が電気的な原因で動く(180)</h4>
+<p>マイコンが起動するまでの間、サーボの信号線は浮いています。PWM では、雑音のパルスも角度の指令として受け取られる可能性があります。そのときに KRS がどう動くかは未確認です。<b>仕込んだ状態で電源を入れない</b>ことを手順にします(電源 → SAFE の確認 → 仕込み、の順)。ばね無しで電源の入り切りを 20 回繰り返し、S1 が解除側へ動かないことを確かめます(T-05)。</p>
+</div>
+<div class="card">
+<h4>L-07 接着した鋼ナットがはがれる(180)</h4>
+<p>rev.2 の爪は、ラッチ軸のベアリングが、シアに接着した M3 ナットの面に乗って保持し、ナットの角を転がり落ちて外れます。樹脂どうしの線当たり(rev.1 で降伏超え)は無くなりましたが、<b>ナットは六角穴と接着だけで止まっていて、つま先側は開いています</b>。発射のたびにナットを穴の外へ押す力がかかります。ナットが浮くと掛かりが浅くなり、早発の側に動きます。ナットの上面は印刷面より 0.3 mm 出ているので、浮きは目で見えます。台上の 20 回(T-03)で毎回見ます。</p>
+</div>
+<div class="card">
+<h4>L-08 ベアリングの傷み(150)、W-02 片当たり(150)</h4>
+<p>ベアリング 693ZZ は、床脚で静かに 112 N を受けるだけなら定格(約 200 N、未確認)の内側ですが、発射のたびにナットの角を転がり落ちる衝撃が加わります。傷むと解除に要る力が増え、床脚は不発、壁脚はトリガ不作動の側に動きます。10 回ごとに指で回して確かめ、予備を買っておきます。片当たりは平面のシミュレーションに入っておらず、実機で初めて分かります。壁蹴りの動画は正面からも撮ります。</p>
+</div>
+</div>
+<h3 id="hipstop">股のストッパについて(H-03、H-06、H-08、H-09、S-02)</h3>
+<div class="grid g2">
+<div class="card">
+<h4>下がった危険</h4>
+<p>壁脚モジュール(約 70 g)の重心は股の軸から前に出ているので、床発射で脚は下へ振られます。支えが無いと股サーボに 0.87 N·m(計算。CAD の手計算では 916 N·mm。定格の 64〜67 %)がかかりますが、ストッパに預けてあれば約 0.1 N·m です。飛行中に動かすものも無くなり、「狙いが間に合わない」という壊れ方は無くなりました。</p>
+</div>
+<div class="card">
+<h4>新しく持ち込んだ危険</h4>
+<p><b>壁蹴りの荷重が大きい。</b>壁の反力は脚の軸より寝ているので、脚を下へ折る向きに働きます。固い当たりでは最大 7.7 N·m(足先の横力で約 75 N)になり、<b>ガイドパイプが曲がります</b>(H-03、140)。そこで柔らかいゴムを挟み、設計モーメントを 4 N·m まで下げました。最終計算のモーメントは最大 3.0 N·m です。<b>ただし、足先の脚と直角な力は最大 102 N と出ました。</b>CAD が壁脚ガイドピン(焼入れシャフト、余裕 2.60)の強度を確かめた横力 49.8 N(股のモーメントから逆算した値)の約 2 倍です。単純に比例させるとピンの応力は 192 → 約 393 MPa、許容 500 MPa(仮定)に対する余裕は 2.60 → 約 1.27 で、成り立つ見込みですが余裕は小さくなりました。最大の時刻と脚の伸びを含めた確かめ直しは残っています(開発計画の B-8)。確かめ直すまでは、壁蹴りの毎回、ピンの曲がりと足の動きの渋りを点検します。逆に<b>柔らかすぎる、切れる</b>と、脚が下がって狙いがずれ、S2 のギヤが逆に駆動されます(H-09、140)。</p>
+<p>ほかに、床脚が伸び切る瞬間に<b>脚がストッパから浮く</b>(H-06、112)、<b>S2 で強く押しすぎる</b>(S-02、112)、<b>角度の設定違い</b>(H-08、60)があります。S2 の指令は、ストッパを 1° だけ越えた角度にします(<a href="09_control_electrical.html#aim">09 の 7 章</a>)。壁蹴り(T-10)では、1 回ごとにゴム、ガイドパイプ、板の穴を見ます。</p>
+</div>
+</div>
+<div class="note"><b>IMU を付けないことの影響</b>は、人に対する危険ではなく、壁蹴りの成功率に出ます(H-07、120)。壁に着くときの脚の向きは「ストッパ 25.8° + 前傾 20° + 機体が回った分」です。許せる離床のピッチ角速度は最終計算で −0.5〜+1 rad/s です。T-07 で測り、±1 rad/s を超えるなら、まず電池トレーで重心を合わせ直し、それでも超えるなら IMU を足します。狙いが外れると撃ち残し(W-05)が増えるので、安全とも無関係ではありません。</div>
+
+<h2 id="hazard">4. 人に対する危険の評価(リスクアセスメント)</h2>
+<h3>評価の基準(本書での定義)</h3>
+<div class="grid g2">
+<div class="card">
+<table>
+<tr><th class="num">危害のひどさ</th><th>基準</th></tr>
+<tr><td class="num">4</td><td>重大(後に残るけが。目のけがはここに入れます)</td></tr>
+<tr><td class="num">3</td><td>中程度(通院が要る。深い切り傷、爪の下の内出血、打撲で腫れる)</td></tr>
+<tr><td class="num">2</td><td>軽い(その場の手当てで済む。軽い打撲、皮膚をはさむ)</td></tr>
+<tr><td class="num">1</td><td>ごく軽い(手当て不要)</td></tr>
+</table>
+</div>
+<div class="card">
+<table>
+<tr><th class="num">起こりやすさ</th><th>基準</th></tr>
+<tr><td class="num">4</td><td>対策が無ければ、試験のたびに起きうる</td></tr>
+<tr><td class="num">3</td><td>試験を続けるうちに、いずれ起きる</td></tr>
+<tr><td class="num">2</td><td>故障や手順の誤りが重なれば起きる</td></tr>
+<tr><td class="num">1</td><td>考えにくい</td></tr>
+</table>
+</div>
+</div>
+<p>リスク = ひどさ × 起こりやすさ。9 以上を「高」、5〜8 を「中」、4 以下を「低」とします。対策は (1) 設計で無くす・小さくする、(2) 囲う・離す・止める(安全ピン、治具、区画)、(3) 手順と保護具、の順に考えます。</p>
+
+<figure>
+<svg viewBox="0 0 980 350" xmlns="http://www.w3.org/2000/svg" font-family="sans-serif" font-size="12.5">
+<rect width="980" height="350" fill="#fff"/>
+<text x="60" y="34" font-weight="700" font-size="13.5">対策の前</text>
+<text x="52" y="91" text-anchor="end" font-size="12">4</text>
+<rect x="60" y="60" width="100" height="54" fill="#cfe9d8" stroke="#fff" stroke-width="2"/>
+<rect x="160" y="60" width="100" height="54" fill="#fbe9b8" stroke="#fff" stroke-width="2"/>
+<text x="210" y="91" text-anchor="middle" font-size="12" font-weight="700">R-02</text>
+<rect x="260" y="60" width="100" height="54" fill="#f8c9c4" stroke="#fff" stroke-width="2"/>
+<rect x="360" y="60" width="100" height="54" fill="#f8c9c4" stroke="#fff" stroke-width="2"/>
+<text x="52" y="145" text-anchor="end" font-size="12">3</text>
+<rect x="60" y="114" width="100" height="54" fill="#cfe9d8" stroke="#fff" stroke-width="2"/>
+<rect x="160" y="114" width="100" height="54" fill="#fbe9b8" stroke="#fff" stroke-width="2"/>
+<text x="210" y="145" text-anchor="middle" font-size="12" font-weight="700">R-07</text>
+<rect x="260" y="114" width="100" height="54" fill="#f8c9c4" stroke="#fff" stroke-width="2"/>
+<text x="310" y="136" text-anchor="middle" font-size="12" font-weight="700">R-01、R-03</text>
+<text x="310" y="154" text-anchor="middle" font-size="12" font-weight="700">R-05、R-09</text>
+<rect x="360" y="114" width="100" height="54" fill="#f8c9c4" stroke="#fff" stroke-width="2"/>
+<text x="52" y="199" text-anchor="end" font-size="12">2</text>
+<rect x="60" y="168" width="100" height="54" fill="#cfe9d8" stroke="#fff" stroke-width="2"/>
+<rect x="160" y="168" width="100" height="54" fill="#cfe9d8" stroke="#fff" stroke-width="2"/>
+<text x="210" y="199" text-anchor="middle" font-size="12" font-weight="700">R-06</text>
+<rect x="260" y="168" width="100" height="54" fill="#fbe9b8" stroke="#fff" stroke-width="2"/>
+<text x="310" y="199" text-anchor="middle" font-size="12" font-weight="700">R-04、R-08</text>
+<rect x="360" y="168" width="100" height="54" fill="#fbe9b8" stroke="#fff" stroke-width="2"/>
+<text x="52" y="253" text-anchor="end" font-size="12">1</text>
+<rect x="60" y="222" width="100" height="54" fill="#cfe9d8" stroke="#fff" stroke-width="2"/>
+<rect x="160" y="222" width="100" height="54" fill="#cfe9d8" stroke="#fff" stroke-width="2"/>
+<rect x="260" y="222" width="100" height="54" fill="#cfe9d8" stroke="#fff" stroke-width="2"/>
+<rect x="360" y="222" width="100" height="54" fill="#cfe9d8" stroke="#fff" stroke-width="2"/>
+<text x="110" y="294" text-anchor="middle" font-size="12">1</text>
+<text x="210" y="294" text-anchor="middle" font-size="12">2</text>
+<text x="310" y="294" text-anchor="middle" font-size="12">3</text>
+<text x="410" y="294" text-anchor="middle" font-size="12">4</text>
+<text x="260" y="314" text-anchor="middle" font-size="12" fill="#5b6675">起こりやすさ →</text>
+<text x="58" y="52" font-size="12" fill="#5b6675" text-anchor="end">ひどさ</text>
+<text x="540" y="34" font-weight="700" font-size="13.5">対策の後(安全ピン、治具、区画、手順、保護めがね)</text>
+<text x="532" y="91" text-anchor="end" font-size="12">4</text>
+<rect x="540" y="60" width="100" height="54" fill="#cfe9d8" stroke="#fff" stroke-width="2"/>
+<rect x="640" y="60" width="100" height="54" fill="#fbe9b8" stroke="#fff" stroke-width="2"/>
+<rect x="740" y="60" width="100" height="54" fill="#f8c9c4" stroke="#fff" stroke-width="2"/>
+<rect x="840" y="60" width="100" height="54" fill="#f8c9c4" stroke="#fff" stroke-width="2"/>
+<text x="532" y="145" text-anchor="end" font-size="12">3</text>
+<rect x="540" y="114" width="100" height="54" fill="#cfe9d8" stroke="#fff" stroke-width="2"/>
+<text x="590" y="136" text-anchor="middle" font-size="12" font-weight="700">R-01、R-02</text>
+<text x="590" y="154" text-anchor="middle" font-size="12" font-weight="700">R-03、R-07</text>
+<rect x="640" y="114" width="100" height="54" fill="#fbe9b8" stroke="#fff" stroke-width="2"/>
+<text x="690" y="145" text-anchor="middle" font-size="12" font-weight="700">R-05、R-09</text>
+<rect x="740" y="114" width="100" height="54" fill="#f8c9c4" stroke="#fff" stroke-width="2"/>
+<rect x="840" y="114" width="100" height="54" fill="#f8c9c4" stroke="#fff" stroke-width="2"/>
+<text x="532" y="199" text-anchor="end" font-size="12">2</text>
+<rect x="540" y="168" width="100" height="54" fill="#cfe9d8" stroke="#fff" stroke-width="2"/>
+<text x="590" y="190" text-anchor="middle" font-size="12" font-weight="700">R-04、R-06</text>
+<text x="590" y="208" text-anchor="middle" font-size="12" font-weight="700">R-08</text>
+<rect x="640" y="168" width="100" height="54" fill="#cfe9d8" stroke="#fff" stroke-width="2"/>
+<rect x="740" y="168" width="100" height="54" fill="#fbe9b8" stroke="#fff" stroke-width="2"/>
+<rect x="840" y="168" width="100" height="54" fill="#fbe9b8" stroke="#fff" stroke-width="2"/>
+<text x="532" y="253" text-anchor="end" font-size="12">1</text>
+<rect x="540" y="222" width="100" height="54" fill="#cfe9d8" stroke="#fff" stroke-width="2"/>
+<rect x="640" y="222" width="100" height="54" fill="#cfe9d8" stroke="#fff" stroke-width="2"/>
+<rect x="740" y="222" width="100" height="54" fill="#cfe9d8" stroke="#fff" stroke-width="2"/>
+<rect x="840" y="222" width="100" height="54" fill="#cfe9d8" stroke="#fff" stroke-width="2"/>
+<text x="590" y="294" text-anchor="middle" font-size="12">1</text>
+<text x="690" y="294" text-anchor="middle" font-size="12">2</text>
+<text x="790" y="294" text-anchor="middle" font-size="12">3</text>
+<text x="890" y="294" text-anchor="middle" font-size="12">4</text>
+<text x="740" y="314" text-anchor="middle" font-size="12" fill="#5b6675">起こりやすさ →</text>
+<text x="538" y="52" font-size="12" fill="#5b6675" text-anchor="end">ひどさ</text>
+<g font-size="12"><rect x="60" y="326" width="16" height="14" fill="#f8c9c4"/><text x="82" y="338">高(9 以上): そのままでは試験しない</text><rect x="330" y="326" width="16" height="14" fill="#fbe9b8"/><text x="352" y="338">中(5〜8): 対策を決めてから</text><rect x="570" y="326" width="16" height="14" fill="#cfe9d8"/><text x="592" y="338">低(4 以下): 手順を守って行う</text></g>
+</svg>
+<figcaption>図4-1 危険の位置づけ(対策の前と後)。対策は主に「起こりやすさ」を下げます。ばねの力そのものは変わらないので、「ひどさ」はほとんど下がりません。R-09(撃ち残した壁脚の回収)と R-05(部品が飛ぶ)は対策の後も「中」に残ります。危険の番号は、FMEA の区分 H(股とサーボ)と紛れないように、rev.2 で R- に付け直しました。</figcaption></figure>
+
+<h3>危険の一覧と評価</h3>
+<table style="font-size:13.5px">
+<tr><th>番号</th><th>危険と場面</th><th>大きさの目安</th><th class="num">対策前</th><th>(1) 設計</th><th>(2) 囲う・離す・止める</th><th>(3) 手順・保護具</th><th class="num">対策後</th><th>残る危険</th></tr>
+<tr><td>R-01</td><td><b>仕込み中に指をはさむ、足や治具がはね返る。</b>床脚、壁脚の仕込み</td><td>床 2.86 J、最大 112 N(約 11.4 kgf)。壁 1.55 J、68 N。足と胴体(ハウジング)の間が閉じていく</td><td class="num">3 × 3 = 9(高)</td><td>足と胴体の間に指が入らない形(L-SR-08)。壁脚はゴムの面を押す(ノーズを押すと外れる)</td><td>仕込み治具(提案、未設計)。床脚はてこで手が機体から 300 mm 離れる。壁脚は押し板で押し、力はハウジングで受ける</td><td>掛かった音と手応えを確かめてから手を離す。壁脚は掛かったらすぐ安全ピン。治具は最初にばね 1 本で試す</td><td class="num">3 × 1 = 3(低)</td><td>治具ができるまでは仕込みをしない。壁脚は掛かってからピンを差すまで無防備</td></tr>
+<tr><td>R-02</td><td><b>床脚の早発で、機体が顔に当たる。</b>仕込み中、仕込み後に持っているとき、発射台に置くとき</td><td>機体 0.44 kg が約 19 ms で 3.02 m/s になる(最終計算)。0.5 × 0.4385 × 3.02² = 2.0 J。上昇は約 0.50 m(効率 80 % なら 0.57 m) で、のぞき込んだ顔に届く</td><td class="num">4 × 2 = 8(中)</td><td>床脚にも安全ピン(勧める対策、未設計)。爪は自己保持の形</td><td>治具のてこが機体の上をふさぐ</td><td><b>機体の真上に顔を出さない。</b>保護めがね。電源を入れて SAFE を確かめてから仕込む。仕込んだら 5 分以内に撃つ</td><td class="num">3 × 1 = 3(低)</td><td>床脚に安全ピンが無い間は、爪とソフトの両方に頼る</td></tr>
+<tr><td>R-03</td><td><b>壁脚の早発。</b>安全ピンを抜いた後にノーズや足に触れる。発射台の上で機体が倒れる</td><td>1.55 J。ノーズを約 6.1 N で 2 mm 押すと発射する(計算)。胴体を持っていると、動くのは足側(39 g)だけで、速さは √(2 × 0.7 × 1.55 ÷ 0.039) = 約 7.5 m/s(推定。効率 70 % をそのまま当てた値)</td><td class="num">3 × 3 = 9(高)</td><td>ノーズは 4 mm 突出。安全ピンで爪を機械的に止める。発射台に案内柱</td><td>安全ピン(旗付き)は発射台に置いてから最後に抜く</td><td>足の前に手・顔・体を置かない。抜いた後は機体に触れない。保護めがね</td><td class="num">3 × 1 = 3(低)</td><td>ピンを抜いてから発射までの数秒</td></tr>
+<tr><td>R-04</td><td><b>飛んでいる機体が人に当たる。</b>跳躍試験、壁蹴り試験</td><td>0.44 kg が 3〜4 m/s。離床 3.02 m/s、着地 3.7 m/s(最終計算)で、0.5 × 0.4385 × 3.7² = 3.0 J。壁を蹴った後は水平に約 1.5 m/s で壁から離れ、発射点から約 0.65 m(壁から約 0.95 m)に胴体から落ちる</td><td class="num">2 × 3 = 6(中)</td><td>角を丸める。緩衝材</td><td>区画(壁から手前 2.0 m、左右 各 1 m。L-EN-04)に入らない。最初の跳躍は糸でつなぐ(L-SR-09)</td><td>カウントダウン 5 s の間に区画の外へ出る。全員が機体を見ている</td><td class="num">2 × 1 = 2(低)</td><td>横へ大きくそれた場合(横方向はモデルに無い)。代用の着地面ではねた場合</td></tr>
+<tr><td>R-05</td><td><b>部品が飛ぶ。</b>プリント部品の割れ、ばね・ピン・止め輪・接着したナットの外れ</td><td>爪の首は計算上 約 23 MPa。床脚の止め輪の保持力、ナットの接着の強さ、壁脚の受け棚は未試験。発射で約 32 g</td><td class="num">3 × 3 = 9(高)</td><td>ばねはガイドピンと同軸で、ピンが抜けなければ飛ばない(L-SR-10)</td><td>台上の発射は発泡材の箱に向ける(T-03)</td><td><b>立ち会う全員が保護めがね</b>(L-SR-01)。発射ごとに止め輪、棚、ナットを見る</td><td class="num">3 × 2 = 6(中)</td><td>未試験の部分が 3 つあるので、T-03 の 20 回が済むまで「中」とする。目以外への軽いけが</td></tr>
+<tr><td>R-06</td><td><b>高い所から落ちてくる。</b>周りで見ている人</td><td>頂点は重心高さで約 0.65 m(最終計算 645 mm)。効率 80 % で IMU ありなら約 0.75 m 以下の見込み(80 % の垂直跳び 671 + 得 約 60 mm)。0.4385 × 9.81 × 0.75 = 3.2 J</td><td class="num">2 × 2 = 4(低)</td><td>―</td><td>区画の外で見る。着地面</td><td>見学者にも区画を伝える。しゃがんで見ない(顔の高さを頂点より下に置かない)</td><td class="num">2 × 1 = 2(低)</td><td>―</td></tr>
+<tr><td>R-07</td><td><b>電池の短絡、充電の誤り。</b>配線作業、落下後、保管</td><td>電池は借用品で、種類と容量が未確認。サーボの最大電流は 1 個 約 2.2 A(7.4 V)。短絡電流は未確認。電線と端子が熱くなる</td><td class="num">3 × 2 = 6(中)</td><td>ヒューズ 5 A(構成A)を電池の直後に(L-SR-06)。逆に挿さらないコネクタ</td><td>電池をトレーにバンドで固定。電池側の電線は短く、二重に被覆</td><td>配線作業は電池を抜いて行う。充電はその電池用の(借用の)充電器で、そばに人がいるときだけ。種類が分かるまで充電しない</td><td class="num">3 × 1 = 3(低)</td><td>電池が LiPo だった場合は、保管と落下後の点検の決まりを足す</td></tr>
+<tr><td>R-08</td><td><b>サーボに指をはさまれる。</b>通電中の調整、電源投入時</td><td>最大 1.363 N·m。S1 のクランクピン(半径 6 mm)で 1.363 ÷ 0.006 = 227 N。壁脚の足先(股から約 75 mm)で 1.363 ÷ 0.075 = 18 N</td><td class="num">2 × 3 = 6(中)</td><td>―(PWM ではサーボの電流制限を書き換えられない。出荷時の値のまま)</td><td>―</td><td>電源を入れるとき、壁脚の振れる範囲と S1 のまわりに指を置かない。調整は jog で少しずつ</td><td class="num">2 × 1 = 2(低)</td><td>―</td></tr>
+<tr><td>R-09</td><td><b>撃ち残した壁脚、不発の床脚の回収。</b>壁に届かなかった後、跳ばなかった後</td><td>壁脚 1.55 J、床脚 2.86 J が仕込まれたまま。機体は着地面の上で、向きは読めない。マイコンは知らせない</td><td class="num">3 × 3 = 9(高)</td><td>縮んだ脚は外から見える。安全ピンを横から差せる形</td><td>―</td><td>8 章の手順。近づく前に必ず脚を見る。足の前と機体の真上に体を置かない。まず棒で向きを変える。保護めがね</td><td class="num">3 × 2 = 6(中)</td><td>安全ピンを差すまでは発射しうる。手順でしか下げられない</td></tr>
+</table>
+
+<h3>試験の区画(提案)</h3>
+<figure>
+<svg viewBox="0 0 980 570" xmlns="http://www.w3.org/2000/svg" font-family="sans-serif" font-size="12.5">
+  <defs>
+    <pattern id="hz" width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="10" stroke="#e7a39b" stroke-width="4"/></pattern>
+    <marker id="z1" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0,0 L10,4 L0,8 z" fill="#d9661a"/></marker>
+  </defs>
+  <rect width="980" height="570" fill="#fff"/>
+  <text x="20" y="26" font-weight="700">上から見た図(1 m = 200 px)</text>
+  <!-- wall -->
+  <rect x="240" y="50" width="500" height="14" fill="#d8d3cb" stroke="#8a8378"/><text x="750" y="62" fill="#5b6675">壁A</text>
+  <!-- keep-out: 1.5 m deep, 2 m wide -->
+  <rect x="290" y="64" width="400" height="400" fill="url(#hz)" opacity="0.45"/>
+  <rect x="290" y="64" width="400" height="400" fill="none" stroke="#c0392b" stroke-width="2" stroke-dasharray="8 5"/>
+  <!-- landing surface 0.6-1.5 m, 1.2 m wide -->
+  <rect x="370" y="164" width="240" height="200" fill="#cfe9d8" stroke="#1f8a4c" stroke-width="2"/>
+  <text x="490" y="350" text-anchor="middle" fill="#1f8a4c" font-weight="700">着地面(壁から 0.5〜1.5 m)</text>
+  <!-- robot at 310 mm -->
+  <rect x="470" y="112" width="40" height="28" fill="#1c2430"/><text x="520" y="124" font-size="11.5">発射台と機体</text><text x="520" y="140" font-size="11.5" fill="#5b6675">足の中心から壁まで 290 mm</text>
+  <path d="M490 110 V70" stroke="#d9661a" stroke-width="2" marker-end="url(#z1)"/>
+  <path d="M478 70 C 462 140, 466 220, 483 278" fill="none" stroke="#d9661a" stroke-width="2" stroke-dasharray="6 4" marker-end="url(#z1)"/>
+  <circle cx="486" cy="284" r="6" fill="#d9661a"/><text x="500" y="280" font-size="11.5" fill="#d9661a" font-weight="700">着地の目安</text><text x="500" y="296" font-size="11.5" fill="#d9661a">壁から 約 1.1 m</text>
+  <!-- dims -->
+  <line x1="262" y1="64" x2="262" y2="464" stroke="#333"/><line x1="256" y1="64" x2="268" y2="64" stroke="#333"/><line x1="256" y1="464" x2="268" y2="464" stroke="#333"/><text x="250" y="288" text-anchor="end">2.0 m</text>
+  <line x1="290" y1="486" x2="690" y2="486" stroke="#333"/><line x1="290" y1="480" x2="290" y2="492" stroke="#333"/><line x1="690" y1="480" x2="690" y2="492" stroke="#333"/><text x="490" y="504" text-anchor="middle">左右 各 1 m(計 2 m)</text>
+  <text x="300" y="452" fill="#c0392b" font-weight="700">立入禁止の区画(カウントダウン開始から着地まで)</text>
+  <!-- operator -->
+  <circle cx="800" cy="200" r="14" fill="#1f6fb5"/><text x="822" y="196" fill="#1f6fb5" font-weight="700">操作者</text><text x="822" y="214" fill="#1f6fb5" font-size="11.5">機体の横、区画の外</text>
+  <text x="786" y="240" fill="#1f6fb5" font-size="11.5">ボタンを押して 5 s 以内にここへ</text>
+  <!-- camera -->
+  <rect x="100" y="150" width="34" height="24" fill="#5b6675"/><text x="60" y="192" font-size="11.5">カメラ(真横、240 コマ/秒)</text><text x="60" y="208" font-size="11.5" fill="#5b6675">機体から 2〜3 m</text>
+  <line x1="134" y1="162" x2="286" y2="140" stroke="#5b6675" stroke-dasharray="3 4"/>
+  <!-- spectators -->
+  <circle cx="800" cy="330" r="10" fill="#8a94a3"/><circle cx="830" cy="340" r="10" fill="#8a94a3"/><text x="850" y="340" font-size="11.5">見学者も区画の外</text>
+  <text x="20" y="534" fill="#5b6675">大きさは要求 L-EN-04(壁から手前に 2 m 以上、左右に各 1 m 以上)、着地面は L-SR-05(壁から 0.5〜1.5 m 以上)によります。</text>
+  <text x="20" y="554" fill="#5b6675">横方向の流れは計算に入っていません。最初の数回は広めに敷き、着地点を記録してから狭めます。操作者は横に立ちます。</text>
+</svg>
+<figcaption>図4-2 試験の区画。着地面は、買ったマットではなく手持ちの柔らかいもの(布団、クッションなど)です。最低の条件は<a href="11_test_plan.html#t11">試験計画書 T-11</a> にあります。着地の目安(壁から約 1.1 m、3.9 m/s、胴体から)は基準の条件での計算値です。失敗した場合はそれ以外の場所に落ちます。</figcaption></figure>
+
+<h2 id="safe">5. 「安全な状態」の定義</h2>
+<p>この機体では、<b>ソフトの SAFE は「安全な状態」ではありません</b>。SAFE は「マイコンが S1 を動かさない」という意味でしかなく、ばねが仕込まれていれば危険は残ります。人が機体をどう扱ってよいかは、下の 4 つの段階で決めます。</p>
+<figure>
+<svg viewBox="0 0 980 290" xmlns="http://www.w3.org/2000/svg" font-family="sans-serif" font-size="12.5">
+  <defs><marker id="q1" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0,0 L10,4 L0,8 z" fill="#333"/></marker></defs>
+  <rect width="980" height="290" fill="#fff"/>
+  <rect x="20" y="40" width="200" height="150" rx="10" fill="#cfe9d8" stroke="#1f8a4c" stroke-width="2"/>
+  <text x="32" y="64" font-weight="700">段階 0 安全</text>
+  <text x="32" y="88">全部のばねが伸びている</text><text x="32" y="106">電源は切、または SAFE</text>
+  <text x="32" y="136" fill="#1f8a4c">自由に持ってよい</text><text x="32" y="154" fill="#1f8a4c">保管、運搬、調整</text>
+  <text x="32" y="178" fill="#5b6675" font-size="11.5">蓄えたエネルギー 0 J</text>
+  <rect x="266" y="40" width="200" height="150" rx="10" fill="#fbe9b8" stroke="#b7791f" stroke-width="2"/>
+  <text x="278" y="64" font-weight="700">段階 1 壁脚だけ仕込み済み</text>
+  <text x="278" y="88">掛かった直後に安全ピン</text><text x="278" y="106">床脚は伸びている</text>
+  <text x="278" y="136" fill="#7a5412">胴体を持って運んでよい</text><text x="278" y="154" fill="#7a5412">足の前に体を置かない</text>
+  <text x="278" y="178" fill="#5b6675" font-size="11.5">1.55 J(構成B は 3.10 J)</text>
+  <rect x="512" y="40" width="200" height="150" rx="10" fill="#f8c9c4" stroke="#c0392b" stroke-width="2"/>
+  <text x="524" y="64" font-weight="700">段階 2 全部仕込み済み</text>
+  <text x="524" y="88">壁脚は安全ピンあり</text><text x="524" y="106">床脚は爪だけで保持</text>
+  <text x="524" y="130" fill="#7d1f16">横から胴体を持つ</text><text x="524" y="147" fill="#7d1f16">真上に顔を出さない</text><text x="524" y="164" fill="#7d1f16">5 分以内に発射台へ</text>
+  <text x="524" y="182" fill="#5b6675" font-size="11.5">4.41 J(構成B は 5.96 J)</text>
+  <rect x="758" y="40" width="200" height="150" rx="10" fill="#c0392b"/>
+  <text x="770" y="64" font-weight="700" fill="#fff">段階 3 発射できる</text>
+  <text x="770" y="88" fill="#fff">安全ピンを抜いた</text><text x="770" y="106" fill="#fff">ARMED または COUNTDOWN</text>
+  <text x="770" y="136" fill="#fff" font-weight="700">機体に触れない</text><text x="770" y="154" fill="#fff">区画の外へ出る</text>
+  <text x="770" y="178" fill="#f3c7c1" font-size="11.5">触れれば壁脚が発射する</text>
+  <g stroke="#333" stroke-width="2" fill="none"><path d="M220 100 H262" marker-end="url(#q1)"/><path d="M466 100 H508" marker-end="url(#q1)"/><path d="M712 100 H754" marker-end="url(#q1)"/></g>
+  <path d="M858 190 V236 H120 V194" fill="none" stroke="#1f8a4c" stroke-width="2" marker-end="url(#q1)"/>
+  <text x="490" y="228" text-anchor="middle" fill="#1f8a4c">発射の後、全部の脚が伸びているのを目で確かめた → 段階 0 に戻る</text>
+  <text x="20" y="266" fill="#5b6675">基準構成のマイコンは不発も撃ち残しも知らせません。縮んだままの脚があれば段階 0 ではなく、段階 2 か 3 のままとして 8 章の手順で扱います。</text>
+</svg>
+<figcaption>図5-1 人の扱い方を決める 4 つの段階。段階を上げるのは発射台のそばだけ、段階 3 にするのは発射の直前だけです。</figcaption></figure>
+<table>
+<tr><th>段階</th><th>ばね</th><th>安全ピン</th><th>マイコンの状態</th><th>してよいこと</th><th>してはいけないこと</th></tr>
+<tr><td>0 安全</td><td>全部伸びている</td><td>どちらでも</td><td>電源切、または SAFE</td><td>持つ、運ぶ、調整、USB をつなぐ</td><td>―</td></tr>
+<tr><td>1 壁脚だけ仕込み</td><td>壁脚が仕込み</td><td><b>あり</b></td><td>SAFE</td><td>胴体を持って運ぶ。床脚を仕込む</td><td>足の前に体を置く。ノーズに触れる。ピンを抜く。<b>ピンを差す前に治具から外す</b></td></tr>
+<tr><td>2 全部仕込み</td><td>床脚も仕込み</td><td><b>あり</b>(壁脚)</td><td>SAFE</td><td>横から胴体を持って発射台に置く</td><td>真上に顔や手を出す。電源を入れ直す。5 分を超えて置く。<code>jog 1</code></td></tr>
+<tr><td>3 発射できる</td><td>全部仕込み</td><td><b>なし</b></td><td>ARMED、COUNTDOWN</td><td>スタートボタンを押す。区画の外へ出る</td><td>機体に触れる。位置を直す(直すならピンを戻して段階 2 へ)</td></tr>
+</table>
+
+<h2 id="cock">6. 仕込みの手順と、手と顔の位置</h2>
+<figure>
+<svg viewBox="0 0 980 480" xmlns="http://www.w3.org/2000/svg" font-family="sans-serif" font-size="12.5">
+  <defs>
+    <pattern id="hr" width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="10" stroke="#e58d83" stroke-width="4"/></pattern>
+    <marker id="k1" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0,0 L10,4 L0,8 z" fill="#1f6fb5"/></marker>
+  </defs>
+  <rect width="980" height="480" fill="#fff"/>
+  <text x="20" y="26" font-weight="700">(a) 床脚の仕込み(横から見た図。てこ式の治具は提案で、未設計)</text>
+  <!-- base -->
+  <rect x="40" y="356" width="470" height="14" fill="#c9b79a" stroke="#8a7a5c"/><text x="46" y="388" fill="#5b6675" font-size="11.5">治具の台(板)</text>
+  <!-- post + lever -->
+  <rect x="70" y="226" width="16" height="130" fill="#c9b79a" stroke="#8a7a5c"/>
+  <circle cx="78" cy="232" r="6" fill="#fff" stroke="#333" stroke-width="2"/>
+  <path d="M78 232 L470 250" stroke="#8a7a5c" stroke-width="12" stroke-linecap="round"/>
+  <text x="284" y="228" fill="#5b6675" font-size="11.5">てこの腕 400 mm</text>
+  <!-- robot -->
+  <rect x="140" y="250" width="100" height="62" rx="5" fill="#eef1f5" stroke="#333" stroke-width="1.5"/><text x="156" y="286">胴体</text>
+  <rect x="182" y="312" width="16" height="32" fill="#c9d0da" stroke="#333"/><rect x="158" y="344" width="64" height="8" fill="#1c2430"/>
+  <rect x="240" y="270" width="46" height="22" fill="#fbe5d6" stroke="#d9661a"/><text x="292" y="286" font-size="11.5" fill="#d9661a">壁脚(安全ピンあり)</text>
+  <text x="96" y="334" font-size="11.5" fill="#5b6675">床足</text>
+  <!-- red zone above -->
+  <rect x="120" y="60" width="150" height="150" fill="url(#hr)" opacity="0.55"/><rect x="120" y="60" width="150" height="150" fill="none" stroke="#c0392b" stroke-width="2" stroke-dasharray="7 4"/>
+  <text x="195" y="96" text-anchor="middle" fill="#7d1f16" font-weight="700" stroke="#fff" stroke-width="3" paint-order="stroke">機体の真上</text>
+  <text x="195" y="116" text-anchor="middle" fill="#7d1f16" font-weight="700" stroke="#fff" stroke-width="3" paint-order="stroke">顔・手を出さない</text>
+  <text x="195" y="150" text-anchor="middle" fill="#7d1f16" font-size="11.5" stroke="#fff" stroke-width="3" paint-order="stroke">外れると機体が</text>
+  <text x="195" y="166" text-anchor="middle" fill="#7d1f16" font-size="11.5" stroke="#fff" stroke-width="3" paint-order="stroke">約 0.5 m 跳ぶ</text>
+  <!-- hand and head -->
+  <circle cx="462" cy="236" r="12" fill="#1f8a4c"/><text x="440" y="212" fill="#1f8a4c" font-weight="700">手はここ</text>
+  <path d="M462 262 V300" stroke="#1f6fb5" stroke-width="2" marker-end="url(#k1)"/><text x="452" y="308" fill="#1f6fb5" font-size="11.5" text-anchor="end">押す 約 28 N</text>
+  <circle cx="440" cy="110" r="22" fill="#cfe9d8" stroke="#1f8a4c" stroke-width="2"/><text x="440" y="114" text-anchor="middle" fill="#1f8a4c" font-weight="700">顔</text>
+  <text x="372" y="56" fill="#1f8a4c" font-size="11.5">顔は機体の真上から</text><text x="372" y="72" fill="#1f8a4c" font-size="11.5">外れた位置(腕の長さ)</text>
+  <text x="40" y="412" fill="#333">てこの比 100 : 400 なら、手の力は 112 × 100 ÷ 400 = 28 N。</text>
+  <text x="40" y="432" fill="#333">腕が機体の上をふさぐので、外れても機体は腕で止まります。</text>
+  <text x="40" y="452" fill="#5b6675">治具ができるまで、ばねを入れた仕込みはしません。</text>
+  <line x1="530" y1="20" x2="530" y2="466" stroke="#d9dee6"/>
+  <!-- panel b: top view wall leg with push-plate jig -->
+  <text x="550" y="26" font-weight="700">(b) 壁脚の仕込み(上から見た図。治具は提案で、未設計)</text>
+  <!-- line of fire -->
+  <polygon points="872,150 962,110 962,340 872,300" fill="url(#hr)" opacity="0.55"/>
+  <polygon points="872,150 962,110 962,340 872,300" fill="none" stroke="#c0392b" stroke-width="2" stroke-dasharray="7 4"/>
+  <text x="918" y="196" text-anchor="middle" fill="#7d1f16" font-weight="700" stroke="#fff" stroke-width="3" paint-order="stroke">足の先</text>
+  <text x="918" y="216" text-anchor="middle" fill="#7d1f16" font-weight="700" stroke="#fff" stroke-width="3" paint-order="stroke">顔・体を</text>
+  <text x="918" y="236" text-anchor="middle" fill="#7d1f16" font-weight="700" stroke="#fff" stroke-width="3" paint-order="stroke">置かない</text>
+  <!-- body, housing, jig supports -->
+  <rect x="580" y="196" width="92" height="58" rx="5" fill="#eef1f5" stroke="#333" stroke-width="1.5"/><text x="606" y="230">胴体</text>
+  <rect x="672" y="180" width="52" height="90" fill="#fbe5d6" stroke="#d9661a"/><text x="698" y="229" text-anchor="middle" font-size="11.5" fill="#8a4a12">筒</text>
+  <rect x="648" y="150" width="24" height="42" fill="#c9b79a" stroke="#8a7a5c"/><rect x="648" y="258" width="24" height="42" fill="#c9b79a" stroke="#8a7a5c"/>
+  <text x="562" y="128" font-size="11.5" fill="#5b6675">治具の受け</text><text x="562" y="144" font-size="11.5" fill="#5b6675">(筒を支える)</text>
+  <text x="560" y="322" font-size="11.5" fill="#5b6675">力は筒で受け、</text><text x="560" y="338" font-size="11.5" fill="#5b6675">股サーボに通さない</text>
+  <line x1="724" y1="206" x2="790" y2="206" stroke="#8a94a3" stroke-width="4"/><line x1="724" y1="244" x2="790" y2="244" stroke="#8a94a3" stroke-width="4"/>
+  <!-- foot with rubber, nose -->
+  <rect x="790" y="186" width="10" height="78" fill="#1c2430"/><rect x="800" y="220" width="8" height="10" fill="#d9661a"/>
+  <text x="740" y="352" font-size="11.5" text-anchor="middle">壁足(ゴムの面)</text><line x1="772" y1="340" x2="793" y2="266" stroke="#333"/>
+  <text x="712" y="126" font-size="11.5" fill="#d9661a">ノーズ(押さない)</text><line x1="778" y1="131" x2="803" y2="218" stroke="#d9661a"/>
+  <!-- pinch -->
+  <rect x="726" y="184" width="62" height="82" fill="url(#hr)" opacity="0.55"/><rect x="726" y="184" width="62" height="82" fill="none" stroke="#c0392b" stroke-width="1.5" stroke-dasharray="5 3"/>
+  <text x="757" y="286" text-anchor="middle" fill="#7d1f16" font-size="11.5" font-weight="700">はさまれ</text><text x="757" y="302" text-anchor="middle" fill="#7d1f16" font-size="11.5">指を入れない</text>
+  <!-- push plate with nose relief -->
+  <rect x="800" y="170" width="14" height="44" fill="#c9b79a" stroke="#8a7a5c"/><rect x="800" y="236" width="14" height="44" fill="#c9b79a" stroke="#8a7a5c"/><rect x="814" y="170" width="10" height="110" fill="#c9b79a" stroke="#8a7a5c"/>
+  <text x="790" y="76" font-size="11.5" fill="#5b6675">押し板(ノーズの逃げつき)</text><line x1="824" y1="81" x2="819" y2="169" stroke="#8a7a5c"/>
+  <!-- hand -->
+  <circle cx="852" cy="225" r="11" fill="#1f8a4c"/>
+  <path d="M846 320 V244" stroke="#1f8a4c" stroke-width="1.5"/>
+  <text x="800" y="336" fill="#1f8a4c" font-weight="700">手は押し板の後ろ</text><text x="800" y="353" fill="#1f8a4c" font-size="11.5">68 N、行程 35 mm</text>
+  <!-- safety pin -->
+  <line x1="700" y1="88" x2="700" y2="186" stroke="#c0392b" stroke-width="3"/><rect x="688" y="62" width="44" height="26" fill="#c0392b"/><text x="696" y="80" fill="#fff" font-size="11.5">旗</text>
+  <text x="560" y="74" font-size="11.5" fill="#c0392b" font-weight="700">安全ピンは掛かってから</text><text x="560" y="90" font-size="11.5" fill="#c0392b">横から差す</text>
+  <text x="550" y="392" fill="#333">安全ピンを入れたままでは爪が開かず、仕込めません(CAD の設計メモ)。</text>
+  <text x="550" y="412" fill="#333">ピンを抜いて押し、カチッと掛かったら、押し板を離す前にピンを差します。</text>
+  <text x="550" y="432" fill="#5b6675">ピンを差すまでは、ノーズを約 6 N で押せば発射します。</text>
+  <text x="550" y="452" fill="#5b6675">脚を機体から外して仕込む方法もあります(股サーボに力がかからない)。</text>
+</svg>
+<figcaption>図6-1 仕込みのときの手と顔の位置。赤い斜線が、体を置いてはいけない場所です。(a) 床脚は機体の真上、(b) 壁脚は足の先と、足と筒の間です。緑が手と顔を置く場所です。治具は 2 つとも提案で、まだ設計されていません(<a href="08_assembly.html">組立手順書</a> 11 章の図と同じ考え方です)。</figcaption></figure>
+
+<ol class="steps">
+<li><b>準備。</b>立ち会う全員が保護めがねを掛けます。機体は段階 0(全部のばねが伸びている)。発射台と治具は区画の中、足の中心が壁から 290 mm(初期値)になる位置に置いておきます。</li>
+<li><b>電源を入れる。</b>壁脚の振れる範囲に指を置かずにスイッチを入れます。S1 が保持の位置、壁脚がストッパ(下向き 25.8°)に当たって止まり、LED が 1 秒に 1 回光る(SAFE)ことを確かめます。<b>このあと発射が終わるまで、電源を入れ直しません。</b></li>
+<li><b>壁脚を仕込む。</b>安全ピンは抜いた状態で始めます(入れたままでは爪が開かず、仕込めません)。壁脚の筒を治具の受けに当て、<b>押し板でゴムの面を押します</b>(最大 68 N、行程 35 mm)。ノーズは押しません。足と筒の間に指を入れません。足の先に顔や体を置きません。</li>
+<li><b>すぐに安全ピンを差す。</b>カチッと掛かったら、押し板を当てたまま、<b>ほかの何よりも先に安全ピンを横から差します</b>。旗が見えることを確かめてから押し板を離します(段階 1)。</li>
+<li><b>床脚を仕込む。</b>機体を治具に置き、てこで押します(手で約 28 N、行程 40 mm)。顔は真上から外します。掛かった音と手応えを確かめ、てこをゆっくり戻します。足が戻ってこなければ掛かっています(段階 2)。時刻を書きます。ここから 5 分以内に発射します。</li>
+<li><b>発射台に置く。</b>胴体を横から持ち、発射台(前傾 20°)の案内柱に沿わせて床足を台の縁の中に置きます。壁との平行を当てで合わせます。指で軽く押して倒れないこと、<b>壁脚がストッパに当たっていること</b>を確かめます。USB はつながない状態にします。</li>
+<li><b>区画を確かめる。</b>区画の中に自分以外がいないこと、着地面の位置、カメラの録画を、声に出して確かめます。</li>
+<li><b>安全ピンを抜く。</b>横から(足の前に手を出さずに)抜き、発射台のピン置きに差します。本数を数えます(段階 3)。<b>ここから先は機体に触れません。</b></li>
+<li><b>アームして発射する。</b>アームスイッチを入れ、手を離して LED が点灯に変わるのを待ちます。スタートボタンを押し、5 秒のカウントダウンの間に区画の外へ出ます。</li>
+<li><b>着地の後。</b>機体が止まるのを待ち、<b>離れた所から、床脚と壁脚が両方伸びていることを目で確かめてから</b>近づきます(段階 0)。マイコンは不発も撃ち残しも知らせません。どちらかの脚が縮んだままのときは、8 章の手順に従います。</li>
+</ol>
+<div class="note"><b>rev.1 の本書との違い。</b>rev.1 では、壁脚を「足を台に当て、胴体の横を持って押す」と書いていました。その方法では力が股サーボを通り、ノーズにも触れやすいので、CAD の設計メモと組立手順書に合わせて、治具で押す方法に改めました。</div>
+<div class="warn"><b>途中でやめるとき。</b>段階 3(ピンを抜いた後)でやめるなら、アームスイッチを切り、<b>先に安全ピンを戻してから</b>機体に触れます。段階 2 でやめるなら、治具の上(てこを下ろした状態)でアームして <code>jog 1 20</code> で床脚を撃つか、通常の手順で発射して抜きます。仕込んだまま保管しません。</div>
+
+<h2 id="rules">7. 運用の決まり</h2>
+<div class="grid g2">
+<div class="card">
+<h4>いつでも守ること</h4>
+<ol>
+<li>仕込みと発射に立ち会う全員が、保護めがねを掛ける(L-SR-01)。</li>
+<li>仕込んだ足の進む先と、機体の真上に、顔や手を置かない(L-SR-03)。</li>
+<li>ばねを入れた仕込みは治具で行う。手で直接押さない。</li>
+<li>壁脚は、掛かったらすぐ安全ピンを差す。抜くのは発射台の上で、最後(L-SR-02)。</li>
+<li>安全ピンを抜いた機体には触れない。</li>
+<li>仕込んだまま 5 分を超えて置かない。仕込んだまま保管・運搬しない(発射台までは除く)。</li>
+<li>仕込んだ状態で電源を入れ直さない。USB で <code>jog 1</code> を送らない。</li>
+<li>ひとりで試験しない(2 人以上。1 人は区画と時間を見る)。</li>
+</ol>
+</div>
+<div class="card">
+<h4>試験の進め方</h4>
+<ol>
+<li>ばねを入れる前に、ばね無しの通し(09 の 14 章)を済ませる。ソフトや設定を変えたら、ばね無しでやり直す。</li>
+<li>試験計画のゲート(<a href="11_test_plan.html">11 の 2 章</a>)を飛ばさない。最初の跳躍は糸でつなぐ(L-SR-09)。</li>
+<li>区画(図 4-2)に人がいないことを声に出して確かめてから、ピンを抜く。</li>
+<li><b>着地: 柔らかい着地面と犠牲バンパを必ず使う。</b>最終計算では、壁を蹴った後の機体は約 3.7 m/s で胴体から落ちます(着地の制御はしません)。手持ちの布団・クッションを T-11 の条件で重ね、胴体の下面の角と電池トレーの後端に EVA スポンジ(K-36)の切れ端を犠牲バンパとして貼ります(提案。追加の購入なし)。つぶれたり、はがれたりしたら次を撃つ前に貼り替えます。</li>
+<li>発射ごとに、止め輪、壁脚の受け棚、股のストッパのゴム、ガイドパイプと壁脚のガイドピンの曲がり(B-8)、犠牲バンパ、爪の首、鋼ナットの浮き、足のゴム、ホーンの合いマークを見る(9 章の点検表)。</li>
+<li>10 回ごとに、解除力、シアの首の白化、ナットの面の圧痕、ベアリングとサーボの引っかかりを確かめる。</li>
+<li>発射の後に縮んだままの脚があったら、8 章の手順以外のことをしない。</li>
+<li>電池の充電は、その電池と一緒に借りた充電器で行い、そばに人がいるときだけ行う(L-SR-07)。電池の種類を確かめるまで充電しない。</li>
+</ol>
+</div>
+</div>
+
+<h2 id="recover">8. 不発と撃ち残しの処置</h2>
+<table>
+<tr><th>場面</th><th>見分け方</th><th>手順</th></tr>
+<tr><td><b>床脚の不発</b>(カウントダウンが終わったのに跳ばない)</td><td>機体が発射台の上に残っている。マイコンは知らせない(離床検出線を付けた場合だけ断続音と <code>F_MISFIRE</code>)</td><td><ol><li>30 秒待ちます(半掛かりの爪が遅れて外れることがあるため。時間は提案)。S1 の指令から約 1.6 s 後に S1 が保持位置へ戻り、S2 が脱力します。この動きで発射することもありえます。</li><li>機体の真上と足の前を避け、横から近づきます。アームスイッチを切ります。</li><li><b>壁脚の安全ピンを横から戻します。</b></li><li>機体を横から持って治具に移し、てこを下ろします。</li><li>アームして <code>jog 1</code> で S1 を解除側へ動かし、治具の上で床脚を撃ちます。撃てなければ、てこで押さえたまま S1 のホーンを外し、棒で爪の尾を押します。</li><li>原因(解除力、S1 の固定、クランクの位置)を調べるまで、次の発射をしません。</li></ol></td></tr>
+<tr><td><b>壁脚の撃ち残し</b>(壁に届かなかった、当たったのに伸びなかった)</td><td>壁脚が縮んだまま。機体は着地面の上。<b>目で見て判断する</b>(マイコンは知らせない)</td><td><ol><li>機体が止まるまで待ちます。</li><li>壁脚の足がどちらを向いているかを離れて見ます。足の前に回りません。</li><li>足が自分の方を向いているなら、長さ 500 mm 以上の棒で胴体を押して向きを変えます。</li><li>横か後ろから手を伸ばし、<b>安全ピンを差します</b>。旗を確かめます。</li><li>ピンが差せない向きなら、棒の先でノーズを押して、その場で撃ちます(足の前に誰もいないこと)。</li><li>ピンを差したら、胴体を持って治具へ運びます。発泡材に向けてピンを抜き、棒でノーズを押して撃ちます。</li></ol></td></tr>
+<tr><td><b>脚が伸びているかどうか、離れた所から分からない</b></td><td>機体が裏返っている、着地面に埋もれている</td><td>縮んでいるものとして扱います。上の「壁脚の撃ち残し」の 2 から行います。</td></tr>
+<tr><td><b>着地の後、マイコンが止まっている</b>(LED が光らない)</td><td>LED 消灯</td><td>脚が両方伸びていれば段階 0。縮んでいる脚があれば、上の該当する手順で扱います(マイコンが止まっていても、ばねは同じです)。</td></tr>
+</table>
+<p>IMU や離床検出線のオプションを付けた場合は、マイコンが断続音で知らせます。その場合も、警報の解除(USB の <code>ack</code>)は<b>脚が全部伸びたのを目で確かめてから</b>行います。警報が鳴っていないことは、脚が伸びていることの証拠にはなりません。</p>
+
+<h2 id="checklist">9. 発射前点検表</h2>
+<p>発射のたびに上から順に確かめます。19 番だけは発射の後に行います。記録用紙は <a href="11_test_plan.html#record">試験計画書 6 章</a> にあります。</p>
+<table>
+<tr><th class="num">番号</th><th>確かめること</th><th>方法</th><th>関連</th><th>良</th></tr>
+<tr><td class="num">1</td><td>立ち会う全員が保護めがねを掛けている</td><td>目視、声かけ</td><td>L-SR-01</td><td>□</td></tr>
+<tr><td class="num">2</td><td>区画、着地面、壁の前に物や人が無い。着地面がずれていない</td><td>目視</td><td>L-SR-05、L-EN-04、O-06</td><td>□</td></tr>
+<tr><td class="num">3</td><td>床脚の止め輪とゴム座金が 3 本とも付いている。壁脚の受け棚とゴムに割れ・はがれが無い</td><td>目視、指で押す</td><td>F-02、W-01</td><td>□</td></tr>
+<tr><td class="num">4</td><td>シアの首、舌、胴体の耳に白化やひびが無い。鋼ナットが浮いていない</td><td>目視(明るい所で)</td><td>L-02、L-07、F-03、B-01</td><td>□</td></tr>
+<tr><td class="num">5</td><td>足が自重でなめらかに動く(仕込む前)。壁脚のガイドパイプが曲がっていない。ラッチ軸のベアリングが回る</td><td>手で動かす</td><td>F-04、G-01、H-03、L-08</td><td>□</td></tr>
+<tr><td class="num">6</td><td>足のゴムがはがれていない。足と壁を拭いた</td><td>目視、布</td><td>W-03、W-04</td><td>□</td></tr>
+<tr><td class="num">7</td><td>サーボの固定とホーンの合いマークがずれていない</td><td>目視</td><td>H-02、H-04</td><td>□</td></tr>
+<tr><td class="num">8</td><td>電池がバンドで固定され、位置の印とずれていない。基板、コネクタが固定されている</td><td>指で押す、目視</td><td>B-03、E-06、P-04</td><td>□</td></tr>
+<tr><td class="num">9</td><td>電池電圧(6.6 V より上。提案)</td><td>テスター(監視を付けた場合は <code>stat</code>)。テスターが無ければ、充電してからの発射回数を書く</td><td>E-02</td><td>□</td></tr>
+<tr><td class="num">10</td><td>電源を入れた。S1 が保持、LED が 1 秒に 1 回。壁脚がストッパに当たり、指で持ち上げて離すと戻る</td><td>目視</td><td>L-05、S-01、H-03、H-06</td><td>□</td></tr>
+<tr><td class="num">11</td><td>パラメータ(<code>stopBody</code>、<code>press</code>)が測った値と合っている。ストッパのゴムに切れ・はがれが無い</td><td><code>show</code>、用紙と照合</td><td>S-05、S-02、H-08、H-09</td><td>□</td></tr>
+<tr><td class="num">12</td><td>壁脚を治具で仕込み、すぐ安全ピンを差した。旗が見える</td><td>目視</td><td>L-SR-02、O-05</td><td>□</td></tr>
+<tr><td class="num">13</td><td>床脚を治具で仕込んだ。時刻を書いた(5 分以内に発射)</td><td>時計</td><td>L-02、O-03</td><td>□</td></tr>
+<tr><td class="num">14</td><td>発射台の前傾、壁までの距離、壁との平行。発射台がすべらない。機体を軽く押しても倒れない</td><td>分度器(またはスマートフォンの傾斜計)、定規、当て、指</td><td>W-02、P-01、P-02、L-PR-02</td><td>□</td></tr>
+<tr><td class="num">15</td><td>USB を抜いた。カメラが録画中</td><td>目視</td><td>―</td><td>□</td></tr>
+<tr><td class="num">16</td><td>区画に自分以外がいない(声に出す)</td><td>目視、声かけ</td><td>L-SR-05</td><td>□</td></tr>
+<tr><td class="num">17</td><td>安全ピンを横から抜いた。ピン置きの本数が合っている</td><td>数える</td><td>T-04、O-02</td><td>□</td></tr>
+<tr><td class="num">18</td><td>アームスイッチを入れ、LED が点灯に変わった。スタートを押して区画の外へ</td><td>目視</td><td>L-SR-04</td><td>□</td></tr>
+<tr><td class="num">19</td><td>(着地の後)床脚と壁脚が両方伸びているのを、離れた所から見た</td><td>目視</td><td>W-05、R-09</td><td>□</td></tr>
+</table>
+
+<h2 id="open">10. 未解決の項目と、次に見直す時期</h2>
+<table>
+<tr><th>項目</th><th>いまの状況</th><th>決め方</th></tr>
+<tr><td>床脚の安全ピン</td><td>設計に無い。L-01、L-05、S-01、R-02 の対策として勧める</td><td>胴体側の受けを設計する(<a href="04_design.html">詳細設計</a>)。付くまでは「電源 → 仕込み」の順と 5 分の上限で運用</td></tr>
+<tr><td>仕込み治具</td><td>提案のみ。未設計(床脚のてこ、壁脚の押し板と受け)。<a href="12_plan_review.html">開発計画・DR</a> の A-3</td><td>ばねを入れる前(G1 の前)に作る。板と角材とボルトで作れる(金属加工なし)。ばね 1 本で試してから使う</td></tr>
+<tr><td>接触トリガの作動荷重</td><td>CAD rev.2 の計算は 6.1 N(印刷誤差で 7.4 N)。上限は 7.5 N(ファクトシート 14節)で、誤差が出ると余裕はほとんど無い</td><td>T-02、T-09 で実測(7.5 N 以下)。軽すぎる場合の誤発射も T-06 で見る</td></tr>
+<tr><td>鋼ナットの接着と面の圧痕、ベアリングの傷み</td><td>未試験。693ZZ の静定格(約 200 N)は未確認</td><td>T-02 の保持試験と T-03 の 20 回で見る</td></tr>
+<tr><td>床脚の止め輪、壁脚の受け棚</td><td>床脚は溝の無いパイプ上の止め輪のまま。壁脚の棚は新しい構造で未試験。ゴム t4 は手配できるか未確認</td><td><a href="08_assembly.html">組立手順</a> で決め、T-03 で確かめる</td></tr>
+<tr><td>股のストッパの固さと強さ、脚の浮き</td><td>CAD rev.2.2 で柔らかい NBR に決めた(見積り 23〜67 N·m/rad)。設計モーメント 4 N·m に対し最終計算の最大 3.0 N·m。ゴムの実物の固さは未測定。床脚が伸び切る瞬間の浮きは粗い見積り</td><td>T-05 で固さと角度、T-06 の動画で浮きと戻り、T-10 の 1 回ごとにゴムとガイドパイプを見て、H-03、H-06、H-09 を付け直す</td></tr>
+<tr><td>壁脚ガイドピンの横力(新規)</td><td>最終計算で足先の横力が最大 102 N。CAD の確認値 49.8 N の約 2 倍。比例させるとピンは約 393 MPa、余裕 2.60 → 約 1.27(許容 500 MPa は仮定)</td><td>CAD で横力の時刻と脚の伸びを確かめて計算し直す(開発計画の B-8)。それまで T-10 では毎回ピンを点検する</td></tr>
+<tr><td>S2 の保持ゲイン</td><td>PWM では変えられない。最終計算では高さへの効きは小さい(ゲイン 0〜15 で +36〜+41 mm)</td><td>ICS USB アダプタがあればサーボの設定で下げる(<a href="09_control_electrical.html#compliant">09 の 7 章</a>)</td></tr>
+<tr><td>IMU を付けるかどうか</td><td>基準は IMU なし。許せるピッチ角速度は −0.5〜+1 rad/s(最終計算)。±3 rad/s の場合、IMU で 31 % → 73 %</td><td>T-07 の結果で決める(±1 rad/s を超え、電池トレーの調整でも直らなければ付ける)</td></tr>
+<tr><td>代用の着地面と犠牲バンパ</td><td>厚さ、広さ、材料が決まっていない。最終計算では蹴った後に約 3.7 m/s で胴体から落ちる</td><td>T-11 の最低条件と落下の確認。胴体の最初に当たる面に EVA の犠牲バンパを貼る(7 章)</td></tr>
+<tr><td>発射台のすべり</td><td>水平分力 38 N(前傾 20°)。台の裏のすべり止めは未設計</td><td>すべり止めゴムかおもり。T-06 の動画で見る</td></tr>
+<tr><td>借用の電池の種類</td><td>未確認(Ni-MH か LiPo か、電圧、容量、コネクタ)</td><td>借りた時点で確かめ、R-07 と H-05 を付け直す</td></tr>
+<tr><td>仕込んだまま置ける時間(5 分)</td><td>提案。根拠となる測定が無い</td><td>T-02 の保持試験(150 N、10 分)の結果で決める</td></tr>
+<tr><td>プリント材料</td><td>CAD の計算は PETG。Adventurer 3 での PETG は公式対応が未確認(L-DC-04 は PLA または ABS)</td><td>材料が決まったら、L-02、B-01、W-01 の点数を付け直す</td></tr>
+<tr><td>電源投入時、パルス停止時のサーボの動き</td><td>未確認</td><td>T-05 で、ばね無しで観察</td></tr>
+<tr><td>横方向の流れ、片当たり</td><td>平面モデルに無い</td><td>T-10 の最初の数回で着地点を記録し、区画を見直す</td></tr>
+</table>
+<p><b>見直す時期:</b> (1) 部品が届いて質量と解除力を測った後、(2) T-03(台上の発射)の後、(3) 最初の壁蹴り(T-10)の後、(4) IMU を付けると決めたとき、(5) 構成B に進む前。見直しでは、O と D の点数を実測に合わせて付け直し、新しく見つかった壊れ方を足します。</p>
+
+</main>
+</body>
+</html>

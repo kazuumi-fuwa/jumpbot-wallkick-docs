@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>WK-L 壁蹴りジャンプロボット(KRSサーボ+Arduino UNO R4 案)</title><link rel="stylesheet" href="style.css"></head><body>
+<header class="top"><h1>WK-L(KRSサーボ+Arduino UNO R4 案)</h1><p>壁蹴りジャンプロボット 設計資料一式 — 概要</p></header>
+<nav class="toc"><a class="here" href="index.html">概要</a><a href="01_requirements.html">要求仕様</a><a href="02_concepts.html">機構案</a><a href="03_selection.html">選定</a><a href="04_design.html">詳細設計</a><a href="05_calculations.html">設計計算書</a><a href="06_drawings.html">図面・CAD</a><a href="07_bom_cost.html">部品表・見積</a><a href="08_assembly.html">組立手順</a><a href="09_control_electrical.html">制御・電装</a><a href="10_fmea_safety.html">FMEA・安全</a><a href="11_test_plan.html">試験計画</a><a href="12_plan_review.html">開発計画・DR</a><a href="https://github.com/kazuumi-fuwa/jumpbot/blob/1a1d99c7241d0675ba1b79dd56a34640675f9a07/WallKick_QDD/docs/index.html">前案WK-1(QDD)</a></nav>
+<main>
+
+<h2>結論</h2>
+<div class="card">
+<p>跳ぶ力は<b>圧縮ばね</b>にためます。真下向きの床脚と、壁へ向けた壁脚の2本を手で仕込み、床脚はサーボで、壁脚は<b>足先が壁に触れた力そのもの</b>で発射します。</p>
+<ul>
+<li>KRS-3304は2個使います。S1が床脚の掛け金を外し、S2が壁脚を、ゴムを挟んだ角度のストッパへ軽く押し付けます。4個借りられるので、残り2個は予備です。</li>
+<li>サーボで直接跳ぶ案は、4個を理想的に使っても上昇が約9 cm(脚の伸び40 mm)で、成り立ちませんでした。</li>
+<li>壁に触れている時間は約25 msで、サーボへの指令では間に合いません。そのため壁脚の発射に電子制御を使いません。</li>
+<li>金属加工は0点です。3Dプリント8種9個と市販品・借用品30品目で作ります(CAD rev.2.2。前案は74品目)。</li>
+</ul>
+</div>
+<div class="grid g2">
+<figure><img src="img/cad_cocked_stand_iso.png" alt="WK-L 構成A"><figcaption>構成A(床脚+前の壁脚)を発射台に載せた状態のCAD。右の緑の足が壁脚、黄色が壁に触れて発射させるノーズ、左の青い箱が釣り合いを取る電池です。</figcaption></figure>
+<figure><img src="img/sim_f_wallkick.gif" alt="壁蹴りのシミュレーション(最終)"><figcaption>CAD rev.2.2 の質量と寸法(438.5 g)を使った最終の平面シミュレーションです。壁に触れた直後に壁脚が伸び、機体が上向きに押し返されるところを見てください。</figcaption></figure>
+</div>
+<div class="kpi">
+  <div><b>438.5 g</b><span>構成Aの質量(CAD rev.2.2、電池78 g込み)。目標420 gを18.5 g超過</span></div>
+  <div><b>604 mm</b><span>垂直跳びの最高点(計算。効率55 %なら505、80 %なら671)</span></div>
+  <div><b>645 mm</b><span>壁を1回蹴った後の最高点(計算)</span></div>
+  <div><b>+41 mm</b><span>壁を蹴る効果(計算、約7 %)</span></div>
+  <div><b>約1.1〜2.1万円</b><span>構成Aの購入額(代替を全部使って10,619円、全部新品で20,795円。見込みを含む)</span></div>
+  <div><b>0 点</b><span>金属加工部品</span></div>
+</div>
+<p>最高点は床から重心までの高さで、厚さ20 mmの発射台を含みます。ばねのエネルギーの70 %が跳ぶ力になり、壁の摩擦係数が0.8という仮定での値です。据え付けは、発射の傾き20°、床脚の軸から壁面まで300 mm、股のストッパは機体角25.8°(穴30°にシム2 mm)です。計算の詳細は<a href="https://github.com/kazuumi-fuwa/jumpbot/blob/1a1d99c7241d0675ba1b79dd56a34640675f9a07/WallKick_KRS/sim/RESULTS_FINAL.md">最終シミュレーション結果</a>にあります。</p>
+
+<h2>判定(最終シミュレーション後)</h2>
+<div class="card">
+<ul>
+<li><b>作れます。壁蹴りも計算上は効きます。</b>同じ機体の垂直跳び604 mmに対し、壁を1回蹴ると645 mm(+41 mm)です。壁までの距離、摩擦、質量などを大きめにばらつかせても、計算した1500通り(300通り×乱数5系列)の96 %で垂直跳びより高くなりました。</li>
+<li><b>ただし得は小さく、実機で見分けにくいかもしれません。</b>+41 mm(約7 %)は、ばね効率の不確かさによる垂直跳びの幅(505〜671 mm、約±80 mm)より小さい値です。得そのものも効率しだいで+25〜+50 mmです。実機では、同じ日に垂直跳びと壁蹴りを10回ずつ跳び、平均の差が跳ぶたびのばらつきより十分大きいかで判断することになります。</li>
+<li><b>理想要件(連続の壁蹴り、安定した着地)は、この方式では届きません。</b>2回目の蹴りでは高さが増えず、着地は約3.7 m/sで胴体から落ちます。</li>
+<li><b>予算は少し超えます。</b>構成Aの購入額は、代替を全部使っても10,619円で、目標1万円を619円超えます。</li>
+</ul>
+</div>
+<div class="grid g2">
+<figure><img src="img/sim_f_strobe.png" alt="発射から着地まで(最終)"><figcaption>発射から着地までの計算結果(最終、基準の据え付け)。壁に当たった所で進む向きが反転し、上向きの速度が増えます(Δv<sub>z</sub> +0.33 m/s)。蹴った後の軌跡の頂点が、垂直跳びの頂点を少し超えるだけであることを見てください。</figcaption></figure>
+<figure><img src="img/sim_f_robustness.png" alt="ばらつきの計算(最終)"><figcaption>条件をばらつかせた1500通り(300通り×乱数5系列)の計算。基準方式では外乱が小さいとき99 %、大きいとき96 %で垂直跳びより高くなりますが、離床時に±3 rad/sの余計な回転を加えると31 %に落ちます。IMUで脚の向きを保つと73 %です。</figcaption></figure>
+</div>
+
+<div class="note"><b>提案(方針はユーザーが決めてください)— 段階的に進める案</b>
+<ol>
+<li><b>まず床脚だけの試験機を作る。</b>胴体L01、床足L03、爪L05 1個、発射台L07、電池トレーL08と、床脚の部品だけで跳ばし、跳んだ高さからばね効率と離床時の回転(T-06、T-07)を測ります。壁脚モジュールの代わりに約95 gのおもり(手持ちのナットなど)を股に付ければ、質量と重心が構成Aとほぼ同じになり、計算の604 mm(効率55 %で505、80 %で671)とそのまま比べられます。<br>
+費用(全部新品、<a href="07_bom_cost.html">07</a>の表の行を床脚に要る分だけ足した額): 構成Aの20,795円から、壁脚だけに使う行を引きます。焼入れシャフト1,400、ばね2本の差550(5本2,035→3本1,485。3本は1本450円の単価)、ブッシュ4個600、柔らかいゴム400、ころ1個280、ねじりばね1個150、ノーズ戻しばね150、トリガ棒200、M4ボタンボルト200、M3×20ねじ200、合計4,130円です。<b>20,795 − 4,130 = 16,665円</b>((a) 価格を確認できた行5,265円+(b) 推定11,400円)。壁脚を後で足す額は約4,130円で、ばねを別に頼むと送料550円が加わります(最初から5本買えば送料は1回)。07の4章の代替(手持ちのねじ・接着剤・端材など)はここにも効きます。</li>
+<li><b>測った効率と回転で、壁脚を足すかを決める。</b>たとえば、垂直跳び10回のばらつきが±20 mm程度に収まり、離床時の回転が±1 rad/s以内なら壁脚を足す価値があります。効率が55 %を下回る(頂点505 mm未満)と、計算上の得は+25 mm以下になり、実機で見分けるのはさらに難しくなります。</li>
+<li><b>連続の壁蹴り、着地、強化学習はシミュレーションで進める。</b>前案WK-1(QDDモータ4個)のモデル(<a href="https://github.com/kazuumi-fuwa/jumpbot/blob/1a1d99c7241d0675ba1b79dd56a34640675f9a07/WallKick_QDD/docs/index.html">WallKick_QDD</a>、壁蹴り後0.980 m、垂直跳び比+49 mm)を、ユーザーのGPUで使います。WK-1は脚をモータで動かすので、連続の蹴りと着地を制御で試せます。</li>
+</ol>
+<p>あわせて、IMUを足す選択肢があります。離床時の回転が大きい場合(±3 rad/s)の成功率が31 %から73 %へ、約2.4倍になります。足すかどうかは、これまでどおりT-07の測定で決めます。</p>
+</div>
+
+<h2>どこまで確かか</h2>
+<div class="warn">
+<ul>
+<li>高さと成功率はすべて<b>計算値</b>です。<b>実機は未製作で、試験は1つも行っていません。</b>計算は横から見た平面の動きだけで、左右の傾きやひねりは入っていません。</li>
+<li>必須要件の「床から跳び、壁を1回蹴って上へ行く」は計算上成り立ちます(外乱小99 %、外乱大96 %で垂直跳びより高い)。+30 mm以上になるのは外乱大で46 %です。</li>
+<li><b>弱点は離床時の回転です。</b>機体が±3 rad/sまで余計に回ると31 %に落ちます。計算では−0.5〜+1 rad/sに収まれば垂直跳びを上回ります。最初のジャンプ試験(T-07)で回転を測り、±1 rad/sを超えるなら重心を直すかIMUを足します。</li>
+<li><b>連続の壁蹴りはできません。</b>将来の研究課題とし、上の提案のとおりWK-1のモデルで計算します。</li>
+<li><b>着地の制御はしません。</b>約3.7 m/sで胴体から落ちる計算なので、クッションなどで受けます。</li>
+<li>壁を蹴る瞬間、股のストッパに最大3.0 N·m(設計値4 N·m)、壁脚の足先に脚と直角な力が最大102 Nかかる計算です。102 NはCADの強度確認で使った横力49.8 Nの約2倍です。単純に比例させると、壁脚のガイドピンの余裕は2.60から<b>約1.27</b>に下がります。成り立つ見込みですが余裕は小さく、確かめ直しが残っています(<a href="12_plan_review.html">12</a>の未解決事項B-8)。実物では最初に壊れうる場所です。</li>
+<li>Arduinoのスケッチはコンパイルしていません。</li>
+</ul>
+</div>
+<figure><img src="img/sim_f_setup_window.png" alt="据え付けの許容範囲"><figcaption>据え付けの許容範囲(最終)。壁までの距離と発射の傾きをずらしたとき、垂直跳びを上回るかを色で示しています。1項目ずつなら、壁までの距離は±60 mm、傾きは−6〜+2°の範囲で上回ります。</figcaption></figure>
+
+<h2>費用</h2>
+<table>
+<tr><th>構成A・サーボ、Arduino、電池、アダプタは借用(CAD rev.2.2)</th><th>金額</th></tr>
+<tr><td>(a) 価格を確認できた必須品</td><td class="num">6,095円</td></tr>
+<tr><td>(b) 価格を確認できていない必須品の見込み(フィラメント、ねじ、ブッシュ、焼入れシャフト、送料など)</td><td class="num">14,700円</td></tr>
+<tr><td><b>すべて新しく買う場合</b></td><td class="num"><b>20,795円</b></td></tr>
+<tr><td>手持ち品・代替を全部使った場合((a) 6,019円+(b) 推定4,600円)</td><td class="num">10,619円</td></tr>
+<tr><td>最初の注文(壁脚モジュール1組の台上試験まで)</td><td class="num">13,677円</td></tr>
+<tr><td>提案: 床脚だけの試験機(全部新品、上の提案1)</td><td class="num">16,665円</td></tr>
+<tr><td>構成Bにする追加(予算の外)</td><td class="num">3,524円</td></tr>
+</table>
+<p>代替を全部使っても目標1万円を619円超えます。超えた分は、壁脚の焼入れシャフト、股ストッパの柔らかいゴム、床脚の安全ピンで、どれも計算の余裕を1以上にするための部品なので外していません。収めるには、未確認の行の実際の価格が見込みより安いこと、または予算の相談が要ります。品目ごとの内訳は<a href="07_bom_cost.html">部品表・見積</a>にあります。</p>
+
+<h2>最初にやること</h2>
+<ol class="steps">
+<li><b>借りた物を確認します。</b>電池の電圧(サーボは6〜7.4 V用で、満充電8.4 Vの2S LiPoは直結できません)、サーボの出力軸と取付穴の寸法、アダプタがサーボ設定用のICS USBアダプタかどうかを見ます。</li>
+<li>採寸した値を <code>cad/params.py</code> に入れ、はめあいの試し刷りをします。</li>
+<li>脚を1本だけ作り、机の上で発射します(T-01〜T-03)。ここで掛け金が働かなければ、残りは作りません。</li>
+<li>構成Aを組み、垂直跳び、壁蹴りの順に試します。上の提案を採る場合は、先に床脚だけの試験機で垂直跳びを測り(T-06、T-07)、その結果で壁脚を足すかを決めます(<a href="11_test_plan.html">11</a>の段階ゲート G2.5)。</li>
+</ol>
+<div class="danger">仕込んだ床脚は約2.9 Jのエネルギーと112 Nの力を持ちます。電源を切っても危険は残ります。組む前に<a href="10_fmea_safety.html">FMEA・安全</a>を読み、保護めがねを着けてください。</div>
+
+<h2>資料一覧</h2>
+<table>
+<tr><th>資料</th><th>内容</th></tr>
+<tr><td><a href="01_requirements.html">01 要求仕様書</a></td><td>何ができれば完成か。要件ごとの数値と確かめ方</td></tr>
+<tr><td><a href="02_concepts.html">02 構想設計書(機構案)</a></td><td>比較した機構案の図解と、掛け金・トリガ・案内の方式比較</td></tr>
+<tr><td><a href="03_selection.html">03 機構選定書</a></td><td>採点表、選んだ理由、その後の検証で変えたこと</td></tr>
+<tr><td><a href="04_design.html">04 詳細設計書</a></td><td>部品ごとの形の理由、動作の順序、断面図</td></tr>
+<tr><td><a href="05_calculations.html">05 設計計算書</a></td><td>エネルギー、掛け金、強度、安定、はめあいの計算と安全率</td></tr>
+<tr><td><a href="06_drawings.html">06 図面・CADデータ</a></td><td>寸法入り図面6枚、STEP/STL、作り直す方法</td></tr>
+<tr><td><a href="07_bom_cost.html">07 部品表・見積書</a></td><td>必須、任意、借用に分けた一覧と、1万円に収める方法</td></tr>
+<tr><td><a href="08_assembly.html">08 組立手順書</a></td><td>印刷、組立、仕込み、発射の準備、困ったときの表</td></tr>
+<tr><td><a href="09_control_electrical.html">09 制御・電装仕様書</a></td><td>配線、ピン割当、状態遷移、スケッチの説明</td></tr>
+<tr><td><a href="10_fmea_safety.html">10 FMEA・リスクアセスメント</a></td><td>壊れ方の一覧、人への危険、発射前の点検表</td></tr>
+<tr><td><a href="11_test_plan.html">11 試験計画書</a></td><td>試験の手順、合否の基準、記録用紙</td></tr>
+<tr><td><a href="12_plan_review.html">12 開発計画・設計審査</a></td><td>工程、未解決事項、変更履歴、作らなかった文書とその理由</td></tr>
+<tr><td><a href="https://github.com/kazuumi-fuwa/jumpbot/blob/1a1d99c7241d0675ba1b79dd56a34640675f9a07/WallKick_KRS/firmware/README.md">Arduinoスケッチ</a></td><td>UNO R4用の発射プログラムと設定の説明(未コンパイル)</td></tr>
+<tr><td><a href="https://github.com/kazuumi-fuwa/jumpbot/blob/1a1d99c7241d0675ba1b79dd56a34640675f9a07/WallKick_KRS/sim/RESULTS_FINAL.md">シミュレーション結果(最終)</a></td><td>CAD rev.2.2 での最終の計算条件と結果。以前の結果(RESULTS_REV2.md など)も同じフォルダにあります</td></tr>
+</table>
+
+<h2>前案WK-1との違い</h2>
+<table>
+<tr><th></th><th>WK-1(QDDモータ4個)</th><th>WK-L(この案)</th></tr>
+<tr><td>跳ぶ力</td><td>モータ直接駆動</td><td>手で仕込む圧縮ばね</td></tr>
+<tr><td>購入品目</td><td>74品目</td><td>30品目(借用品を含む)</td></tr>
+<tr><td>費用</td><td>機体だけで約19.4万円</td><td>約1.1〜2.1万円(借用品を除く)</td></tr>
+<tr><td>質量</td><td>2.91 kg</td><td>0.44 kg(438.5 g)</td></tr>
+<tr><td>壁蹴り1回</td><td>計算上は成立(+49 mm、0.932→0.980 m)</td><td>計算上は成立(+41 mm、604→645 mm)</td></tr>
+<tr><td>連続壁蹴り</td><td>機構としては可能。未検証</td><td>できない</td></tr>
+<tr><td>着地の制御</td><td>衝撃は吸収できるが、立った着地は未達成</td><td>しない(約3.7 m/sで胴体から落ちる)</td></tr>
+</table>
+<p>まず1回の壁蹴りを安く実証するならWK-L、連続壁蹴りを本気で狙うならWK-1の方向です。前案の資料は <a href="https://github.com/kazuumi-fuwa/jumpbot/blob/1a1d99c7241d0675ba1b79dd56a34640675f9a07/WallKick_QDD/docs/index.html">WK-1の概要</a>から読めます。</p>
+</main></body></html>

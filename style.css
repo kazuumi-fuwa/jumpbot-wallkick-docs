@@ -1,0 +1,36 @@
+:root{--ink:#1c2430;--mute:#5b6675;--line:#d9dee6;--bg:#f6f7f9;--card:#fff;--acc:#d9661a;--acc2:#1f6fb5;--ok:#1f8a4c;--warn:#b7791f;--bad:#c0392b}
+*{box-sizing:border-box}
+body{margin:0;font-family:"Yu Gothic","YuGothic","Hiragino Kaku Gothic ProN","Noto Sans JP",Meiryo,sans-serif;color:var(--ink);background:var(--bg);line-height:1.75;font-size:15.5px}
+header.top{background:#1c2430;color:#fff;padding:22px 32px}
+header.top h1{margin:0 0 4px;font-size:25px;letter-spacing:.02em}
+header.top p{margin:0;color:#c7cfda;font-size:14px}
+nav.toc{background:#fff;border-bottom:1px solid var(--line);padding:10px 32px;position:sticky;top:0;z-index:5;font-size:13.5px}
+nav.toc a{color:var(--acc2);text-decoration:none;margin-right:16px;white-space:nowrap}
+nav.toc a.here{font-weight:700;color:var(--acc)}
+main{max-width:1180px;margin:0 auto;padding:26px 32px 80px}
+h2{font-size:21px;border-left:6px solid var(--acc);padding-left:12px;margin:44px 0 14px}
+h3{font-size:17px;margin:28px 0 8px;color:#22344a}
+h4{font-size:15px;margin:18px 0 6px}
+p{margin:8px 0}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px 20px;margin:14px 0}
+.grid{display:grid;gap:16px}.g2{grid-template-columns:repeat(2,minmax(0,1fr))}.g3{grid-template-columns:repeat(3,minmax(0,1fr))}
+@media(max-width:900px){.g2,.g3{grid-template-columns:1fr}}
+table{border-collapse:collapse;width:100%;margin:10px 0;font-size:14px;background:#fff}
+th,td{border:1px solid var(--line);padding:6px 9px;vertical-align:top;text-align:left}
+th{background:#eef1f5;font-weight:700}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+figure{margin:14px 0;background:#fff;border:1px solid var(--line);border-radius:10px;padding:12px}
+figure img,figure svg{max-width:100%;height:auto;display:block;margin:0 auto}
+figcaption{font-size:13px;color:var(--mute);margin-top:8px}
+.tag{display:inline-block;font-size:12px;border-radius:999px;padding:1px 9px;border:1px solid var(--line);background:#fff;margin-right:4px}
+.tag.buy{border-color:#1f6fb5;color:#1f6fb5}.tag.print{border-color:#d9661a;color:#d9661a}.tag.cut{border-color:#6b4fa8;color:#6b4fa8}
+.tag.must{border-color:#c0392b;color:#c0392b}.tag.want{border-color:#1f8a4c;color:#1f8a4c}
+.note{border-left:4px solid var(--acc2);background:#eef5fb;padding:10px 14px;margin:12px 0;border-radius:0 8px 8px 0}
+.warn{border-left:4px solid var(--warn);background:#fdf6e6;padding:10px 14px;margin:12px 0;border-radius:0 8px 8px 0}
+.danger{border-left:4px solid var(--bad);background:#fdecea;padding:10px 14px;margin:12px 0;border-radius:0 8px 8px 0}
+.kpi{display:flex;flex-wrap:wrap;gap:12px;margin:12px 0}
+.kpi div{background:#fff;border:1px solid var(--line);border-radius:10px;padding:10px 16px;min-width:150px}
+.kpi b{display:block;font-size:22px;color:var(--acc)}.kpi span{font-size:12.5px;color:var(--mute)}
+code,.mono{font-family:Consolas,"Cascadia Mono",monospace;font-size:13px;background:#eef1f5;padding:1px 5px;border-radius:4px}
+ol.steps>li{margin:10px 0}
+small.src{color:var(--mute)}

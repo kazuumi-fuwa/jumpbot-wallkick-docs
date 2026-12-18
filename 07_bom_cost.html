@@ -1,0 +1,644 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WK-L 部品表・見積書</title>
+<link rel="stylesheet" href="style.css">
+<style>
+table.bom{font-size:12.5px;table-layout:fixed;min-width:1116px}
+table.bom .tag{white-space:nowrap;font-size:11.5px;padding:1px 7px;margin:0}
+table.bom td,table.bom th{padding:5px 6px;overflow-wrap:anywhere}
+table.bom th.num,table.bom td.num{white-space:normal}
+table.bom td.fl,td.fl{text-align:center;font-weight:700;white-space:nowrap}
+td.flP{color:#1f8a4c}td.flS{color:#1f6fb5}td.flE{color:#b7791f;background:#fdf6e6}td.flU{color:#c0392b;background:#fdecea}
+tr.unv td{background:#fffaf9}
+tr.sum td{background:#eef1f5;font-weight:700}
+tr.sumu td{background:#fdecea;color:#7a2a20}
+table.bom td.fl{white-space:normal;overflow-wrap:anywhere}
+tr.tier td{background:#22344a;color:#fff;font-weight:700}
+small.est{color:#a04a3a;font-style:italic;font-size:11.5px}
+table.tot td.num,table.tot th.num{font-size:13.5px}
+table.pp td.pimg{width:150px;padding:4px}
+table.pp td.pimg img{width:140px;height:auto;display:block;border:1px solid #d9dee6;border-radius:6px;background:#fff}
+.scroll{overflow-x:auto}
+svg .t{font-family:sans-serif;font-size:12.5px;fill:#1c2430}
+svg .ts{font-family:sans-serif;font-size:11.5px;fill:#5b6675}
+svg .tb{font-family:sans-serif;font-size:13px;font-weight:700;fill:#1c2430}
+svg .tw{font-family:sans-serif;font-size:13px;font-weight:700;fill:#fff}
+</style>
+</head>
+<body>
+<header class="top">
+  <h1>WK-L(KRSサーボ+Arduino UNO R4 案)部品表・見積書</h1>
+  <p>WK-L 構成A を1台作って撃つために買うものの一覧と費用です(CAD rev.2.2、購入額の目標 約 1 万円)。借りるもの、任意で足すものは別の表に分けました。価格は調査メモにある値だけを使い、確かめられなかった価格は「未確認」と書いて合計から分けています。機体は未製作で、数量は CAD から取りました。</p>
+</header>
+<nav class="toc">
+  <a href="index.html">概要</a><a href="01_requirements.html">要求仕様</a><a href="02_concepts.html">機構案</a><a href="03_selection.html">選定</a><a href="04_design.html">詳細設計</a><a href="05_calculations.html">設計計算書</a><a href="06_drawings.html">図面・CAD</a><a class="here" href="07_bom_cost.html">部品表・見積</a><a href="08_assembly.html">組立手順</a><a href="09_control_electrical.html">制御・電装</a><a href="10_fmea_safety.html">FMEA・安全</a><a href="11_test_plan.html">試験計画</a><a href="12_plan_review.html">開発計画・DR</a><a href="https://github.com/kazuumi-fuwa/jumpbot/blob/1a1d99c7241d0675ba1b79dd56a34640675f9a07/WallKick_QDD/docs/index.html">前案WK-1(QDD)</a>
+</nav>
+<main>
+
+<div class="warn"><b>価格についての注意。</b>この文書の価格は、部品調査メモ(PARTS_RESEARCH.md、調査日 2026-12-17)と、ファクトシート 11節(ばねの現行価格。別セッションの調査)に書かれた値だけです。各行に確度の印を付けています。<b>P</b>=商品ページ・メーカーページを読んだ値、<b>P(一覧)</b>=ショップの検索一覧ページの表示値、<b>S</b>=検索結果の抜粋のみ、<b>別調査</b>=別セッションの調査値で本書では商品ページを読んでいない値、<b>未確認</b>=価格を確かめられなかった行です。未確認の行には「推定」と書いた引当額を置きましたが、これは<b>見積ではありません</b>。合計は必ず「(a) 価格を確認できた行」と「(b) 未確認の引当(推定)」に分けて示します。発注の前に、各行の価格と在庫を商品ページで確かめてください。</div>
+
+<h2 id="summary">1. 見積の要約</h2>
+<!--GEN:kpi-->
+<div class="kpi">
+  <div><b>¥6,095</b><span>(1) 必須の購入品・構成A<br>(a) 価格を確認できた行の合計</span></div>
+  <div><b>¥14,700</b><span>(1) の (b) 価格未確認の行の引当<br><b style="font-size:13px">推定であり、見積ではありません</b></span></div>
+  <div><b>¥20,795</b><span>(a)+(b)。目標 ¥10,000 に対して<br><span style="color:#c0392b">10,795 円の超過</span></span></div>
+  <div><b>¥10,619</b><span>4 章の代替を全部使った場合<br>(a) ¥6,019+(b) 推定 ¥4,600</span></div>
+  <div><b>¥34,540</b><span>(3) 借用品を買った場合の参考額<br>(構成A。購入額には入れない)</span></div>
+</div>
+<!--/GEN:kpi-->
+<div class="danger"><b>結論: (1) 必須の購入品は、表のとおりに全部買うと 1 万円に収まりません。</b>構成A の (1) は、価格を確認できた行だけで <span class="gv" data-k="must_a">¥6,095</span>、未確認の行の引当(推定)<span class="gv" data-k="must_e">¥14,700</span> を足すと <span class="gv" data-k="must_sum">¥20,795</span> で、目標を <span class="gv" data-k="over">10,795</span> 円超えます。4 章の代替(手持ちのねじ・接着剤・端材を使う、ピンを安い袋に替える、など 11 項目)を<b>全部</b>使えた場合でも <span class="gv" data-k="t3_sum">¥10,619</span>((a) <span class="gv" data-k="t3_a">¥6,019</span>+(b) 推定 <span class="gv" data-k="t3_e">¥4,600</span>)で、目標との差は <span class="gv" data-k="t3_over">+619</span> 円です。<b>rev.2.2 で、代替を全部使っても 1 万円に収まらなくなりました</b>(rev.2 の表では ¥9,419 で内側でした)。増えたのは、壁脚の焼入れシャフト 2 本(引当 1,400 円)、股ストッパの柔らかいゴム(400 円)、床脚の安全ピン(安全ピンの行が 1 本 200 円から 2 本の式 300 円へ。安いピンの袋では φ3×50 が取れない)です。どれも計算の余裕を 1 以上にするための部品で、外していません。収めるには、未確認の行の実際の価格が引当より安いこと、または依頼者と予算を相談することが要ります。必要な部品を表から消して合わせることはしていません。</div>
+<!--GEN:three-->
+<table class="tot">
+<tr><th>区分</th><th>中身</th><th class="num">(a) 価格を確認できた行</th><th class="num">(b) 未確認の引当(推定)</th><th class="num">(a)+(b) 参考</th><th>予算 約 1 万円との関係</th></tr>
+<tr class="sum"><td>(1) 必須の購入品(構成A)</td><td>3 章。作って撃つのに買うもの。フィラメント、保護めがね、送料を含む</td><td class="num">¥6,095</td><td class="num">(推定 ¥14,700)</td><td class="num">¥20,795</td><td><span style="color:#c0392b">10,795 円の超過</span>。4 章の代替で近づける</td></tr>
+<tr><td>(2) 任意</td><td>5 章。借用品に付いてこなかった場合の品、測定器、予備、IMU、ICS、受け箱</td><td class="num">¥25,417</td><td class="num">(推定 ¥3,500)</td><td class="num">¥28,917</td><td>予算の外。1 行ずつ要否を決める(全部を買うことは想定していません)</td></tr>
+<tr><td>(2) のうち 構成B にする追加</td><td>5.6 節。後ろ壁脚 1 組ぶん(S3 は借用)</td><td class="num">¥1,424</td><td class="num">(推定 ¥2,100)</td><td class="num">¥3,524</td><td>予算の外</td></tr>
+<tr><td>(3) 借用品</td><td>6 章。サーボ 2、UNO R4、電池、充電器、ICS USB アダプタ</td><td class="num">¥34,540</td><td class="num">—</td><td class="num">—</td><td>購入しない。買った場合の参考額</td></tr>
+</table>
+<!--/GEN:three-->
+<figure>
+<!--GEN:chart-->
+<svg viewBox="0 0 1000 368" width="1000" height="368" role="img" aria-label="必須の購入品の額と 1 万円の線">
+<style>.bt{font-family:sans-serif;font-size:12.5px;fill:#1c2430}.bs{font-family:sans-serif;font-size:11.5px;fill:#5b6675}</style>
+<defs><pattern id="hat" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" fill="#fff"/><line x1="0" y1="0" x2="0" y2="6" stroke="#7b8797" stroke-width="2"/></pattern></defs>
+<text x="240" y="54" class="bt" text-anchor="end" font-weight="700">(1) 表のとおり</text>
+<rect x="250.0" y="34" width="8.3" height="30" fill="#1f6fb5"><title>サーボ小物 ¥330</title></rect>
+<rect x="259.3" y="34" width="9.2" height="30" fill="#6b4fa8"><title>電装 ¥360</title></rect>
+<rect x="269.5" y="34" width="72.1" height="30" fill="#d9661a"><title>ばね ¥2,585</title></rect>
+<rect x="342.6" y="34" width="46.7" height="30" fill="#1f8a4c"><title>ガイド・ラッチ ¥1,688</title></rect>
+<rect x="390.4" y="34" width="12.5" height="30" fill="#3a3f47"><title>ゴム・緩衝 ¥476</title></rect>
+<rect x="403.9" y="34" width="17.6" height="30" fill="#2a9d9d"><title>安全・治具・消耗品・送料 ¥656</title></rect>
+<rect x="422.4" y="34" width="414.8" height="30" fill="url(#hat)" stroke="#7b8797" stroke-width="1"><title>未確認の引当(推定) ¥14,700</title></rect>
+<text x="250" y="80" class="bs">(a) ¥6,095 +(b) 引当 推定 ¥14,700 = ¥20,795</text>
+<text x="240" y="116" class="bt" text-anchor="end" font-weight="700">段階 1 の代替まで</text>
+<rect x="250" y="96" width="144.5" height="30" fill="#5b6675"/>
+<rect x="394.5" y="96" width="266.3" height="30" fill="url(#hat)" stroke="#7b8797" stroke-width="1"><title>未確認の引当(推定) ¥9,450</title></rect>
+<text x="250" y="142" class="bs">(a) ¥5,109 +(b) 引当 推定 ¥9,450 = ¥14,559</text>
+<text x="240" y="178" class="bt" text-anchor="end" font-weight="700">段階 2 の代替まで</text>
+<rect x="250" y="158" width="118.2" height="30" fill="#5b6675"/>
+<rect x="368.2" y="158" width="225.3" height="30" fill="url(#hat)" stroke="#7b8797" stroke-width="1"><title>未確認の引当(推定) ¥8,000</title></rect>
+<text x="250" y="204" class="bs">(a) ¥4,179 +(b) 引当 推定 ¥8,000 = ¥12,179</text>
+<text x="240" y="240" class="bt" text-anchor="end" font-weight="700">段階 3 の代替まで</text>
+<rect x="250" y="220" width="170.3" height="30" fill="#5b6675"/>
+<rect x="420.3" y="220" width="129.1" height="30" fill="url(#hat)" stroke="#7b8797" stroke-width="1"><title>未確認の引当(推定) ¥4,600</title></rect>
+<text x="250" y="266" class="bs">(a) ¥6,019 +(b) 引当 推定 ¥4,600 = ¥10,619</text>
+<line x1="532.9" y1="22" x2="532.9" y2="272" stroke="#c0392b" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="538.9" y="20" class="bt" style="fill:#c0392b">購入額の目標 ¥10,000</text>
+<rect x="40" y="295" width="14" height="14" fill="#1f6fb5"/>
+<text x="60" y="307" class="bt">サーボ小物 ¥330</text>
+<rect x="275" y="295" width="14" height="14" fill="#6b4fa8"/>
+<text x="295" y="307" class="bt">電装 ¥360</text>
+<rect x="510" y="295" width="14" height="14" fill="#d9661a"/>
+<text x="530" y="307" class="bt">ばね ¥2,585</text>
+<rect x="745" y="295" width="14" height="14" fill="#1f8a4c"/>
+<text x="765" y="307" class="bt">ガイド・ラッチ ¥1,688</text>
+<rect x="40" y="317" width="14" height="14" fill="#3a3f47"/>
+<text x="60" y="329" class="bt">ゴム・緩衝 ¥476</text>
+<rect x="275" y="317" width="14" height="14" fill="#2a9d9d"/>
+<text x="295" y="329" class="bt">安全・治具・消耗品・送料 ¥656</text>
+<rect x="510" y="317" width="14" height="14" fill="url(#hat)" stroke="#7b8797"/>
+<text x="530" y="329" class="bt">未確認の引当(推定)</text>
+</svg>
+<!--/GEN:chart-->
+<figcaption>図1 (1) 必須の購入品(構成A)の額。上の棒は 3 章の表のとおりに買った場合で、色がグループ別の確認額、斜線が価格未確認の行の引当(推定)です。下の 3 本は 4 章の代替を段階ごとに重ねた場合です。赤い破線が購入額の目標 1 万円です。</figcaption>
+</figure>
+<h3>確度ごとの内訳((1) の表)</h3>
+<!--GEN:flags-->
+<table>
+<tr><th>確度</th><th>意味</th><th class="num">(1) の行数</th><th class="num">(1) 構成A の額</th></tr>
+<tr><td class="fl flP">P</td><td>商品ページ・メーカーページを読んだ</td><td class="num">3</td><td class="num">¥590</td></tr>
+<tr><td class="fl flP">P(一覧)</td><td>ショップの検索一覧ページの表示値</td><td class="num">6</td><td class="num">¥2,920</td></tr>
+<tr><td class="fl flP">P(税込はE)</td><td>税抜の記載 × 1.1 で税込にした</td><td class="num">1</td><td class="num">¥550</td></tr>
+<tr><td class="fl flS">別調査</td><td>別セッションの調査値(KRS_FACTS §11)。税抜の値に 10 % を足した</td><td class="num">1</td><td class="num">¥2,035</td></tr>
+<tr><td class="fl flU">未確認</td><td>価格を確かめられなかった(引当は推定)</td><td class="num">28</td><td class="num">(推定 ¥14,700)</td></tr>
+<tr><td class="fl ">—</td><td>自作(0 円)</td><td class="num">11</td><td class="num">¥0</td></tr>
+<tr class="sum"><td colspan="2">合計((a) / (b) 推定)</td><td class="num">50</td><td class="num">¥6,095 /(推定 ¥14,700)</td></tr></table>
+<!--/GEN:flags-->
+<p>(1) の購入 <span class="gv" data-k="n_buy">39</span> 行のうち、価格を確認できたのは <span class="gv" data-k="n_priced">11</span> 行、未確認が <span class="gv" data-k="n_unver">28</span> 行です。額でも未確認の引当の方が大きく、<b>この見積の幅を決めているのは未確認の行</b>です。とくにフィラメント(引当 2,500 円)、ブッシュ(1,500 円)、壁脚の焼入れシャフト(1,400 円)、送料(1,200 円)、治具の材料(1,000 円)、ガイドパイプ(800 円)の 6 行で引当の半分以上を占めます。</p>
+
+<h2 id="howto">2. 前提と、この表の読み方</h2>
+<div class="grid g2">
+<div class="card">
+<h4>予算と借用の前提(ファクトシート 10節)</h4>
+<ul>
+<li>購入額の目標は<b>約 1 万円</b>です(依頼者の言葉「予算1万程度」)。</li>
+<li>借りるもの(買わない): サーボ KRS-3304(4 個まで)、Arduino UNO R4、電池と充電器、アダプタ。</li>
+<li>「アダプタ」は ICS USB アダプタ(サーボの設定器)を含むと解釈しています。<b>この解釈は未確認</b>です。含まれなければ 6,600 円が要り、それだけで目標の 66 % です(5.1 節)。</li>
+<li>着地のマットは買いません(手持ちの布団やクッションで代用。厚さの目安は 08 組立手順 13章)。</li>
+<li>フィラメントは手持ちが無いので買います。</li>
+<li>IMU、ICS変換基板、KSBシールド2 は基準の構成に入れません。サーボは PWM 信号(UNO の D9、D10)で直接動かします。</li>
+<li>壁脚の角度は、股の<b>ストッパ</b>(胴体 L01 と一体の板+φ4 パイプ 84 mm+柔らかいゴム。機体角 20°)で決めます(ファクトシート 13節・16節)。CAD rev.2.2 でこの表と図面 WKL-L06 に入りました(3 章の K-15、K-35 ほか)。</li>
+</ul>
+</div>
+<div class="card">
+<h4>表の読み方</h4>
+<ul>
+<li><b>基準は構成A</b>(床脚+前の壁脚、サーボ S1・S2)です。合計はすべて構成A の数量です。構成B(後ろの壁脚と S3 を足す)の数量は「A / B」の B の側に書き、追加の額は 5.6 節にまとめました。</li>
+<li>「使用数」は機体に使う数、「購入数」は買う単位の数です(袋入りは 1 袋)。</li>
+<li>単価は税込です。ばねと送料は税別の値に消費税 10 % を足しました。</li>
+<li>番号は、(1) 必須とプリント部品が K-01〜、(2) 任意が N-01〜、(3) 借用品が B-01〜 です。</li>
+<li>数量は図面 WKL-L06 rev.2.2(下の図)と一致させてあります。生成スクリプトが、購入品 A 30 品目 75 個・B 29 品目 100 個と合うことを毎回確かめます。</li>
+</ul>
+</div>
+</div>
+<figure>
+<img src="img/dwg_L06_purchased.png" alt="図面 WKL-L06 購入品表 rev.2.2" loading="lazy">
+<figcaption>図2 図面 WKL-L06 rev.2.2 の購入品表(CAD 側の表)。A・B の列が構成ごとの数量です。本書はこの表の 30 品目を、買うもの((1))と借りるもの((3))に分け、図面に無い配線材・接着剤・保護めがね・送料などを足しています。「スイッチ+ヒューズ」は図面では 1 行ですが、本書ではスイッチ、ヒューズ、ホルダーの 3 行です。</figcaption>
+</figure>
+<h3 id="rev22">2.1 CAD rev.2.2 で部品表に足したもの・替えたもの</h3>
+<p>rev.2.2 は、05 設計計算書の独立検算で「余裕が足りない」とされた所を直した版です(<a href="05_calculations.html">05</a>・<a href="04_design.html">04</a>)。部品表では次の 6 行が変わりました。「なぜこの形か」と「買う/刷る/自作」を並べます。</p>
+<div class="grid g2">
+<figure><img src="img/cad_section_wall_leg_extended.png" alt="壁脚の断面(伸長)。ピン上端のゴム積層とプッシュナット" loading="lazy"><figcaption>壁脚の断面(伸び切り)。焼入れシャフトの上端にゴム円板 4 枚とプッシュナットがあり、上ブッシュのつばに当たって止まる。</figcaption></figure>
+<figure><img src="img/cad_closeup_hip_stop.png" alt="股ストッパのパイプと柔らかいゴム" loading="lazy"><figcaption>股ストッパ。胴体の板に渡したパイプに、壁脚ハウジングの背板に貼った柔らかいゴムが載る。</figcaption></figure>
+</div>
+<table>
+<tr><th>品</th><th>区分</th><th>なぜこの形・この材料か</th><th>候補(入手先)</th><th>額</th></tr>
+<tr><td>壁脚ガイドピン 焼入れシャフト φ4×138(K-16)</td><td><span class="tag buy">購入</span></td><td>壁を蹴るとき、足先の横力(最大 50 N)でピンが曲げられる。中実 φ4 で 192 MPa。SUS304 丸棒(耐力 205)では余裕 1.07 しかないので、許容 500 MPa(仮定)の SUJ2 焼入れにして余裕 2.60。太くするとブッシュの品目が増え、筒の肉が 1 mm を切るので φ4 のまま材料を上げた</td><td>モノタロウのリニアシャフト オーダー品(SUJ2、長さ 1 mm 単位、1 本から、出荷 35 日以内。S)。MISUMI SFJ4-138(個人購入は未確認)。安い代わりは海外通販の 3D プリンタ用 φ4 シャフトを切る(4 章の段階 3)</td><td>未確認(推定 700 円/本 × 2)</td></tr>
+<tr><td>柔らかいゴムシート t4・硬さ 50 程度(K-35)</td><td><span class="tag buy">購入</span></td><td>股ストッパの回転ばねを 15〜80 N·m/rad に入れるため。硬さ 65 の NBR だと固い方の式で 120 になり、ばねが固すぎて壁蹴りの衝撃がそのまま股の耳に来る。硬さ 50(E 2.2 MPa と仮定)で 23〜67</td><td>光(HIKARI)の天然ゴム板、MISUMI NBR ショアA50(S)。使うのは 12×15.5 を 4 枚だけ</td><td>未確認(推定 400 円)</td></tr>
+<tr><td>ゴム円板 φ12/φ4.2×t4 ×8(K-20)</td><td><span class="tag print">自作</span></td><td>空撃ち(壁なしで撃つ)では、ばねの 1.55 J がすべて伸び切りで止まる。印刷の棚だけでは 0.42 J しか受けられない(余裕 0.27)。ピン上端に 4 枚重ねて 6.3 mm つぶれて受ける(余裕 1.63)。φ12 より大きいと股のラグに当たる</td><td>硬い方の NBR シート(K-34)からポンチで抜く。0 円</td><td>0 円</td></tr>
+<tr><td>プッシュナット φ4 を 3 → 5 個(K-18)</td><td><span class="tag buy">購入</span></td><td>ゴム積層をピンの上端で押さえる。ねじや溝を切らずに付けられる一番小さい部品。空撃ちで 1 個 約 247 N(保持力は未確認)</td><td>入手先未定(9.5 節)。焼入れ鋼に爪が食い込むかは未確認</td><td>袋(推定 400 円)のまま</td></tr>
+<tr><td>安全ピン 2 本: 壁 φ3×30、床 φ3×50(K-26)</td><td><span class="tag buy">購入</span></td><td>床脚にも安全ピンが無かった(05 の指摘)。+Y のレールの窓から両ウェブを貫き、爪が 2.25° 開いたところで止める(解除は 10.9°)ので、ピンが入っている間は S1 が動いても外れない。φ3 は壁脚と同じ太さで、穴と旗を共通にした</td><td>ステンレス丸棒 φ3×300 を切る(模型店・ホームセンター)。旗は赤い布テープ</td><td>未確認(推定 300 円)</td></tr>
+<tr><td>M4×8 ボタンボルト(K-27)、M3×8 タッピング +1(K-29)</td><td><span class="tag buy">購入</span></td><td>股の反サーボ側はラグに直接ねじ込み、薄ナットをやめた。タッピング 1 本は股ストッパのパイプの抜け止め</td><td>ホームセンター</td><td>袋の引当のまま</td></tr>
+</table>
+<p>印刷部品は L01(62.1 g)・L02(19.6 g)・L08(16.7 g)が rev.2 より重くなり、構成A の印刷は 203.0 g(機体に載る分 130.1 g)です(7 章)。機体は 438.5 g で、目標 420 g を超えています(04 詳細設計)。</p>
+
+<h2 id="must">3. (1) 必須の購入品とプリント部品(構成A。全 <span class="gv" data-k="n_must">50</span> 行)</h2>
+<p>構成A を作って、台上試験から壁蹴りまで行うのに買うものです。プリント部品 <span class="gv" data-k="n_print">8</span> 行は材料費をフィラメントの行にまとめ、0 円で載せています。うすい赤の行は価格が未確認の行です。</p>
+<!--GEN:must-->
+<div class="scroll">
+<h3 id="g-servo">3.1 サーボまわりの小物</h3>
+<table class="bom">
+<colgroup><col style="width:46px"><col style="width:128px"><col style="width:188px"><col style="width:78px"><col style="width:50px"><col style="width:58px"><col style="width:50px"><col style="width:66px"><col style="width:72px"><col style="width:72px"><col style="width:92px"><col style="width:58px"><col style="width:158px"></colgroup><tr><th>No.</th><th>品名</th><th>型番・仕様</th><th>区分</th><th class="num">使用数<br>A / B</th><th>購入単位</th><th class="num">購入数<br>A / B</th><th class="num">単価<br>(税込)</th><th class="num">小計A</th><th class="num">小計B</th><th>購入先</th><th>確度</th><th>備考</th></tr>
+<tr id="K-01"><td class="mono">K-01</td><td>小径ホーンB(2個入)</td><td>近藤科学 02157。φ16、PCD12、t2、樹脂。S1 と S2 に各1枚</td><td><span class="tag buy">購入</span></td><td class="num">2 / 3</td><td>袋(2個)</td><td class="num">1 / 2</td><td class="num">¥330</td><td class="num">¥330</td><td class="num">¥660</td><td><a href="https://kondo-robot.com/product/02157">近藤科学</a></td><td class="fl flP">P</td><td>サーボには付属しない別売品。借りるサーボに付いていれば不要(未確認)</td></tr>
+<tr class="unv" id="K-02"><td class="mono">K-02</td><td>M3-8 低頭ホーン止めビス</td><td>近藤科学 02083。ホーンB の固定用</td><td><span class="tag buy">購入</span></td><td class="num">2 / 3</td><td>袋</td><td class="num">1 / 1</td><td class="num">未確認<br><small class="est">推定 ¥300</small></td><td class="num"><small class="est">(推定 ¥300)</small></td><td class="num"><small class="est">(推定 ¥300)</small></td><td><a href="https://kondo-robot.com/product/krs-3304r2-ics">近藤科学</a></td><td class="fl flU">未確認</td><td>サーボの付属は M3×6 が1本。寸法図ではホーンB の止めは M3×8。品番のみ確認、価格・入数は未確認</td></tr>
+<tr class="unv" id="K-03"><td class="mono">K-03</td><td>2 mm 低頭タッピングビス</td><td>近藤科学 02084(2-5)/ 02085(2-8)。ホーン→ラグ 4本、S1 クランクピン 1本</td><td><span class="tag buy">購入</span></td><td class="num">5 / 9</td><td>袋</td><td class="num">1 / 1</td><td class="num">未確認<br><small class="est">推定 ¥300</small></td><td class="num"><small class="est">(推定 ¥300)</small></td><td class="num"><small class="est">(推定 ¥300)</small></td><td><a href="https://kondo-robot.com/product/krs-3304r2-ics">近藤科学</a></td><td class="fl flU">未確認</td><td>品番のみ確認、価格・入数は未確認。長さは現物で選ぶ(08 組立手順 W2)</td></tr>
+<tr class="sum"><td colspan="8">サーボ小物 小計 (a) 価格を確認できた行</td><td class="num">¥330</td><td class="num">¥660</td><td colspan="3"></td></tr>
+<tr class="sumu"><td colspan="8">サーボ小物 (b) 価格未確認の行の引当(推定。見積ではありません)</td><td class="num">(推定 ¥600)</td><td class="num">(推定 ¥600)</td><td colspan="3"></td></tr>
+</table>
+<h3 id="g-elec">3.2 電装(スイッチ・ヒューズ・操作部品・配線)</h3>
+<table class="bom">
+<colgroup><col style="width:46px"><col style="width:128px"><col style="width:188px"><col style="width:78px"><col style="width:50px"><col style="width:58px"><col style="width:50px"><col style="width:66px"><col style="width:72px"><col style="width:72px"><col style="width:92px"><col style="width:58px"><col style="width:158px"></colgroup><tr><th>No.</th><th>品名</th><th>型番・仕様</th><th>区分</th><th class="num">使用数<br>A / B</th><th>購入単位</th><th class="num">購入数<br>A / B</th><th class="num">単価<br>(税込)</th><th class="num">小計A</th><th class="num">小計B</th><th>購入先</th><th>確度</th><th>備考</th></tr>
+<tr class="unv" id="K-04"><td class="mono">K-04</td><td>電源スイッチ(DC 5 A 以上、φ6 取付の小形トグル)</td><td>サーボ最大 約 2.2 A/個 × 2 個+UNO。CAD の穴は φ6.2</td><td><span class="tag buy">購入</span></td><td class="num">1 / 1</td><td>個</td><td class="num">1 / 1</td><td class="num">未確認<br><small class="est">推定 ¥400</small></td><td class="num"><small class="est">(推定 ¥400)</small></td><td class="num"><small class="est">(推定 ¥400)</small></td><td><a href="https://akizukidenshi.com/catalog/g/g102399/">秋月電子ほか</a></td><td class="fl flU">未確認</td><td>調査メモで確認できた 2MS1-T1-B4-M2-Q-E(180 円、P)は 28 VDC 3 A で定格が足りない。5 A 以上の品は未調査</td></tr>
+<tr id="K-05"><td class="mono">K-05</td><td>ガラス管ヒューズ 5 A(32 mm)</td><td>MF61NR。250 V 5 A</td><td><span class="tag buy">購入</span></td><td class="num">1 / 1</td><td>個</td><td class="num">2 / 2</td><td class="num">¥50</td><td class="num">¥100</td><td class="num">¥100</td><td><a href="https://akizukidenshi.com/catalog/g/g107137/">秋月電子</a></td><td class="fl flP">P(一覧)</td><td>1個は予備。5 A は CAD メモ 9b の目安(2.2 A × 2+UNO)。構成B は 7.5 A(未調査)</td></tr>
+<tr id="K-06"><td class="mono">K-06</td><td>ヒューズホルダー(中継用)</td><td>MF-520。30 mm・31.8 mm 用、ケーブル取付型</td><td><span class="tag buy">購入</span></td><td class="num">1 / 1</td><td>個</td><td class="num">1 / 1</td><td class="num">¥80</td><td class="num">¥80</td><td class="num">¥80</td><td><a href="https://akizukidenshi.com/catalog/g/g109629/">秋月電子</a></td><td class="fl flP">P</td><td>基板を使わない配線なので中継型にした。電池のすぐそばに入れる</td></tr>
+<tr id="K-07"><td class="mono">K-07</td><td>アームスイッチ(小型トグル)</td><td>2MS1-T1-B4-M2-Q-E。D4 と GND の間(LOW で ON)</td><td><span class="tag buy">購入</span></td><td class="num">1 / 1</td><td>個</td><td class="num">1 / 1</td><td class="num">¥180</td><td class="num">¥180</td><td class="num">¥180</td><td><a href="https://akizukidenshi.com/catalog/g/g102399/">秋月電子</a></td><td class="fl flP">P</td><td>信号用なので電流定格の心配は無い</td></tr>
+<tr class="unv" id="K-08"><td class="mono">K-08</td><td>スタートボタン(押しボタンスイッチ)</td><td>D5 と GND の間(押すと LOW)</td><td><span class="tag buy">購入</span></td><td class="num">1 / 1</td><td>個</td><td class="num">1 / 1</td><td class="num">未確認<br><small class="est">推定 ¥100</small></td><td class="num"><small class="est">(推定 ¥100)</small></td><td class="num"><small class="est">(推定 ¥100)</small></td><td>秋月電子ほか</td><td class="fl flU">未確認</td><td>調査メモに無い。型番未定</td></tr>
+<tr class="unv" id="K-09"><td class="mono">K-09</td><td>ブザー・駆動トランジスタ・抵抗</td><td>D6。カウントダウンと警報。状態表示は基板上の LED(D13)で代用できる</td><td><span class="tag buy">購入</span></td><td class="num">1 / 1</td><td>式</td><td class="num">1 / 1</td><td class="num">未確認<br><small class="est">推定 ¥300</small></td><td class="num"><small class="est">(推定 ¥300)</small></td><td class="num"><small class="est">(推定 ¥300)</small></td><td>秋月電子ほか</td><td class="fl flU">未確認</td><td>調査メモに無い。型番未定</td></tr>
+<tr class="unv" id="K-10"><td class="mono">K-10</td><td>配線材・熱収縮チューブ・ピンヘッダ・はんだ・10 kΩ 抵抗</td><td>AWG22(電源)、AWG26〜28(信号)。抵抗はサーボ信号線のプルダウン 2 本</td><td><span class="tag buy">購入</span></td><td class="num">1 / 1</td><td>式</td><td class="num">1 / 1</td><td class="num">未確認<br><small class="est">推定 ¥600</small></td><td class="num"><small class="est">(推定 ¥600)</small></td><td class="num"><small class="est">(推定 ¥600)</small></td><td>秋月電子ほか</td><td class="fl flU">未確認</td><td>手持ちがあれば 0 円</td></tr>
+<tr class="sum"><td colspan="8">電装 小計 (a) 価格を確認できた行</td><td class="num">¥360</td><td class="num">¥360</td><td colspan="3"></td></tr>
+<tr class="sumu"><td colspan="8">電装 (b) 価格未確認の行の引当(推定。見積ではありません)</td><td class="num">(推定 ¥1,400)</td><td class="num">(推定 ¥1,400)</td><td colspan="3"></td></tr>
+</table>
+<h3 id="g-spring">3.3 ばね</h3>
+<table class="bom">
+<colgroup><col style="width:46px"><col style="width:128px"><col style="width:188px"><col style="width:78px"><col style="width:50px"><col style="width:58px"><col style="width:50px"><col style="width:66px"><col style="width:72px"><col style="width:72px"><col style="width:92px"><col style="width:58px"><col style="width:158px"></colgroup><tr><th>No.</th><th>品名</th><th>型番・仕様</th><th>区分</th><th class="num">使用数<br>A / B</th><th>購入単位</th><th class="num">購入数<br>A / B</th><th class="num">単価<br>(税込)</th><th class="num">小計A</th><th class="num">小計B</th><th>購入先</th><th>確度</th><th>備考</th></tr>
+<tr id="K-11"><td class="mono">K-11</td><td>圧縮ばね サミニ 11-1238</td><td>SWP-A、線径1.2、外径12、自由長100、k=0.68 N/mm。床3+壁2</td><td><span class="tag buy">購入</span></td><td class="num">5 / 7</td><td>本</td><td class="num">5 / 7</td><td class="num">¥407</td><td class="num">¥2,035</td><td class="num">¥2,849</td><td><a href="https://www.samini.co.jp/products/search_product/index.php?type=cmp">SPRING-NET(サミニ)</a></td><td class="fl flS">別調査</td><td>税別 1〜4 本 450 円、5〜9 本 370 円(KRS_FACTS §11、別セッションの調査。本書では商品ページを読んでいない)。表の単価は 370 円に消費税 10 % を足した 407 円</td></tr>
+<tr id="K-12"><td class="mono">K-12</td><td>ばねの送料(1万円未満)</td><td>一律 500 円(税別)</td><td><span class="tag buy">購入</span></td><td class="num">1 / 1</td><td>式</td><td class="num">1 / 1</td><td class="num">¥550</td><td class="num">¥550</td><td class="num">¥550</td><td><a href="https://www.spring-net.com/gd20.php">SPRING-NET</a></td><td class="fl flP">P(税込はE)</td><td>500 円に消費税 10 % を足した額。銀行振込(着後7日以内)または代引(手数料 200 円税別)。個人購入の可否は明記なし(未確認)</td></tr>
+<tr class="unv" id="K-13"><td class="mono">K-13</td><td>ねじりばね(シア戻し)</td><td>内径 3.2 程度、約 10 N·mm(仮定)。支点ピン φ3 の上</td><td><span class="tag buy">購入</span></td><td class="num">2 / 3</td><td>個</td><td class="num">2 / 3</td><td class="num">未確認<br><small class="est">推定 ¥150</small></td><td class="num"><small class="est">(推定 ¥300)</small></td><td class="num"><small class="est">(推定 ¥450)</small></td><td><a href="https://www.samini.co.jp/products/search_product/index.php?type=tor">サミニほか</a></td><td class="fl flU">未確認</td><td>型番未定。CAD メモは「輪ゴムで代用可」。サミニで買うなら上のばねと同じ注文にまとめる</td></tr>
+<tr class="unv" id="K-14"><td class="mono">K-14</td><td>圧縮ばね(ノーズ戻し)</td><td>外径6×長さ14、約 1.5 N(仮定)</td><td><span class="tag buy">購入</span></td><td class="num">1 / 2</td><td>個</td><td class="num">1 / 2</td><td class="num">未確認<br><small class="est">推定 ¥150</small></td><td class="num"><small class="est">(推定 ¥150)</small></td><td class="num"><small class="est">(推定 ¥300)</small></td><td><a href="https://www.samini.co.jp/products/search_product/index.php?type=cmp">サミニほか</a></td><td class="fl flU">未確認</td><td>型番未定。サミニで買うなら同じ注文にまとめる</td></tr>
+<tr class="sum"><td colspan="8">ばね 小計 (a) 価格を確認できた行</td><td class="num">¥2,585</td><td class="num">¥3,399</td><td colspan="3"></td></tr>
+<tr class="sumu"><td colspan="8">ばね (b) 価格未確認の行の引当(推定。見積ではありません)</td><td class="num">(推定 ¥450)</td><td class="num">(推定 ¥750)</td><td colspan="3"></td></tr>
+</table>
+<h3 id="g-guide">3.4 ガイド・ラッチの機構小物</h3>
+<table class="bom">
+<colgroup><col style="width:46px"><col style="width:128px"><col style="width:188px"><col style="width:78px"><col style="width:50px"><col style="width:58px"><col style="width:50px"><col style="width:66px"><col style="width:72px"><col style="width:72px"><col style="width:92px"><col style="width:58px"><col style="width:158px"></colgroup><tr><th>No.</th><th>品名</th><th>型番・仕様</th><th>区分</th><th class="num">使用数<br>A / B</th><th>購入単位</th><th class="num">購入数<br>A / B</th><th class="num">単価<br>(税込)</th><th class="num">小計A</th><th class="num">小計B</th><th>購入先</th><th>確度</th><th>備考</th></tr>
+<tr class="unv" id="K-15"><td class="mono">K-15</td><td>床脚ガイドピン+股ストッパ SUSパイプ φ4×t0.5(1 m 材)</td><td>床脚ピン 125 mm ×3+股ストッパ 84 mm ×1 = 459 mm に切断。5.4 g/本(125 mm)。壁脚ピンは下の焼入れシャフト</td><td><span class="tag buy">購入</span></td><td class="num">4 / 4</td><td>本(1 m)</td><td class="num">1 / 1</td><td class="num">未確認<br><small class="est">推定 ¥800</small></td><td class="num"><small class="est">(推定 ¥800)</small></td><td class="num"><small class="est">(推定 ¥800)</small></td><td>未定</td><td class="fl flU">未確認</td><td>入手先・価格・真直度が未確認。床脚は横力が小さい(113 MPa、3本均等)のでパイプのまま。ストッパのパイプは 4 N·m で 167 MPa(SUS304 耐力 205)</td></tr>
+<tr class="unv" id="K-16"><td class="mono">K-16</td><td>壁脚ガイドピン 焼入れシャフト φ4×138(SUJ2)</td><td>SUJ2 焼入れ(HRC60 以上)、長さ 138 mm 指定の切断済み品。2本で壁蹴りの横力を受ける(最大 192 MPa、許容 500 MPa と仮定 → 余裕 2.60)</td><td><span class="tag buy">購入</span></td><td class="num">2 / 4</td><td>本</td><td class="num">2 / 4</td><td class="num">未確認<br><small class="est">推定 ¥700</small></td><td class="num"><small class="est">(推定 ¥1,400)</small></td><td class="num"><small class="est">(推定 ¥2,800)</small></td><td><a href="https://www.monotaro.com/s/c-80205">モノタロウ(リニアシャフト オーダー品)</a></td><td class="fl flU">未確認</td><td>候補1: モノタロウのリニアシャフト オーダー品(SUJ2、軸径 3〜50、長さ 1 mm 単位、1 本から、出荷 35 日以内、S)。候補2: MISUMI SFJ4-138(個人購入の可否は未確認)。候補3: 3D プリンタ用 φ4 リニアシャフト(Amazon・AliExpress の 100/150 mm 品)を 138 mm に砥石で切る(焼入れ鋼は金のこで切れない、未確認)。SUS304 丸棒(カインズ 290 円)だと余裕 1.07 で足りないので代えない。13.6 g/本。価格は推定 700 円/本</td></tr>
+<tr class="unv" id="K-17"><td class="mono">K-17</td><td>フランジ付樹脂ブッシュ φ4</td><td>候補 igus JFM-0405-06。内4・外5.5・つば9.5×1・長6(CAD の仮定)</td><td><span class="tag buy">購入</span></td><td class="num">10 / 14</td><td>個</td><td class="num">10 / 14</td><td class="num">未確認<br><small class="est">推定 ¥150</small></td><td class="num"><small class="est">(推定 ¥1,500)</small></td><td class="num"><small class="est">(推定 ¥2,100)</small></td><td><a href="https://uk.rs-online.com/web/p/plain-bearings/2724815">RS ほか(国内の個人向け販路は未確認)</a></td><td class="fl flU">未確認</td><td>RS の表記は外径 5。国内価格未確認(RS UK £0.49、S)。印刷前に実測</td></tr>
+<tr class="unv" id="K-18"><td class="mono">K-18</td><td>止め輪 φ4(プッシュナット)</td><td>床脚のピン後端 3 か所+壁脚ピン上端 2 か所(ゴム積層の押さえ。空撃ちで 1 個 約 247 N)</td><td><span class="tag buy">購入</span></td><td class="num">5 / 7</td><td>袋</td><td class="num">1 / 1</td><td class="num">未確認<br><small class="est">推定 ¥400</small></td><td class="num"><small class="est">(推定 ¥400)</small></td><td class="num"><small class="est">(推定 ¥400)</small></td><td>未定</td><td class="fl flU">未確認</td><td>保持力は未確認(CAD メモ 10章-4・16)。壁脚のピンは焼入れ(HRC60 以上)で、プッシュナットの爪が食い込まない恐れがある。滑るなら E リング用の溝が要る(焼入れ鋼の溝入れは自分ではできない。オーダー品の追加工を問い合わせる)</td></tr>
+<tr id="K-19"><td class="mono">K-19</td><td>ゴム座金 φ9×φ4×t3</td><td>床脚の止め輪の下(緩衝)3 枚</td><td><span class="tag print">自作</span></td><td class="num">3 / 3</td><td>枚</td><td class="num">0 / 0</td><td class="num">¥0</td><td class="num">¥0</td><td class="num">¥0</td><td>NBR シートから切る</td><td class="fl ">—</td><td>下の NBR シート(t3)からポンチかはさみで作る。既製品は未確認</td></tr>
+<tr id="K-20"><td class="mono">K-20</td><td>ゴム円板 φ12/φ4.2×t4(壁脚の伸び切りストッパ)</td><td>1 本に 4 枚重ね × 2 本 = 8 枚。硬い方の NBR(硬さ 65 以上、E 5 MPa と仮定)</td><td><span class="tag print">自作</span></td><td class="num">8 / 16</td><td>枚</td><td class="num">0 / 0</td><td class="num">¥0</td><td class="num">¥0</td><td class="num">¥0</td><td>NBR シートから切る</td><td class="fl ">—</td><td>下の硬い NBR シートから φ12 のポンチ(またはコルクボーラー)で抜き、φ4 の穴をあける。空撃ち 1.55 J を約 6.3 mm で受ける(余裕 1.63)。柔らかいゴムだと余裕が 1 を切る。t3 なら 5 枚重ね(未検討)</td></tr>
+<tr id="K-21"><td class="mono">K-21</td><td>ミニチュアベアリング NSK 693ZZ</td><td>3×8×4。ラッチ軸の上のころ(各脚1個)</td><td><span class="tag buy">購入</span></td><td class="num">2 / 3</td><td>個</td><td class="num">2 / 3</td><td class="num">¥280</td><td class="num">¥560</td><td class="num">¥840</td><td><a href="https://www.cainz.com/g/8788550002231.html">カインズ</a></td><td class="fl flP">P(一覧)</td><td>静定格荷重(200 N 前後)は未確認。衝撃での圧痕は T-02・T-03 で見る</td></tr>
+<tr id="K-22"><td class="mono">K-22</td><td>平行ピン φ3×20(40本入)</td><td>トラスコ中山 B61-0320。S45C、A種 m6。シア支点 2+壁脚ラッチ軸 1(両端が伸び切りストッパ)</td><td><span class="tag buy">購入</span></td><td class="num">3 / 5</td><td>袋(40本)</td><td class="num">1 / 1</td><td class="num">¥1,128</td><td class="num">¥1,128</td><td class="num">¥1,128</td><td><a href="https://www.cainz.com/g/4989999217131.html">カインズ</a></td><td class="fl flP">P(一覧)</td><td>使うのは 4 本。材質と公差が分かっている唯一の候補。支点ピンの曲げは計算で 169 MPa(S45C なら可)</td></tr>
+<tr id="K-23"><td class="mono">K-23</td><td>平行ピン φ3×14(床脚ラッチ軸)</td><td>床足の舌に圧入。上の φ3×20 を 14 mm に切って作る</td><td><span class="tag print">自作</span></td><td class="num">1 / 1</td><td>本</td><td class="num">0 / 0</td><td class="num">¥0</td><td class="num">¥0</td><td class="num">¥0</td><td>上の袋から</td><td class="fl ">—</td><td>φ3×14 の既製品は未確認。金のこ+やすり</td></tr>
+<tr class="unv" id="K-24"><td class="mono">K-24</td><td>M3 六角ナット(鋼、1種)</td><td>二面幅 5.5、厚さ 2.4。シアの掛かり面 2(接着)+トリガ棒のダブルナット 2</td><td><span class="tag buy">購入</span></td><td class="num">4 / 7</td><td>袋</td><td class="num">1 / 1</td><td class="num">未確認<br><small class="est">推定 ¥150</small></td><td class="num"><small class="est">(推定 ¥150)</small></td><td class="num"><small class="est">(推定 ¥150)</small></td><td>ホームセンター</td><td class="fl flU">未確認</td><td>掛かり面は鋼(ステンレスや真鍮は不可とは書かれていないが、計算は軟鋼)。実物の厚さで六角穴を合わせる</td></tr>
+<tr class="unv" id="K-25"><td class="mono">K-25</td><td>M3 寸切りボルト(73 mm に切断)</td><td>壁脚のトリガ棒。上端がシアの横ラグを押す</td><td><span class="tag buy">購入</span></td><td class="num">1 / 2</td><td>本</td><td class="num">1 / 1</td><td class="num">未確認<br><small class="est">推定 ¥200</small></td><td class="num"><small class="est">(推定 ¥200)</small></td><td class="num"><small class="est">(推定 ¥200)</small></td><td>ホームセンター</td><td class="fl flU">未確認</td><td>長さ 285 mm 程度の市販品 1 本で構成B まで足りる見込み(未確認)</td></tr>
+<tr class="unv" id="K-26"><td class="mono">K-26</td><td>安全ピン 2 本(φ3×30 壁脚、φ3×50 床脚)+旗</td><td>壁脚: ハウジングの安全穴。床脚(rev.2.2): +Y のレールの窓から両ウェブへ。爪は 2.25° で止まる(解除 10.9°)</td><td><span class="tag buy">購入</span></td><td class="num">2 / 3</td><td>式</td><td class="num">1 / 1</td><td class="num">未確認<br><small class="est">推定 ¥300</small></td><td class="num"><small class="est">(推定 ¥300)</small></td><td class="num"><small class="est">(推定 ¥300)</small></td><td>ホームセンター・模型店</td><td class="fl flU">未確認</td><td>候補: ステンレス丸棒 φ3×300(模型店・ホームセンターの金属材料)から 30・50 mm を切り、端を面取り。赤い布テープの旗を 100 mm 以上垂らす。発射前に抜くので飛行質量には入らない</td></tr>
+<tr class="sum"><td colspan="8">ガイド・ラッチ 小計 (a) 価格を確認できた行</td><td class="num">¥1,688</td><td class="num">¥1,968</td><td colspan="3"></td></tr>
+<tr class="sumu"><td colspan="8">ガイド・ラッチ (b) 価格未確認の行の引当(推定。見積ではありません)</td><td class="num">(推定 ¥4,750)</td><td class="num">(推定 ¥6,750)</td><td colspan="3"></td></tr>
+</table>
+<h3 id="g-fast">3.5 締結部品</h3>
+<table class="bom">
+<colgroup><col style="width:46px"><col style="width:128px"><col style="width:188px"><col style="width:78px"><col style="width:50px"><col style="width:58px"><col style="width:50px"><col style="width:66px"><col style="width:72px"><col style="width:72px"><col style="width:92px"><col style="width:58px"><col style="width:158px"></colgroup><tr><th>No.</th><th>品名</th><th>型番・仕様</th><th>区分</th><th class="num">使用数<br>A / B</th><th>購入単位</th><th class="num">購入数<br>A / B</th><th class="num">単価<br>(税込)</th><th class="num">小計A</th><th class="num">小計B</th><th>購入先</th><th>確度</th><th>備考</th></tr>
+<tr class="unv" id="K-27"><td class="mono">K-27</td><td>M4×8 ボタンボルト</td><td>股の反サーボ側ピボット(ラグに直接ねじ込み。rev.2.2 で薄ナット廃止)</td><td><span class="tag buy">購入</span></td><td class="num">1 / 2</td><td>袋</td><td class="num">1 / 1</td><td class="num">未確認<br><small class="est">推定 ¥200</small></td><td class="num"><small class="est">(推定 ¥200)</small></td><td class="num"><small class="est">(推定 ¥200)</small></td><td>ホームセンター</td><td class="fl flU">未確認</td><td></td></tr>
+<tr class="unv" id="K-28"><td class="mono">K-28</td><td>M3×20 ねじ+ナット</td><td>股サーボの抜け止め柱</td><td><span class="tag buy">購入</span></td><td class="num">1 / 2</td><td>袋</td><td class="num">1 / 1</td><td class="num">未確認<br><small class="est">推定 ¥200</small></td><td class="num"><small class="est">(推定 ¥200)</small></td><td class="num"><small class="est">(推定 ¥200)</small></td><td>ホームセンター</td><td class="fl flU">未確認</td><td></td></tr>
+<tr class="unv" id="K-29"><td class="mono">K-29</td><td>M3×8 タッピングねじ</td><td>UNO 取付 4(基板側から一体ボスへ)+股ストッパのパイプの抜け止め 1</td><td><span class="tag buy">購入</span></td><td class="num">5 / 5</td><td>袋</td><td class="num">1 / 1</td><td class="num">未確認<br><small class="est">推定 ¥200</small></td><td class="num"><small class="est">(推定 ¥200)</small></td><td class="num"><small class="est">(推定 ¥200)</small></td><td>ホームセンター</td><td class="fl flU">未確認</td><td></td></tr>
+<tr class="unv" id="K-30"><td class="mono">K-30</td><td>M3×8 ねじ+ナット</td><td>電池トレー L08 の取付(構成A だけ)</td><td><span class="tag buy">購入</span></td><td class="num">4 / 0</td><td>袋</td><td class="num">1 / 0</td><td class="num">未確認<br><small class="est">推定 ¥200</small></td><td class="num"><small class="est">(推定 ¥200)</small></td><td class="num"><small class="est">(推定 ¥0)</small></td><td><a href="https://akizukidenshi.com/catalog/g/g110329/">ホームセンターほか</a></td><td class="fl flU">未確認</td><td>秋月に なべ小ねじ M3×6 10本 150 円・M3×10 10本 180 円(P(一覧))がある。×8 の指定に対して使えるかは現物合わせ</td></tr>
+<tr class="unv" id="K-31"><td class="mono">K-31</td><td>M5×45 ねじ+M5 ナット</td><td>発射台の前傾調整(地上側)</td><td><span class="tag buy">購入</span></td><td class="num">2 / 2</td><td>袋</td><td class="num">1 / 1</td><td class="num">未確認<br><small class="est">推定 ¥300</small></td><td class="num"><small class="est">(推定 ¥300)</small></td><td class="num"><small class="est">(推定 ¥300)</small></td><td>ホームセンター</td><td class="fl flU">未確認</td><td></td></tr>
+<tr class="unv" id="K-32"><td class="mono">K-32</td><td>結束バンド 幅4</td><td>サーボの押さえ(1個に1本)</td><td><span class="tag buy">購入</span></td><td class="num">2 / 3</td><td>袋</td><td class="num">1 / 1</td><td class="num">未確認<br><small class="est">推定 ¥200</small></td><td class="num"><small class="est">(推定 ¥200)</small></td><td class="num"><small class="est">(推定 ¥200)</small></td><td>ホームセンター</td><td class="fl flU">未確認</td><td></td></tr>
+<tr class="unv" id="K-33"><td class="mono">K-33</td><td>面ファスナーのバンド 幅10〜20</td><td>電池をトレーごと巻く</td><td><span class="tag buy">購入</span></td><td class="num">1 / 1</td><td>本</td><td class="num">1 / 1</td><td class="num">未確認<br><small class="est">推定 ¥300</small></td><td class="num"><small class="est">(推定 ¥300)</small></td><td class="num"><small class="est">(推定 ¥300)</small></td><td>ホームセンター</td><td class="fl flU">未確認</td><td></td></tr>
+<tr class="sum"><td colspan="8">締結 小計 (a) 価格を確認できた行</td><td class="num">¥0</td><td class="num">¥0</td><td colspan="3"></td></tr>
+<tr class="sumu"><td colspan="8">締結 (b) 価格未確認の行の引当(推定。見積ではありません)</td><td class="num">(推定 ¥1,600)</td><td class="num">(推定 ¥1,400)</td><td colspan="3"></td></tr>
+</table>
+<h3 id="g-rubber">3.6 ゴム・緩衝材</h3>
+<table class="bom">
+<colgroup><col style="width:46px"><col style="width:128px"><col style="width:188px"><col style="width:78px"><col style="width:50px"><col style="width:58px"><col style="width:50px"><col style="width:66px"><col style="width:72px"><col style="width:72px"><col style="width:92px"><col style="width:58px"><col style="width:158px"></colgroup><tr><th>No.</th><th>品名</th><th>型番・仕様</th><th>区分</th><th class="num">使用数<br>A / B</th><th>購入単位</th><th class="num">購入数<br>A / B</th><th class="num">単価<br>(税込)</th><th class="num">小計A</th><th class="num">小計B</th><th>購入先</th><th>確度</th><th>備考</th></tr>
+<tr id="K-34"><td class="mono">K-34</td><td>硬い NBR ゴムシート 3×100×100</td><td>WAKI NBR-31。床足 6×100 ×2、壁足 18×30 ×1、受け棚 10×3 ×2、ゴム座金 3、伸び切りの円板 φ12 ×8</td><td><span class="tag buy">購入</span></td><td class="num">1 / 1</td><td>枚</td><td class="num">1 / 1</td><td class="num">¥348</td><td class="num">¥348</td><td class="num">¥348</td><td><a href="https://www.cainz.com/g/4903757202573.html">カインズ</a></td><td class="fl flP">P(一覧)</td><td>CAD は t4・硬さ 65 程度。確認できたのは t3 で、硬さの表示は未確認(店頭で確かめる)。t3 だとノーズの突出が 5 mm になる(余裕は増える)。t4・硬さ 65 の候補はモノタロウの NBR 寸法カット品(S)。壁との摩擦係数は未測定(成立はモデル上 μ ≥ 0.4、まったく滑らない条件は 0.81)</td></tr>
+<tr class="unv" id="K-35"><td class="mono">K-35</td><td>柔らかいゴムシート t4(硬さ 50 程度)</td><td>股ストッパ 12×15.5 を 4 枚(2 枚重ね × 2 か所)。E 2.2 MPa と仮定</td><td><span class="tag buy">購入</span></td><td class="num">1 / 1</td><td>枚</td><td class="num">1 / 1</td><td class="num">未確認<br><small class="est">推定 ¥400</small></td><td class="num"><small class="est">(推定 ¥400)</small></td><td class="num"><small class="est">(推定 ¥400)</small></td><td><a href="https://www.monotaro.com/s/c-121527">モノタロウ・ホームセンター</a></td><td class="fl flU">未確認</td><td>候補: 光(HIKARI)の天然ゴム板、MISUMI の NBR ゴム板 ショアA50(S)。硬さ 65 の NBR(E 5)だと線接触で 120 N·m/rad になり上限 80 を超えるので、硬い方のシートで代用しない。使う面積は 7.4 cm² だけなので一番小さい板でよい。価格は推定</td></tr>
+<tr id="K-36"><td class="mono">K-36</td><td>高耐久スポンジシート 10×100角</td><td>WAKI EVS-05。緩衝材 6 か所</td><td><span class="tag buy">購入</span></td><td class="num">1 / 1</td><td>枚</td><td class="num">1 / 1</td><td class="num">¥128</td><td class="num">¥128</td><td class="num">¥128</td><td><a href="https://www.cainz.com/g/4903757325357.html">カインズ</a></td><td class="fl flP">P(一覧)</td><td></td></tr>
+<tr class="sum"><td colspan="8">ゴム・緩衝 小計 (a) 価格を確認できた行</td><td class="num">¥476</td><td class="num">¥476</td><td colspan="3"></td></tr>
+<tr class="sumu"><td colspan="8">ゴム・緩衝 (b) 価格未確認の行の引当(推定。見積ではありません)</td><td class="num">(推定 ¥400)</td><td class="num">(推定 ¥400)</td><td colspan="3"></td></tr>
+</table>
+<h3 id="g-print">3.7 プリント部品と材料</h3>
+<table class="bom">
+<colgroup><col style="width:46px"><col style="width:128px"><col style="width:188px"><col style="width:78px"><col style="width:50px"><col style="width:58px"><col style="width:50px"><col style="width:66px"><col style="width:72px"><col style="width:72px"><col style="width:92px"><col style="width:58px"><col style="width:158px"></colgroup><tr><th>No.</th><th>品名</th><th>型番・仕様</th><th>区分</th><th class="num">使用数<br>A / B</th><th>購入単位</th><th class="num">購入数<br>A / B</th><th class="num">単価<br>(税込)</th><th class="num">小計A</th><th class="num">小計B</th><th>購入先</th><th>確度</th><th>備考</th></tr>
+<tr id="K-37"><td class="mono">K-37</td><td>L01 胴体</td><td>145.8×145.0×98.0。1個 62.1 g、造形時間 推定 7.8 h/個。z=−20 の面を下。股ストッパの板は下縁 45° でサポート不要。サーボ受けの床だけサポート</td><td><span class="tag print">3Dプリント</span></td><td class="num">1 / 1</td><td>個</td><td class="num">1 / 1</td><td class="num">¥0</td><td class="num">¥0</td><td class="num">¥0</td><td>自作(Adventurer 3)</td><td class="fl ">—</td><td>質量は CAD rev.2.2 の計算値(check_parts.log)。材料費はフィラメントの行</td></tr>
+<tr id="K-38"><td class="mono">K-38</td><td>L02 壁脚ハウジング</td><td>34.0×72.0×94.5。1個 19.6 g、造形時間 推定 2.5 h/個。背板を下。ばねに入る筒 2 本の下だけサポート</td><td><span class="tag print">3Dプリント</span></td><td class="num">1 / 2</td><td>個</td><td class="num">1 / 2</td><td class="num">¥0</td><td class="num">¥0</td><td class="num">¥0</td><td>自作(Adventurer 3)</td><td class="fl ">—</td><td>質量は CAD rev.2.2 の計算値(check_parts.log)。材料費はフィラメントの行</td></tr>
+<tr id="K-39"><td class="mono">K-39</td><td>L03 床足</td><td>40.0×100.0×62.5。1個 13.6 g、造形時間 推定 1.7 h/個。足裏を下。サポート不要</td><td><span class="tag print">3Dプリント</span></td><td class="num">1 / 1</td><td>個</td><td class="num">1 / 1</td><td class="num">¥0</td><td class="num">¥0</td><td class="num">¥0</td><td>自作(Adventurer 3)</td><td class="fl ">—</td><td>質量は CAD rev.2.2 の計算値(check_parts.log)。材料費はフィラメントの行</td></tr>
+<tr id="K-40"><td class="mono">K-40</td><td>L04 壁足</td><td>32.8×63.0×80.5。1個 13.1 g、造形時間 推定 1.6 h/個。傾いた板の下面を下。案内筒のタブ下だけサポート</td><td><span class="tag print">3Dプリント</span></td><td class="num">1 / 2</td><td>個</td><td class="num">1 / 2</td><td class="num">¥0</td><td class="num">¥0</td><td class="num">¥0</td><td>自作(Adventurer 3)</td><td class="fl ">—</td><td>質量は CAD rev.2.2 の計算値(check_parts.log)。材料費はフィラメントの行</td></tr>
+<tr id="K-41"><td class="mono">K-41</td><td>L05 シア(爪)</td><td>28.6×9.5×43.3。1個 2.1 g、造形時間 推定 0.3 h/個。+y 面を下(ナット穴と横ラグが上)。サポート不要</td><td><span class="tag print">3Dプリント</span></td><td class="num">2 / 3</td><td>個</td><td class="num">2 / 3</td><td class="num">¥0</td><td class="num">¥0</td><td class="num">¥0</td><td>自作(Adventurer 3)</td><td class="fl ">—</td><td>質量は CAD rev.2.2 の計算値(check_parts.log)。材料費はフィラメントの行</td></tr>
+<tr id="K-42"><td class="mono">K-42</td><td>L06 ノーズ</td><td>φ8×16。1個 0.7 g、造形時間 推定 0.1 h/個。ねじ穴側を下。サポート不要</td><td><span class="tag print">3Dプリント</span></td><td class="num">1 / 2</td><td>個</td><td class="num">1 / 2</td><td class="num">¥0</td><td class="num">¥0</td><td class="num">¥0</td><td>自作(Adventurer 3)</td><td class="fl ">—</td><td>質量は CAD rev.2.2 の計算値(check_parts.log)。材料費はフィラメントの行</td></tr>
+<tr id="K-43"><td class="mono">K-43</td><td>L07 発射台(地上側)</td><td>118.0×124.0×101.0。1個 72.9 g、造形時間 推定 9.1 h/個。下面を下。サポート不要(柱は直立)</td><td><span class="tag print">3Dプリント</span></td><td class="num">1 / 1</td><td>個</td><td class="num">1 / 1</td><td class="num">¥0</td><td class="num">¥0</td><td class="num">¥0</td><td>自作(Adventurer 3)</td><td class="fl ">—</td><td>質量は CAD rev.2.2 の計算値(check_parts.log)。材料費はフィラメントの行</td></tr>
+<tr id="K-44"><td class="mono">K-44</td><td>L08 電池トレー(構成A だけ)</td><td>110.4×72.6×56.0。1個 16.7 g、造形時間 推定 2.1 h/個。板の下面を下。サポート不要</td><td><span class="tag print">3Dプリント</span></td><td class="num">1 / 0</td><td>個</td><td class="num">1 / 0</td><td class="num">¥0</td><td class="num">¥0</td><td class="num">¥0</td><td>自作(Adventurer 3)</td><td class="fl ">—</td><td>質量は CAD rev.2.2 の計算値(check_parts.log)。材料費はフィラメントの行</td></tr>
+<tr class="unv" id="K-45"><td class="mono">K-45</td><td>フィラメント PETG 1.75 mm(0.5 kg 巻)</td><td>必要量は 7 章</td><td><span class="tag buy">購入</span></td><td class="num">1 / 1</td><td>巻</td><td class="num">1 / 1</td><td class="num">未確認<br><small class="est">推定 ¥2,500</small></td><td class="num"><small class="est">(推定 ¥2,500)</small></td><td class="num"><small class="est">(推定 ¥2,500)</small></td><td><a href="https://flashforge.jp/product/adventurer3/">FLASHFORGE 代理店ほか</a></td><td class="fl flU">未確認</td><td>PETG の国内価格は未確認。Adventurer 3 の PETG 公式対応も未確認。価格が分かっているのは FLASHFORGE PLA 500 g 1,840 円(Joshin、S)</td></tr>
+<tr class="sum"><td colspan="8">プリント・材料 小計 (a) 価格を確認できた行</td><td class="num">¥0</td><td class="num">¥0</td><td colspan="3"></td></tr>
+<tr class="sumu"><td colspan="8">プリント・材料 (b) 価格未確認の行の引当(推定。見積ではありません)</td><td class="num">(推定 ¥2,500)</td><td class="num">(推定 ¥2,500)</td><td colspan="3"></td></tr>
+</table>
+<h3 id="g-safe">3.8 安全用品・治具・消耗品・送料</h3>
+<table class="bom">
+<colgroup><col style="width:46px"><col style="width:128px"><col style="width:188px"><col style="width:78px"><col style="width:50px"><col style="width:58px"><col style="width:50px"><col style="width:66px"><col style="width:72px"><col style="width:72px"><col style="width:92px"><col style="width:58px"><col style="width:158px"></colgroup><tr><th>No.</th><th>品名</th><th>型番・仕様</th><th>区分</th><th class="num">使用数<br>A / B</th><th>購入単位</th><th class="num">購入数<br>A / B</th><th class="num">単価<br>(税込)</th><th class="num">小計A</th><th class="num">小計B</th><th>購入先</th><th>確度</th><th>備考</th></tr>
+<tr id="K-46"><td class="mono">K-46</td><td>一眼型セーフティグラス TSG33</td><td>トラスコ中山。仕込みと発射に立ち会う全員(2人以上)</td><td><span class="tag buy">購入</span></td><td class="num">2 / 2</td><td>個</td><td class="num">2 / 2</td><td class="num">¥328</td><td class="num">¥656</td><td class="num">¥656</td><td><a href="https://www.cainz.com/g/4989999123982.html">カインズ</a></td><td class="fl flP">P(一覧)</td><td>持っていれば 0 円。試験は2人以上で行う決まり(10 FMEA・安全)</td></tr>
+<tr class="unv" id="K-47"><td class="mono">K-47</td><td>仕込み治具の材料</td><td>板・角材・ボルト。床脚用のてこ(4:1)と、壁脚のゴム面を押す押し具</td><td><span class="tag buy">購入</span></td><td class="num">1 / 1</td><td>式</td><td class="num">1 / 1</td><td class="num">未確認<br><small class="est">推定 ¥1,000</small></td><td class="num"><small class="est">(推定 ¥1,000)</small></td><td class="num"><small class="est">(推定 ¥1,000)</small></td><td>ホームセンター</td><td class="fl flU">未確認</td><td>治具は提案のみで未設計。端材で作れば 0 円</td></tr>
+<tr class="unv" id="K-48"><td class="mono">K-48</td><td>接着剤(瞬間接着剤、ゴム用、ナット用のエポキシ)</td><td>ガイドピンと足、ゴムと足裏、シアの M3 ナット</td><td><span class="tag buy">購入</span></td><td class="num">1 / 1</td><td>式</td><td class="num">1 / 1</td><td class="num">未確認<br><small class="est">推定 ¥500</small></td><td class="num"><small class="est">(推定 ¥500)</small></td><td class="num"><small class="est">(推定 ¥500)</small></td><td>ホームセンター</td><td class="fl flU">未確認</td><td>手持ちがあれば 0 円</td></tr>
+<tr class="unv" id="K-49"><td class="mono">K-49</td><td>両面テープ、赤い布テープ</td><td>EVA の固定、安全ピンの旗</td><td><span class="tag buy">購入</span></td><td class="num">1 / 1</td><td>式</td><td class="num">1 / 1</td><td class="num">未確認<br><small class="est">推定 ¥300</small></td><td class="num"><small class="est">(推定 ¥300)</small></td><td class="num"><small class="est">(推定 ¥300)</small></td><td>ホームセンター</td><td class="fl flU">未確認</td><td>手持ちがあれば 0 円</td></tr>
+<tr class="unv" id="K-50"><td class="mono">K-50</td><td>ばね以外の送料</td><td>近藤科学(ホーン、ビス)と秋月電子(スイッチ、ヒューズほか)</td><td><span class="tag buy">購入</span></td><td class="num">1 / 1</td><td>式</td><td class="num">1 / 1</td><td class="num">未確認<br><small class="est">推定 ¥1,200</small></td><td class="num"><small class="est">(推定 ¥1,200)</small></td><td class="num"><small class="est">(推定 ¥1,200)</small></td><td>各店</td><td class="fl flU">未確認</td><td>各店の送料は調べていない。1 店あたり 600 円と置いた。カインズは店頭購入を想定</td></tr>
+<tr class="sum"><td colspan="8">安全・治具・消耗品・送料 小計 (a) 価格を確認できた行</td><td class="num">¥656</td><td class="num">¥656</td><td colspan="3"></td></tr>
+<tr class="sumu"><td colspan="8">安全・治具・消耗品・送料 (b) 価格未確認の行の引当(推定。見積ではありません)</td><td class="num">(推定 ¥3,000)</td><td class="num">(推定 ¥3,000)</td><td colspan="3"></td></tr>
+</table>
+</div>
+<!--/GEN:must-->
+<div class="note"><b>(1) に入れていないもの。</b>(a) 工具(はんだごて、精密ドライバ、六角レンチ、ノギス、金のこ、やすり、はさみ、万力またはクランプ、PC、USB-C ケーブル、スマートフォン)は手持ちを前提にしています。持っていないものの価格は調べていません。(b) 借りる電池の相手側コネクタと、サーボから UNO までのケーブルは、借用品に付いてくるものとして (2) の 5.1 節に置きました。付いてこなければ必須になります。(c) 着地面は買わずに作ります(08 組立手順 13章)。</div>
+
+<h2 id="fit">4. 1 万円に収まるか</h2>
+<h3>4.1 代替を順に重ねた場合</h3>
+<p>(1) の表から、条件が合えば買わずに済むもの、安い品に替えられるものを、機体への影響が小さい順に並べました。上から順に重ねたときの累計を右に示します。どの代替も「条件」が満たされた場合だけ使えます。</p>
+<div class="scroll">
+<!--GEN:subs-->
+<table>
+<tr><th style="width:30px">#</th><th>代替</th><th>条件</th><th>代わりに起きること</th><th>対象の行</th><th class="num">減る額</th><th class="num">累計 (a)</th><th class="num">累計 (b) 推定</th><th class="num">(a)+(b)</th><th>目標との差</th></tr>
+<tr class="sum"><td></td><td colspan="4">(1) 表のとおり(代替なし)</td><td class="num">—</td><td class="num">¥6,095</td><td class="num">(推定 ¥14,700)</td><td class="num">¥20,795</td><td><span style="color:#c0392b">10,795 円の超過</span></td></tr>
+<tr class="tier"><td colspan="10">段階 1: 手持ち・借用品で済ませる(機体の中身は変わらない)</td></tr>
+<tr><td>1</td><td>保護めがねを持っている</td><td>2 人分ある</td><td>無し</td><td class="mono" style="background:none">K-46</td><td class="num">−656</td><td class="num">¥5,439</td><td class="num">(推定 ¥14,700)</td><td class="num">¥20,139</td><td><span style="color:#c0392b">10,139 円の超過</span></td></tr>
+<tr><td>2</td><td>接着剤・テープ・配線材・はんだ・抵抗が手持ち</td><td>瞬間接着剤、ゴム用、エポキシ、AWG22 相当の線がある</td><td>無し</td><td class="mono" style="background:none">K-48、K-49、K-10</td><td class="num">−1,400</td><td class="num">¥5,439</td><td class="num">(推定 ¥13,300)</td><td class="num">¥18,739</td><td><span style="color:#c0392b">8,739 円の超過</span></td></tr>
+<tr><td>3</td><td>仕込み治具を端材で作る</td><td>長さ 400 mm 程度の板と角材、ボルトがある</td><td>無し(治具そのものは省かない)</td><td class="mono" style="background:none">K-47</td><td class="num">−1,000</td><td class="num">¥5,439</td><td class="num">(推定 ¥12,300)</td><td class="num">¥17,739</td><td><span style="color:#c0392b">7,739 円の超過</span></td></tr>
+<tr><td>4</td><td>ねじ・ナット・結束バンド・面ファスナーが手持ち</td><td>M3 鋼ナット 4、M3 寸切り、M3×20、M3×8、M3 タッピング 4、M4×12、M5×45 ×2 が全部ある</td><td>1 種類でも欠ければ、その行の引当(150〜300 円)が戻る</td><td class="mono" style="background:none">K-24、K-25、K-27、K-28、K-29、K-30、K-31、K-32、K-33</td><td class="num">−1,950</td><td class="num">¥5,439</td><td class="num">(推定 ¥10,350)</td><td class="num">¥15,789</td><td><span style="color:#c0392b">5,789 円の超過</span></td></tr>
+<tr><td>5</td><td>借りるサーボにホーンB と止めビスが付いている</td><td>借用時に確認(未確認)</td><td>近藤科学への注文が M2 タッピングだけになる。それもホームセンターの M2 タッピングで済めば送料がもう 600 円減る(未確認)</td><td class="mono" style="background:none">K-01、K-02、K-50</td><td class="num">−1,230</td><td class="num">¥5,109</td><td class="num">(推定 ¥9,450)</td><td class="num">¥14,559</td><td><span style="color:#c0392b">4,559 円の超過</span></td></tr>
+<tr class="tier"><td colspan="10">段階 2: 部品を代替する(試験で確かめることが増える)</td></tr>
+<tr><td>6</td><td>平行ピンを JO-542(φ3×30 9本入、198 円)に替える</td><td>カインズ(P(一覧))。5 本を 20 mm と 14 mm に切る(床脚の安全ピン φ3×50 は取れないので、安全ピンの行は残す)</td><td>材質の記載が無い。支点ピンの曲げは計算で 169 MPa なので、軟らかいと曲がる。T-02 の保持試験で確かめる</td><td class="mono" style="background:none">K-22</td><td class="num">−930</td><td class="num">¥4,179</td><td class="num">(推定 ¥9,450)</td><td class="num">¥13,629</td><td><span style="color:#c0392b">3,629 円の超過</span></td></tr>
+<tr><td>7</td><td>ねじりばねを輪ゴム、ノーズ戻しばねをボールペンのばねで代用</td><td>CAD メモが輪ゴムを代用可としている</td><td>戻しの力(10 N·mm、1.5 N の仮定)が変わる。輪ゴムは劣化する。T-02・T-09 で解除力を測り直す</td><td class="mono" style="background:none">K-13、K-14</td><td class="num">−450</td><td class="num">¥4,179</td><td class="num">(推定 ¥9,000)</td><td class="num">¥13,179</td><td><span style="color:#c0392b">3,179 円の超過</span></td></tr>
+<tr><td>8</td><td>電源スイッチを付けず、電池コネクタの抜き差し+ヒューズにする</td><td>コネクタが手で確実に抜ける位置にある</td><td>すぐ切る手段がコネクタだけになる。仕込んだ機体のそばで抜き差しすることになるので、手順を決める</td><td class="mono" style="background:none">K-04</td><td class="num">−400</td><td class="num">¥4,179</td><td class="num">(推定 ¥8,600)</td><td class="num">¥12,779</td><td><span style="color:#c0392b">2,779 円の超過</span></td></tr>
+<tr><td>9</td><td>壁脚のブッシュ 4 個を印刷スリーブにする</td><td>CAD メモ 5章の「余地」。φ4.2 の穴をドリルでさらう</td><td>未検証。片当たりで 1 か所 約 36 N の横力。渋れば買い直し</td><td class="mono" style="background:none">K-17</td><td class="num">−600</td><td class="num">¥4,179</td><td class="num">(推定 ¥8,000)</td><td class="num">¥12,179</td><td><span style="color:#c0392b">2,179 円の超過</span></td></tr>
+<tr class="tier"><td colspan="10">段階 3: 材料を替える(設計の前提が変わる)</td></tr>
+<tr><td>10</td><td>壁脚の焼入れシャフトを海外通販の 3D プリンタ用 φ4 リニアシャフトにして自分で切る</td><td>AliExpress などの φ4×150 前後の品(2 本で推定 500 円、送料込み、未確認)。砥石(ルーターの切断砥石)で 138 mm に切り、端を面取り</td><td>材質・硬さ・真直度が表示どおりか分からない(許容 500 MPa の仮定が崩れると余裕 2.60 が下がる)。届くまで 2〜3 週間。切断の熱で端が焼き戻る</td><td class="mono" style="background:none">K-16</td><td class="num">−900</td><td class="num">¥4,179</td><td class="num">(推定 ¥7,100)</td><td class="num">¥11,279</td><td><span style="color:#c0392b">1,279 円の超過</span></td></tr>
+<tr><td>11</td><td>フィラメントを PLA 500 g(1,840 円)にする</td><td>Joshin の表示(S)。Adventurer 3 の公式対応材料</td><td>設計は PETG の前提。PLA はクリープしやすく(シアの首 23 MPa)、仕込んだまま置ける時間がさらに短くなる。強度と質量の計算をやり直す</td><td class="mono" style="background:none">K-45</td><td class="num">−660</td><td class="num">¥6,019</td><td class="num">(推定 ¥4,600)</td><td class="num">¥10,619</td><td><span style="color:#c0392b">619 円の超過</span></td></tr>
+</table>
+<!--/GEN:subs-->
+</div>
+<div class="card">
+<p><b>読み取れること。</b></p>
+<ul>
+<li>段階 1(手持ちと借用品だけで済ませる。機体の中身は変わらない)を全部使っても <span class="gv" data-k="t1_sum">¥14,559</span> で、目標との差は <span class="gv" data-k="t1_over">+4,559</span> 円です。<b>段階 1 だけでは収まりません。</b></li>
+<li>段階 2(ピン、戻しばね、スイッチ、壁脚のブッシュを代替)まで使うと <span class="gv" data-k="t2_sum">¥12,179</span>(差 <span class="gv" data-k="t2_over">+2,179</span> 円)。まだ目標の外です。</li>
+<li>段階 3(海外通販のシャフト、PLA)まで使っても <span class="gv" data-k="t3_sum">¥10,619</span>(差 <span class="gv" data-k="t3_over">+619</span> 円)で、<b>内側に入りません</b>。しかも段階 3 はどちらも計算の前提(シャフトの硬さ、PETG)を崩すので、強度とクリープの見直しが要ります。一方、Adventurer 3 が PETG を刷れるかは未確認なので、PLA になる可能性はもともとあります。</li>
+<li>代替で減る額の合計は <span class="gv" data-k="sub_total">10,176</span> 円で、その大半は「買わずに手持ちで済ませる」ものです。<b>手持ちが無ければ収まりません。</b></li>
+<li>累計の (b) は推定のままです。段階 3 のあとでも <span class="gv" data-k="t3_e">¥4,600</span> が未確認の行(ブッシュ 6 個、ガイドパイプ、海外通販のシャフト、柔らかいゴム、プッシュナット、安全ピン、M2 タッピング、ボタン、ブザー、送料)に残っており、実際の価格しだいで 1 万円を前後します。</li>
+</ul>
+</div>
+<h3>4.2 代替を全部使っても残る行</h3>
+<!--GEN:floor-->
+<table>
+<tr><th>No.</th><th>品名</th><th class="num">(a) 確認額</th><th class="num">(b) 引当(推定)</th><th>確度</th><th>これ以上減らせない理由</th></tr>
+<tr><td class="mono">K-03</td><td>2 mm 低頭タッピングビス</td><td class="num">—</td><td class="num">(推定 ¥300)</td><td class="fl flU">未確認</td><td>ホーンをラグに止めるねじ。サーボの穴に合う専用品</td></tr>
+<tr><td class="mono">K-05</td><td>ガラス管ヒューズ 5 A(32 mm)</td><td class="num">¥100</td><td class="num">—</td><td class="fl flP">P(一覧)</td><td>短絡の保護。省かない</td></tr>
+<tr><td class="mono">K-06</td><td>ヒューズホルダー(中継用)</td><td class="num">¥80</td><td class="num">—</td><td class="fl flP">P</td><td>同上</td></tr>
+<tr><td class="mono">K-07</td><td>アームスイッチ(小型トグル)</td><td class="num">¥180</td><td class="num">—</td><td class="fl flP">P</td><td>誤発射を防ぐ入力。省かない</td></tr>
+<tr><td class="mono">K-08</td><td>スタートボタン(押しボタンスイッチ)</td><td class="num">—</td><td class="num">(推定 ¥100)</td><td class="fl flU">未確認</td><td>発射の操作</td></tr>
+<tr><td class="mono">K-09</td><td>ブザー・駆動トランジスタ・抵抗</td><td class="num">—</td><td class="num">(推定 ¥300)</td><td class="fl flU">未確認</td><td>カウントダウンと警報(10 FMEA・安全)。省かない</td></tr>
+<tr><td class="mono">K-11</td><td>圧縮ばね サミニ 11-1238</td><td class="num">¥2,035</td><td class="num">—</td><td class="fl flS">別調査</td><td>機体の動力。5 本でも 4 本でもほぼ同額(4 本 × 450 円 = 1,800 円、5 本 × 370 円 = 1,850 円、税別)</td></tr>
+<tr><td class="mono">K-12</td><td>ばねの送料(1万円未満)</td><td class="num">¥550</td><td class="num">—</td><td class="fl flP">P(税込はE)</td><td>ばねは通販だけ</td></tr>
+<tr><td class="mono">K-15</td><td>床脚ガイドピン+股ストッパ SUSパイプ φ4×t0.5(1 m 材)</td><td class="num">—</td><td class="num">(推定 ¥800)</td><td class="fl flU">未確認</td><td>床脚ピンと股ストッパ。丸棒にしても同程度</td></tr>
+<tr><td class="mono">K-16</td><td>壁脚ガイドピン 焼入れシャフト φ4×138(SUJ2)</td><td class="num">—</td><td class="num">(推定 ¥500)</td><td class="fl flU">未確認</td><td>壁蹴りの横力 192 MPa。SUS 丸棒では余裕 1.07</td></tr>
+<tr><td class="mono">K-17</td><td>フランジ付樹脂ブッシュ φ4</td><td class="num">—</td><td class="num">(推定 ¥900)</td><td class="fl flU">未確認</td><td>床脚の 6 個は横力 17 N を受けて滑るので印刷穴にしない(CAD メモ 5章)</td></tr>
+<tr><td class="mono">K-18</td><td>止め輪 φ4(プッシュナット)</td><td class="num">—</td><td class="num">(推定 ¥400)</td><td class="fl flU">未確認</td><td>床脚の伸び切りストッパと壁脚のゴム積層の押さえ</td></tr>
+<tr><td class="mono">K-21</td><td>ミニチュアベアリング NSK 693ZZ</td><td class="num">¥560</td><td class="num">—</td><td class="fl flP">P(一覧)</td><td>トリガ力を 16.4 N から 6.1 N に下げた要の部品</td></tr>
+<tr><td class="mono">K-22</td><td>平行ピン φ3×20(40本入)</td><td class="num">¥198</td><td class="num">—</td><td class="fl flP">P(一覧)</td><td>支点とラッチ軸</td></tr>
+<tr><td class="mono">K-26</td><td>安全ピン 2 本(φ3×30 壁脚、φ3×50 床脚)+旗</td><td class="num">—</td><td class="num">(推定 ¥300)</td><td class="fl flU">未確認</td><td>誤発射の防止。省かない</td></tr>
+<tr><td class="mono">K-34</td><td>硬い NBR ゴムシート 3×100×100</td><td class="num">¥348</td><td class="num">—</td><td class="fl flP">P(一覧)</td><td>足裏・受け棚・座金</td></tr>
+<tr><td class="mono">K-35</td><td>柔らかいゴムシート t4(硬さ 50 程度)</td><td class="num">—</td><td class="num">(推定 ¥400)</td><td class="fl flU">未確認</td><td>股ストッパのばね定数を 15〜80 に入れる柔らかいゴム</td></tr>
+<tr><td class="mono">K-36</td><td>高耐久スポンジシート 10×100角</td><td class="num">¥128</td><td class="num">—</td><td class="fl flP">P(一覧)</td><td>落下時の緩衝</td></tr>
+<tr><td class="mono">K-45</td><td>フィラメント PETG 1.75 mm(0.5 kg 巻)</td><td class="num">¥1,840</td><td class="num">—</td><td class="fl flS">S</td><td>手持ちが無いので買う</td></tr>
+<tr><td class="mono">K-50</td><td>ばね以外の送料</td><td class="num">—</td><td class="num">(推定 ¥600)</td><td class="fl flU">未確認</td><td>近藤科学の小ねじの送料(未確認)</td></tr>
+<tr class="sum"><td colspan="2">代替を全部使ったあとに残る額</td><td class="num">¥6,019</td><td class="num">(推定 ¥4,600)</td><td colspan="2">(a)+(b) = ¥10,619。目標 ¥10,000 に対して <span style="color:#c0392b">619 円の超過</span></td></tr></table>
+<!--/GEN:floor-->
+<h3>4.3 価格が確かな代替と、額が変わらないもの</h3>
+<table>
+<tr><th>対象</th><th>代替</th><th>価格(確度)</th><th>額の変化</th><th>注意</th></tr>
+<tr><td>床脚ピンと股ストッパ(SUS パイプの行。引当 800 円、未確認)</td><td>ステンレス丸棒 φ4×300(光モール 1380)を 2 本買い、125 mm ×3 と 84 mm ×1 を切る。<a href="https://www.cainz.com/g/8755970037547.html">カインズ</a></td><td>290 円 × 2 = <span class="gv" data-k="rod_alt">¥580</span>(P(一覧))</td><td>引当 800 円が確認額 580 円に変わる(−220 円、確度が上がる)</td><td>中実は 12.3 g/本(125 mm)で、パイプより合計 <span class="gv" data-k="rod_mass">25.3</span> g 重い。構成A は 438.5 → <span class="gv" data-k="rod_total">463.8</span> g で、<b>要求の上限 450 g を超える</b>。質量の面で採らない</td></tr>
+<tr><td>壁脚ピン(焼入れシャフトの行)</td><td>SUS304 丸棒 φ4(カインズ 290 円/300 mm で 2 本取れる)</td><td>290 円(P(一覧))</td><td>−1,110 円</td><td><b>採らない。</b>横力込みで 192 MPa に対し耐力 205 で余裕 1.07(05 の指摘 5)。rev.2.1 の部品表の考え方はこれだったが、rev.2.2 で焼入れに替えた</td></tr>
+<tr><td>ばねの本数</td><td>4 本だけ買う</td><td>4 本 <span class="gv" data-k="spring4">¥2,530</span>、5 本 <span class="gv" data-k="spring5">¥2,585</span>(送料・税込)</td><td>5 本の方が 55 円高いだけ</td><td>5 本以上で単価が下がるので、本数を減らしても安くならない。構成A は 5 本要る。予備 2 本を足した 7 本は <span class="gv" data-k="spring7">¥3,399</span></td></tr>
+<tr><td>送料</td><td>ねじりばねとノーズ戻しばねをサミニで買う場合は、圧縮ばねと同じ注文にする</td><td>—</td><td>送料 550 円を 1 回で済ませる</td><td>ねじりばねの型番は未定。ばねを 2 回に分けて注文しない</td></tr>
+<tr><td>ヒューズ</td><td>(採用済み)低背ヒューズ 120 円 × 2+基板用ホルダー 230 円 → ガラス管ヒューズ 50 円 × 2+中継ホルダー 80 円</td><td>P(一覧)、P</td><td>−290 円(すでに (1) に反映)</td><td>基板が無い配線なので中継型の方が合う</td></tr>
+<tr><td>保護めがね</td><td>(採用済み)SG01 498 円 → TSG33 328 円</td><td>P(一覧)</td><td>−340 円(2 個。すでに反映)</td><td>規格(JIS T8147)への適合は未確認</td></tr>
+<tr><td>ブッシュの安い入手先</td><td>見つかっていない</td><td>未確認</td><td>—</td><td>国内の個人向け販路そのものが未確認。引当 150 円/個は推定</td></tr>
+<tr><td>小さいフィラメント巻</td><td>見つかっていない(調査メモにあるのは 500 g と 1 kg)</td><td>未確認</td><td>—</td><td>必要量は約 <span class="gv" data-k="print_need_a">406</span> g(7 章)なので 500 g 巻で足りる</td></tr>
+</table>
+<div class="warn"><b>削っていないもの。</b>ヒューズ、アームスイッチ、ブザー、保護めがね(手持ちが無い場合)、仕込み治具(端材で作る場合も治具そのものは作る)、床脚のブッシュ 6 個、ベアリング 2 個、壁脚の焼入れシャフト、2 本の安全ピン、空撃ち用のゴム積層は、額を合わせるために外していません。ベアリングは 560 円ですが、トリガ力を 16.4 N から 6.1 N に下げた部品で、外すと壁で発射しない計算に戻ります。</div>
+
+<h2 id="opt">5. (2) 任意(合計に入れていません。全 <span class="gv" data-k="n_opt">15</span> 行)</h2>
+<p>状況しだいで足すものです。1 行ずつ要否を決める表で、全部を買うことは想定していません(全行の合計は (a) <span class="gv" data-k="opt_a">¥25,417</span>+(b) 推定 <span class="gv" data-k="opt_e">¥3,500</span>)。小計は構成A の数量です。</p>
+<!--GEN:opt-->
+<div class="scroll">
+<h3 id="o-cond">5.1 借用品に付いてこなかった場合だけ要るもの</h3>
+<table class="bom">
+<colgroup><col style="width:46px"><col style="width:128px"><col style="width:188px"><col style="width:78px"><col style="width:50px"><col style="width:58px"><col style="width:50px"><col style="width:66px"><col style="width:72px"><col style="width:72px"><col style="width:92px"><col style="width:58px"><col style="width:158px"></colgroup><tr><th>No.</th><th>品名</th><th>型番・仕様</th><th>区分</th><th class="num">使用数<br>A / B</th><th>購入単位</th><th class="num">購入数<br>A / B</th><th class="num">単価<br>(税込)</th><th class="num">小計A</th><th class="num">小計B</th><th>購入先</th><th>確度</th><th>備考</th></tr>
+<tr id="N-01"><td class="mono">N-01</td><td>ZH接続ケーブル2 B(ZH⇔サーボコネクタ)</td><td>近藤科学 02219。サーボ→UNO のピンヘッダ。S1・S2 に各1本</td><td><span class="tag buy">任意</span></td><td class="num">2 / 3</td><td>本</td><td class="num">2 / 3</td><td class="num">¥440</td><td class="num">¥880</td><td class="num">¥1,320</td><td><a href="https://kondo-robot.com/product/02329">近藤科学</a></td><td class="fl flP">P</td><td>新品のサーボには 300 mm が1本付属。借用品に付いてこない場合だけ</td></tr>
+<tr id="N-02"><td class="mono">N-02</td><td>LV電源スイッチハーネス2</td><td>近藤科学 02272。電池コネクタの相手側+スイッチ</td><td><span class="tag buy">任意</span></td><td class="num">1 / 1</td><td>本</td><td class="num">1 / 1</td><td class="num">¥1,650</td><td class="num">¥1,650</td><td class="num">¥1,650</td><td><a href="https://kondo-robot.com/product/02272">近藤科学</a></td><td class="fl flP">P</td><td>借りる電池の相手側コネクタが無い場合。電池の機種とコネクタ形式は未確認で、適合も未確認。スイッチの定格も未確認</td></tr>
+<tr id="N-03"><td class="mono">N-03</td><td>Dual USBアダプターHS</td><td>近藤科学 02116。ICS マネージャでサーボの設定(PWM を受け付ける状態か)を確認・変更</td><td><span class="tag buy">任意</span></td><td class="num">1 / 1</td><td>個</td><td class="num">1 / 1</td><td class="num">¥6,600</td><td class="num">¥6,600</td><td class="num">¥6,600</td><td><a href="https://kondo-robot.com/product/02116">近藤科学</a></td><td class="fl flP">P</td><td>借用品に含まれるという解釈(未確認)。含まれなければ、これだけで予算の 66 % を使う</td></tr>
+<tr class="sum"><td colspan="8">小計(構成A の数量。(1) の合計には入れていません)</td><td class="num">¥9,130</td><td class="num"></td><td colspan="3"></td></tr></table>
+<h3 id="o-meas">5.2 測定・工具(手持ちが無い場合)</h3>
+<table class="bom">
+<colgroup><col style="width:46px"><col style="width:128px"><col style="width:188px"><col style="width:78px"><col style="width:50px"><col style="width:58px"><col style="width:50px"><col style="width:66px"><col style="width:72px"><col style="width:72px"><col style="width:92px"><col style="width:58px"><col style="width:158px"></colgroup><tr><th>No.</th><th>品名</th><th>型番・仕様</th><th>区分</th><th class="num">使用数<br>A / B</th><th>購入単位</th><th class="num">購入数<br>A / B</th><th class="num">単価<br>(税込)</th><th class="num">小計A</th><th class="num">小計B</th><th>購入先</th><th>確度</th><th>備考</th></tr>
+<tr id="N-04"><td class="mono">N-04</td><td>デジタルハンギングスケール 50 kg</td><td>ビッグマン BDS-H50K。ばね力・仕込み力・解除力(T-01、T-02)</td><td><span class="tag buy">任意</span></td><td class="num">1 / 1</td><td>台</td><td class="num">1 / 1</td><td class="num">¥1,780</td><td class="num">¥1,780</td><td class="num">¥1,780</td><td><a href="https://www.cainz.com/g/4962308523956.html">カインズ</a></td><td class="fl flP">P(一覧)</td><td>分解能の記載なし(未確認)。無ければ、水を入れたペットボトルを吊るして代用できる(1 L = 約 9.8 N)</td></tr>
+<tr class="unv" id="N-05"><td class="mono">N-05</td><td>テスター(直流 10 A レンジ付き)</td><td>電池電圧と消費電流の測定</td><td><span class="tag buy">任意</span></td><td class="num">1 / 1</td><td>台</td><td class="num">1 / 1</td><td class="num">未確認<br><small class="est">推定 ¥2,000</small></td><td class="num"><small class="est">(推定 ¥2,000)</small></td><td class="num"><small class="est">(推定 ¥2,000)</small></td><td>未定</td><td class="fl flU">未確認</td><td>手持ちがあれば 0 円</td></tr>
+<tr class="unv" id="N-06"><td class="mono">N-06</td><td>パイプカッター(φ4 用)</td><td>ガイドピンの切断</td><td><span class="tag buy">任意</span></td><td class="num">1 / 1</td><td>個</td><td class="num">1 / 1</td><td class="num">未確認<br><small class="est">推定 ¥1,500</small></td><td class="num"><small class="est">(推定 ¥1,500)</small></td><td class="num"><small class="est">(推定 ¥1,500)</small></td><td>未定</td><td class="fl flU">未確認</td><td>無ければ金のこ+やすり(薄肉なのでつぶさないよう丸棒を中に入れて切る)</td></tr>
+<tr class="sum"><td colspan="8">小計(構成A の数量。(1) の合計には入れていません)</td><td class="num">¥1,780<br><small class="est">ほかに(推定 ¥3,500)</small></td><td class="num"></td><td colspan="3"></td></tr></table>
+<h3 id="o-spare">5.3 予備と性能の調整</h3>
+<table class="bom">
+<colgroup><col style="width:46px"><col style="width:128px"><col style="width:188px"><col style="width:78px"><col style="width:50px"><col style="width:58px"><col style="width:50px"><col style="width:66px"><col style="width:72px"><col style="width:72px"><col style="width:92px"><col style="width:58px"><col style="width:158px"></colgroup><tr><th>No.</th><th>品名</th><th>型番・仕様</th><th>区分</th><th class="num">使用数<br>A / B</th><th>購入単位</th><th class="num">購入数<br>A / B</th><th class="num">単価<br>(税込)</th><th class="num">小計A</th><th class="num">小計B</th><th>購入先</th><th>確度</th><th>備考</th></tr>
+<tr id="N-07"><td class="mono">N-07</td><td>ばね 11-1238 の予備 2 本</td><td>へたり・紛失の予備。最初の注文に足す</td><td><span class="tag buy">任意</span></td><td class="num">2 / 2</td><td>本</td><td class="num">2 / 2</td><td class="num">¥407</td><td class="num">¥814</td><td class="num">¥814</td><td><a href="https://www.samini.co.jp/products/search_product/index.php?type=cmp">SPRING-NET</a></td><td class="fl flS">別調査</td><td>合計 7 本でも単価は 370 円(税別)のまま。後から 2 本だけ頼むと 450 円×2+送料 500 円(税別)</td></tr>
+<tr id="N-08"><td class="mono">N-08</td><td>床ばねの 4 本目(11-1238)</td><td>跳躍の高さが足りない場合。仕込み荷重 112 → 150 N</td><td><span class="tag buy">任意</span></td><td class="num">1 / 1</td><td>本</td><td class="num">1 / 1</td><td class="num">¥407</td><td class="num">¥407</td><td class="num">¥407</td><td><a href="https://www.samini.co.jp/products/search_product/index.php?type=cmp">SPRING-NET</a></td><td class="fl flS">別調査</td><td>床足と胴体の作り直しが要る(未設計)</td></tr>
+<tr id="N-09"><td class="mono">N-09</td><td>693ZZ の予備 1 個</td><td>圧痕が付いた場合の交換</td><td><span class="tag buy">任意</span></td><td class="num">1 / 1</td><td>個</td><td class="num">1 / 1</td><td class="num">¥280</td><td class="num">¥280</td><td class="num">¥280</td><td><a href="https://www.cainz.com/g/8788550002231.html">カインズ</a></td><td class="fl flP">P(一覧)</td><td></td></tr>
+<tr id="N-10"><td class="mono">N-10</td><td>NBR ゴムシートの予備 1 枚</td><td>貼り直し、摩擦が足りない場合の試し</td><td><span class="tag buy">任意</span></td><td class="num">1 / 1</td><td>枚</td><td class="num">1 / 1</td><td class="num">¥348</td><td class="num">¥348</td><td class="num">¥348</td><td><a href="https://www.cainz.com/g/4903757202573.html">カインズ</a></td><td class="fl flP">P(一覧)</td><td></td></tr>
+<tr class="sum"><td colspan="8">小計(構成A の数量。(1) の合計には入れていません)</td><td class="num">¥1,849</td><td class="num"></td><td colspan="3"></td></tr></table>
+<h3 id="o-ctrl">5.4 制御の追加(IMU、ICS 通信)</h3>
+<table class="bom">
+<colgroup><col style="width:46px"><col style="width:128px"><col style="width:188px"><col style="width:78px"><col style="width:50px"><col style="width:58px"><col style="width:50px"><col style="width:66px"><col style="width:72px"><col style="width:72px"><col style="width:92px"><col style="width:58px"><col style="width:158px"></colgroup><tr><th>No.</th><th>品名</th><th>型番・仕様</th><th>区分</th><th class="num">使用数<br>A / B</th><th>購入単位</th><th class="num">購入数<br>A / B</th><th class="num">単価<br>(税込)</th><th class="num">小計A</th><th class="num">小計B</th><th>購入先</th><th>確度</th><th>備考</th></tr>
+<tr id="N-11"><td class="mono">N-11</td><td>9軸センサモジュール AE-BNO055-BO</td><td>BNO055。3.3〜5 V、ジャイロ ±2000 dps まで</td><td><span class="tag buy">任意</span></td><td class="num">1 / 1</td><td>個</td><td class="num">1 / 1</td><td class="num">¥2,780</td><td class="num">¥2,780</td><td class="num">¥2,780</td><td><a href="https://akizukidenshi.com/catalog/g/g116996/">秋月電子</a></td><td class="fl flP">P</td><td>T-07 で離床のピッチ角速度が ±1 rad/s を超え、電池トレーの調整でも収まらない場合に足す(KRS_FACTS §13)。前棚に M2.5 の穴 2 個が残してある。M2.5 タッピング 2 本は別(未確認)</td></tr>
+<tr id="N-12"><td class="mono">N-12</td><td>ICS変換基板</td><td>近藤科学 03121。ICS(単線・半二重)⇔UART</td><td><span class="tag buy">任意</span></td><td class="num">1 / 1</td><td>個</td><td class="num">1 / 1</td><td class="num">¥1,980</td><td class="num">¥1,980</td><td class="num">¥1,980</td><td><a href="https://kondo-robot.com/product/03121">近藤科学</a></td><td class="fl flP">P</td><td>サーボの現在位置を読みたい場合。基準構成は PWM なので不要</td></tr>
+<tr id="N-13"><td class="mono">N-13</td><td>KSBシールド2</td><td>近藤科学 03149。UNO R3/R4 専用</td><td><span class="tag buy">任意</span></td><td class="num">1 / 1</td><td>個</td><td class="num">1 / 1</td><td class="num">¥1,320</td><td class="num">¥1,320</td><td class="num">¥1,320</td><td><a href="https://kondo-robot.com/product/03149">近藤科学</a></td><td class="fl flP">P</td><td>ICS変換基板を UNO に載せる場合</td></tr>
+<tr class="sum"><td colspan="8">小計(構成A の数量。(1) の合計には入れていません)</td><td class="num">¥6,080</td><td class="num"></td><td colspan="3"></td></tr></table>
+<h3 id="o-land">5.5 着地・受け箱</h3>
+<table class="bom">
+<colgroup><col style="width:46px"><col style="width:128px"><col style="width:188px"><col style="width:78px"><col style="width:50px"><col style="width:58px"><col style="width:50px"><col style="width:66px"><col style="width:72px"><col style="width:72px"><col style="width:92px"><col style="width:58px"><col style="width:158px"></colgroup><tr><th>No.</th><th>品名</th><th>型番・仕様</th><th>区分</th><th class="num">使用数<br>A / B</th><th>購入単位</th><th class="num">購入数<br>A / B</th><th class="num">単価<br>(税込)</th><th class="num">小計A</th><th class="num">小計B</th><th>購入先</th><th>確度</th><th>備考</th></tr>
+<tr id="N-14"><td class="mono">N-14</td><td>高耐久スポンジシート 10×300角</td><td>WAKI EVS-08。台上発射(T-03)の受け箱の内張り</td><td><span class="tag buy">任意</span></td><td class="num">1 / 1</td><td>枚</td><td class="num">1 / 1</td><td class="num">¥598</td><td class="num">¥598</td><td class="num">¥598</td><td><a href="https://www.cainz.com/g/4903757325371.html">カインズ</a></td><td class="fl flP">P(一覧)</td><td>座布団やタオルを詰めた段ボール箱で代用できる</td></tr>
+<tr id="N-15"><td class="mono">N-15</td><td>ジョイントマット 60 cm 16枚</td><td>HomeTaste Fein MMT-16--NA。着地用</td><td><span class="tag buy">任意</span></td><td class="num">1 / 1</td><td>組</td><td class="num">1 / 1</td><td class="num">¥5,980</td><td class="num">¥5,980</td><td class="num">¥5,980</td><td><a href="https://www.cainz.com/g/8829760001036.html">カインズ</a></td><td class="fl flP">P(一覧)</td><td>買わない前提(手持ちの布団・クッションで代用)。厚さの表示なし(未確認)。1 枚では薄い(08 組立手順 13章)</td></tr>
+<tr class="sum"><td colspan="8">小計(構成A の数量。(1) の合計には入れていません)</td><td class="num">¥6,578</td><td class="num"></td><td colspan="3"></td></tr></table>
+</div>
+<!--/GEN:opt-->
+<h3 id="badd">5.6 構成B にする追加(後ろの壁脚 1 組)</h3>
+<p>構成A の壁蹴りが成立してから足す場合の追加です。3 章の表の「B − A」を集めたもので、胴体は刷り直しません。電池トレー L08 を外し、後ろの壁脚と S3 を付け、電池は後ろの棚にバンドで固定します。追加の購入は (a) <span class="gv" data-k="badd_a">¥1,424</span>+(b) 推定 <span class="gv" data-k="badd_e">¥2,100</span> = <span class="gv" data-k="badd_sum">¥3,524</span> です。</p>
+<!--GEN:badd-->
+<table>
+<tr><th>No.</th><th>品名</th><th class="num">追加の使用数</th><th class="num">追加の購入数</th><th class="num">単価</th><th class="num">追加の額</th><th>確度</th><th>備考</th></tr>
+<tr><td class="mono">K-01</td><td>小径ホーンB(2個入)</td><td class="num">+1</td><td class="num">+1</td><td class="num">¥330</td><td class="num">¥330</td><td class="fl flP">P</td><td></td></tr>
+<tr><td class="mono">K-02</td><td>M3-8 低頭ホーン止めビス</td><td class="num">+1</td><td class="num">+0</td><td class="num">未確認</td><td class="num">¥0</td><td class="fl flU">未確認</td><td>構成A で買った袋・材料で足りる</td></tr>
+<tr><td class="mono">K-03</td><td>2 mm 低頭タッピングビス</td><td class="num">+4</td><td class="num">+0</td><td class="num">未確認</td><td class="num">¥0</td><td class="fl flU">未確認</td><td>構成A で買った袋・材料で足りる</td></tr>
+<tr><td class="mono">K-11</td><td>圧縮ばね サミニ 11-1238</td><td class="num">+2</td><td class="num">+2</td><td class="num">¥407</td><td class="num">¥814</td><td class="fl flS">別調査</td><td></td></tr>
+<tr><td class="mono">K-13</td><td>ねじりばね(シア戻し)</td><td class="num">+1</td><td class="num">+1</td><td class="num">未確認</td><td class="num"><small class="est">(推定 ¥150)</small></td><td class="fl flU">未確認</td><td></td></tr>
+<tr><td class="mono">K-14</td><td>圧縮ばね(ノーズ戻し)</td><td class="num">+1</td><td class="num">+1</td><td class="num">未確認</td><td class="num"><small class="est">(推定 ¥150)</small></td><td class="fl flU">未確認</td><td></td></tr>
+<tr><td class="mono">K-16</td><td>壁脚ガイドピン 焼入れシャフト φ4×138(SUJ2)</td><td class="num">+2</td><td class="num">+2</td><td class="num">未確認</td><td class="num"><small class="est">(推定 ¥1,400)</small></td><td class="fl flU">未確認</td><td></td></tr>
+<tr><td class="mono">K-17</td><td>フランジ付樹脂ブッシュ φ4</td><td class="num">+4</td><td class="num">+4</td><td class="num">未確認</td><td class="num"><small class="est">(推定 ¥600)</small></td><td class="fl flU">未確認</td><td></td></tr>
+<tr><td class="mono">K-18</td><td>止め輪 φ4(プッシュナット)</td><td class="num">+2</td><td class="num">+0</td><td class="num">未確認</td><td class="num">¥0</td><td class="fl flU">未確認</td><td>構成A で買った袋・材料で足りる</td></tr>
+<tr><td class="mono">K-20</td><td>ゴム円板 φ12/φ4.2×t4(壁脚の伸び切りストッパ)</td><td class="num">+8</td><td class="num">+0</td><td class="num">¥0</td><td class="num">¥0</td><td class="fl ">—</td><td>構成A で買った袋・材料で足りる</td></tr>
+<tr><td class="mono">K-21</td><td>ミニチュアベアリング NSK 693ZZ</td><td class="num">+1</td><td class="num">+1</td><td class="num">¥280</td><td class="num">¥280</td><td class="fl flP">P(一覧)</td><td></td></tr>
+<tr><td class="mono">K-22</td><td>平行ピン φ3×20(40本入)</td><td class="num">+2</td><td class="num">+0</td><td class="num">¥1,128</td><td class="num">¥0</td><td class="fl flP">P(一覧)</td><td>構成A で買った袋・材料で足りる</td></tr>
+<tr><td class="mono">K-24</td><td>M3 六角ナット(鋼、1種)</td><td class="num">+3</td><td class="num">+0</td><td class="num">未確認</td><td class="num">¥0</td><td class="fl flU">未確認</td><td>構成A で買った袋・材料で足りる</td></tr>
+<tr><td class="mono">K-25</td><td>M3 寸切りボルト(73 mm に切断)</td><td class="num">+1</td><td class="num">+0</td><td class="num">未確認</td><td class="num">¥0</td><td class="fl flU">未確認</td><td>構成A で買った袋・材料で足りる</td></tr>
+<tr><td class="mono">K-26</td><td>安全ピン 2 本(φ3×30 壁脚、φ3×50 床脚)+旗</td><td class="num">+1</td><td class="num">+0</td><td class="num">未確認</td><td class="num">¥0</td><td class="fl flU">未確認</td><td>構成A で買った袋・材料で足りる</td></tr>
+<tr><td class="mono">K-27</td><td>M4×8 ボタンボルト</td><td class="num">+1</td><td class="num">+0</td><td class="num">未確認</td><td class="num">¥0</td><td class="fl flU">未確認</td><td>構成A で買った袋・材料で足りる</td></tr>
+<tr><td class="mono">K-28</td><td>M3×20 ねじ+ナット</td><td class="num">+1</td><td class="num">+0</td><td class="num">未確認</td><td class="num">¥0</td><td class="fl flU">未確認</td><td>構成A で買った袋・材料で足りる</td></tr>
+<tr><td class="mono">K-30</td><td>M3×8 ねじ+ナット</td><td class="num">-4</td><td class="num">-1</td><td class="num">未確認</td><td class="num"><small class="est">(推定 −¥200)</small></td><td class="fl flU">未確認</td><td>構成B では使わない(電池は後ろの棚にバンドで固定)</td></tr>
+<tr><td class="mono">K-32</td><td>結束バンド 幅4</td><td class="num">+1</td><td class="num">+0</td><td class="num">未確認</td><td class="num">¥0</td><td class="fl flU">未確認</td><td>構成A で買った袋・材料で足りる</td></tr>
+<tr><td class="mono">K-38</td><td>L02 壁脚ハウジング</td><td class="num">+1</td><td class="num">+1</td><td class="num">¥0</td><td class="num">¥0</td><td class="fl ">—</td><td>プリント 19.6 g</td></tr>
+<tr><td class="mono">K-40</td><td>L04 壁足</td><td class="num">+1</td><td class="num">+1</td><td class="num">¥0</td><td class="num">¥0</td><td class="fl ">—</td><td>プリント 13.1 g</td></tr>
+<tr><td class="mono">K-41</td><td>L05 シア(爪)</td><td class="num">+1</td><td class="num">+1</td><td class="num">¥0</td><td class="num">¥0</td><td class="fl ">—</td><td>プリント 2.1 g</td></tr>
+<tr><td class="mono">K-42</td><td>L06 ノーズ</td><td class="num">+1</td><td class="num">+1</td><td class="num">¥0</td><td class="num">¥0</td><td class="fl ">—</td><td>プリント 0.7 g</td></tr>
+<tr><td class="mono">K-44</td><td>L08 電池トレー(構成A だけ)</td><td class="num">-1</td><td class="num">-1</td><td class="num">¥0</td><td class="num">¥0</td><td class="fl ">—</td><td>構成B では使わない(電池は後ろの棚にバンドで固定)</td></tr>
+<tr class="sum"><td colspan="5">構成B にする追加の購入 (a) 価格を確認できた行</td><td class="num">¥1,424</td><td colspan="2">サーボ S3 は借用(買えば ¥8,580、S)</td></tr>
+<tr class="sumu"><td colspan="5">(b) 価格未確認の行の引当(推定)</td><td class="num">(推定 ¥2,100)</td><td colspan="2">7.5 A のヒューズとスイッチは未調査で、ここに入っていません</td></tr>
+</table>
+<!--/GEN:badd-->
+<p>構成B は質量 549.0 g、重心 x = −1.32 mm で(CAD rev.2.2)、重心の調整手段はおもりだけです(CAD メモ 2章)。設計値のシミュレーションでは、2 回目の蹴りが得になる壁の間隔は見つかっていません(ファクトシート 10節)。</p>
+
+<h2 id="loan">6. (3) 借用品(買いません。参考額)</h2>
+<p>借りる前提のものと、買った場合の参考額です。構成A の参考額の合計は <span class="gv" data-k="loan_a">¥34,540</span> で、(1) の 2 倍近くあります。<b>借用が 1 つでも崩れると、目標の 1 万円には収まりません。</b></p>
+<!--GEN:loan-->
+<div class="scroll"><table class="bom">
+<colgroup><col style="width:46px"><col style="width:128px"><col style="width:188px"><col style="width:78px"><col style="width:50px"><col style="width:58px"><col style="width:50px"><col style="width:66px"><col style="width:72px"><col style="width:72px"><col style="width:92px"><col style="width:58px"><col style="width:158px"></colgroup><tr><th>No.</th><th>品名</th><th>型番・仕様</th><th>区分</th><th class="num">使用数<br>A / B</th><th>購入単位</th><th class="num">購入数<br>A / B</th><th class="num">買った場合の<br>参考単価</th><th class="num">小計A</th><th class="num">小計B</th><th>購入先</th><th>確度</th><th>備考</th></tr>
+<tr id="B-01"><td class="mono">B-01</td><td>サーボ KRS-3304R2 ICS</td><td>33.7 g、7.4 V で 1.363 N·m、0.11 s/60°。S1 床解除、S2 前股(壁脚をストッパへ押すだけ。省ける可能性あり、未計算)。PWM で駆動</td><td><span class="tag want">借用</span></td><td class="num">2 / 3</td><td>個</td><td class="num">2 / 3</td><td class="num">¥8,580</td><td class="num">¥17,160</td><td class="num">¥25,740</td><td><a href="https://www.switch-science.com/products/6022">スイッチサイエンス(参考)</a></td><td class="fl flS">S</td><td>4 個まで借りられる見込み。検索時は売り切れ表示。最大消費電流 約 2.2 A/個(KRS_FACTS §11)</td></tr>
+<tr id="B-02"><td class="mono">B-02</td><td>Arduino UNO R4 Minima</td><td>ABX00080。68.85×53.34 mm。質量は未確認(CAD は 22 g)</td><td><span class="tag want">借用</span></td><td class="num">1 / 1</td><td>個</td><td class="num">1 / 1</td><td class="num">¥3,850</td><td class="num">¥3,850</td><td class="num">¥3,850</td><td><a href="https://akizukidenshi.com/catalog/g/g118114/">秋月電子(参考)</a></td><td class="fl flP">P</td><td>借りるのが Minima か WiFi かは未確認(WiFi は 4,850 円、P)</td></tr>
+<tr id="B-03"><td class="mono">B-03</td><td>電池(Ni-MH 6N-800 相当まで)</td><td>トレーに載るのは最大 48×32.5×22、CAD は 78 g で集計</td><td><span class="tag want">借用</span></td><td class="num">1 / 1</td><td>本</td><td class="num">1 / 1</td><td class="num">¥3,850</td><td class="num">¥3,850</td><td class="num">¥3,850</td><td><a href="https://kondo-robot.com/product/02335">近藤科学(参考)</a></td><td class="fl flP">P</td><td>借りる電池の機種・寸法・質量・コネクタは未確認。参考額は ROBOパワーセル Eタイプ 6N-800mAh(02335)</td></tr>
+<tr id="B-04"><td class="mono">B-04</td><td>充電器</td><td>電池に合うもの</td><td><span class="tag want">借用</span></td><td class="num">1 / 1</td><td>台</td><td class="num">1 / 1</td><td class="num">¥3,080</td><td class="num">¥3,080</td><td class="num">¥3,080</td><td><a href="https://kondo-robot.com/product/02335">近藤科学(参考)</a></td><td class="fl flP">P(税込はE)</td><td>参考額は Ni-MH 充電器 BX-32MH(51204、税抜 2,800 円 × 1.1)。AC アダプタは別(未確認)</td></tr>
+<tr id="B-05"><td class="mono">B-05</td><td>ICS USB アダプタ(サーボの設定器)</td><td>サーボが PWM を受け付ける設定かを確認・変更する</td><td><span class="tag want">借用</span></td><td class="num">1 / 1</td><td>個</td><td class="num">1 / 1</td><td class="num">¥6,600</td><td class="num">¥6,600</td><td class="num">¥6,600</td><td><a href="https://kondo-robot.com/product/02116">近藤科学(参考)</a></td><td class="fl flP">P</td><td>依頼者の言う「アダプタ」をこれと解釈した(未確認の解釈)。参考額は Dual USBアダプターHS(02116)</td></tr>
+<tr class="sum"><td colspan="8">借用品を買った場合の参考額(合計には入れていません)</td><td class="num">¥34,540</td><td class="num">¥43,120</td><td colspan="3">AC アダプタ(未確認)は別</td></tr></table></div>
+<!--/GEN:loan-->
+<table>
+<tr><th>借用品</th><th>借りるときに確かめること</th><th>確かめられなかった場合の影響</th></tr>
+<tr><td>サーボ</td><td>個数(構成A は 2、予備を含め 3〜4)。ホーンB と止めビスが付いているか。ケーブル(ZH⇔サーボコネクタ)が付いているか。いまの設定(ID、通信速度、シリアル専用かどうか)</td><td>ホーン 330 円、ケーブル 440 円/本。設定を変える場合は返すときに戻す</td></tr>
+<tr><td>Arduino UNO R4</td><td>Minima か WiFi か。質量(CAD は 22 g と仮定)</td><td>質量集計と重心の調整</td></tr>
+<tr><td>電池と充電器</td><td>機種、電圧(サーボの定格は 6〜7.4 V。2 セルの LiPo は満充電 8.4 V で直結しない決定)、寸法(トレーは 48×32.5×22 まで)、質量(CAD は 78 g)、コネクタの形式、相手側コネクタの有無</td><td>相手側ハーネス 1,650 円(適合は未確認)。寸法が大きければトレー L08 の作り直し</td></tr>
+<tr><td>ICS USB アダプタ</td><td>「アダプタ」がこれを指すか(未確認の解釈)。ICS マネージャが動く PC(Windows 8〜11)</td><td>Dual USBアダプターHS 6,600 円。借りたサーボが出荷時の設定(ノーマルモード)のままなら、アダプタが無くても PWM で動く見込み(08 組立手順 5章)</td></tr>
+</table>
+
+<div class="note"><b>簡略化の候補: サーボ S2 を省く。</b>基準の構成では、S2 は壁脚をストッパへ軽く押し付けるだけで、飛行中は動きません。輪ゴムなどで代用できれば、サーボは S1 の 1 個で済み、約 34 g 軽くなる可能性があります。ただし重心と強度は計算し直していないので、本書の数量と合計には反映していません。S2 は借用品なので、省いても (1) の購入額はほとんど変わりません。減るのは参考額の <span class="gv" data-k="servo1">¥8,580</span>(S)です。</div>
+
+<h2 id="printed">7. プリント部品とフィラメント</h2>
+<!--GEN:printed-->
+<table class="pp">
+<tr><th>No.</th><th>部品</th><th>外形 mm</th><th class="num">1個の質量</th><th class="num">個数 A / B</th><th class="num">質量 A</th><th class="num">質量 B</th><th class="num">造形時間 A(推定)</th><th class="num">造形時間 B(推定)</th><th>レンダ</th></tr>
+<tr><td class="mono">K-37</td><td>L01 胴体</td><td>145.8×145.0×98.0</td><td class="num">62.1 g</td><td class="num">1 / 1</td><td class="num">62.1 g</td><td class="num">62.1 g</td><td class="num">7.8 h</td><td class="num">7.8 h</td><td class="pimg"><img src="img/cad_part_L01_body.png" alt="L01 胴体 のレンダ" loading="lazy"></td></tr>
+<tr><td class="mono">K-38</td><td>L02 壁脚ハウジング</td><td>34.0×72.0×94.5</td><td class="num">19.6 g</td><td class="num">1 / 2</td><td class="num">19.6 g</td><td class="num">39.2 g</td><td class="num">2.5 h</td><td class="num">4.9 h</td><td class="pimg"><img src="img/cad_part_L02_wall_housing.png" alt="L02 壁脚ハウジング のレンダ" loading="lazy"></td></tr>
+<tr><td class="mono">K-39</td><td>L03 床足</td><td>40.0×100.0×62.5</td><td class="num">13.6 g</td><td class="num">1 / 1</td><td class="num">13.6 g</td><td class="num">13.6 g</td><td class="num">1.7 h</td><td class="num">1.7 h</td><td class="pimg"><img src="img/cad_part_L03_floor_foot.png" alt="L03 床足 のレンダ" loading="lazy"></td></tr>
+<tr><td class="mono">K-40</td><td>L04 壁足</td><td>32.8×63.0×80.5</td><td class="num">13.1 g</td><td class="num">1 / 2</td><td class="num">13.1 g</td><td class="num">26.2 g</td><td class="num">1.6 h</td><td class="num">3.3 h</td><td class="pimg"><img src="img/cad_part_L04_wall_foot.png" alt="L04 壁足 のレンダ" loading="lazy"></td></tr>
+<tr><td class="mono">K-41</td><td>L05 シア(爪)</td><td>28.6×9.5×43.3</td><td class="num">2.1 g</td><td class="num">2 / 3</td><td class="num">4.3 g</td><td class="num">6.4 g</td><td class="num">0.5 h</td><td class="num">0.8 h</td><td class="pimg"><img src="img/cad_part_L05_sear.png" alt="L05 シア(爪) のレンダ" loading="lazy"></td></tr>
+<tr><td class="mono">K-42</td><td>L06 ノーズ</td><td>φ8×16</td><td class="num">0.7 g</td><td class="num">1 / 2</td><td class="num">0.7 g</td><td class="num">1.4 g</td><td class="num">0.1 h</td><td class="num">0.2 h</td><td class="pimg"><img src="img/cad_part_L06_trigger_nose.png" alt="L06 ノーズ のレンダ" loading="lazy"></td></tr>
+<tr><td class="mono">K-43</td><td>L07 発射台(地上側)</td><td>118.0×124.0×101.0</td><td class="num">72.9 g</td><td class="num">1 / 1</td><td class="num">72.9 g</td><td class="num">72.9 g</td><td class="num">9.1 h</td><td class="num">9.1 h</td><td class="pimg"><img src="img/cad_part_L07_tilt_base.png" alt="L07 発射台(地上側) のレンダ" loading="lazy"></td></tr>
+<tr><td class="mono">K-44</td><td>L08 電池トレー(構成A だけ)</td><td>110.4×72.6×56.0</td><td class="num">16.7 g</td><td class="num">1 / 0</td><td class="num">16.7 g</td><td class="num">0.0 g</td><td class="num">2.1 h</td><td class="num">0.0 h</td><td class="pimg"><img src="img/cad_part_L08_battery_tray.png" alt="L08 電池トレー(構成A だけ) のレンダ" loading="lazy"></td></tr>
+<tr class="sum"><td colspan="4">合計(発射台 L07 を含む)</td><td class="num">9 / 12</td><td class="num">203.0 g</td><td class="num">221.8 g</td><td class="num">25.4 h</td><td class="num">27.7 h</td><td></td></tr>
+<tr class="sum"><td colspan="4">うち機体に載る分(L07 を除く)</td><td class="num">8 / 11</td><td class="num">130.1 g</td><td class="num">148.9 g</td><td colspan="3"></td></tr>
+</table>
+<!--/GEN:printed-->
+<p>構成A は <span class="gv" data-k="print_types_a">8</span> 種 <span class="gv" data-k="print_pcs_a">9</span> 個、合計 <span class="gv" data-k="print_mass_a">203.0</span> g(うち機体に載る分 <span class="gv" data-k="fly_mass_a">130.1</span> g)、構成B は <span class="gv" data-k="print_types_b">7</span> 種 <span class="gv" data-k="print_pcs_b">12</span> 個、<span class="gv" data-k="print_mass_b">221.8</span> g(同 <span class="gv" data-k="fly_mass_b">148.9</span> g)です。質量は CAD rev.2.2 の計算値(PETG 1.27 g/cm³ × 充填 0.8)です。造形時間は「1 時間あたり 8 g」と仮定した<b>推定</b>で(構成A で約 <span class="gv" data-k="print_h_a">25.4</span> 時間)、スライサでは確かめていません。</p>
+<p>フィラメントの必要量は、はめあいの試し刷りと刷り直しを見込んで部品質量の 2 倍と置くと、構成A で約 <span class="gv" data-k="print_need_a">406</span> g です(推定)。500 g 巻 1 本で足ります。発射台 L07(72.9 g)だけで全体の 4 割近くを使うので、刷り直しは避けたい部品です。シアの予備(1 個 2.1 g)は何個刷っても材料費はほとんど変わりません。</p>
+<div class="warn"><b>フィラメントは未確認が 2 つ重なっています。</b>(1) Adventurer 3 が PETG を刷れるかが未確認(公式の表記は「ABS, PLA など」、ホットエンドは 240 ℃まで)。(2) PETG の国内価格が未確認(引当 2,500 円は推定)。価格が分かっているのは FLASHFORGE PLA 500 g の 1,840 円(Joshin、S)だけです。どちらで作るかを最初の試し刷り(<a href="08_assembly.html#print">08 組立手順 3章</a>)で決めます。</div>
+
+<h2 id="compare">8. 前案 WK-1 と、予算の目標との比較</h2>
+<!--GEN:compare-->
+<figure>
+<svg viewBox="0 0 1000 244" width="1000" height="244" role="img" aria-label="前案 WK-1、以前の予算、いまの予算との比較">
+<style>.bt{font-family:sans-serif;font-size:12.5px;fill:#1c2430}.bs{font-family:sans-serif;font-size:11.5px;fill:#5b6675}</style>
+<defs><pattern id="hat2" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" fill="#fff"/><line x1="0" y1="0" x2="0" y2="6" stroke="#7b8797" stroke-width="2"/></pattern></defs>
+<text x="320" y="36" class="bt" text-anchor="end">前案 WK-1 機体のみ(74 行)</text>
+<rect x="330" y="20" width="380.0" height="22" fill="#7b8797"/>
+<path d="M660,18 l-8,26 M670,18 l-8,26" stroke="#fff" stroke-width="3"/>
+<text x="718.0" y="36" class="bt">¥193,896(棒は途中を省略)</text>
+<text x="320" y="70" class="bt" text-anchor="end">以前の予算の目標(01 要求仕様 L-DC-07)</text>
+<rect x="330" y="54" width="300.0" height="22" fill="#b7791f"/>
+<text x="638.0" y="70" class="bt">¥40,000</text>
+<text x="320" y="104" class="bt" text-anchor="end">WK-L 構成A (3) 借用品を買った場合の参考額</text>
+<rect x="330" y="88" width="259.1" height="22" fill="#1c2430"/>
+<text x="597.0" y="104" class="bt">¥34,540</text>
+<text x="320" y="138" class="bt" text-anchor="end">WK-L 構成A (1) 必須の購入品</text>
+<rect x="330" y="122" width="45.7" height="22" fill="#d9661a"/>
+<rect x="375.7" y="122" width="110.2" height="22" fill="url(#hat2)" stroke="#7b8797"/>
+<text x="494.0" y="138" class="bt">¥6,095 + 引当(推定)¥14,700 = ¥20,795</text>
+<text x="320" y="172" class="bt" text-anchor="end">WK-L 構成A (1) 4 章の代替を全部使った場合</text>
+<rect x="330" y="156" width="45.1" height="22" fill="#d9661a"/>
+<rect x="375.1" y="156" width="34.5" height="22" fill="url(#hat2)" stroke="#7b8797"/>
+<text x="417.6" y="172" class="bt">¥6,019 + 引当(推定)¥4,600 = ¥10,619</text>
+<text x="320" y="206" class="bt" text-anchor="end">いまの購入額の目標(KRS_FACTS §10)</text>
+<rect x="330" y="190" width="75.0" height="22" fill="#c0392b"/>
+<text x="413.0" y="206" class="bt">¥10,000</text>
+</svg>
+<figcaption>図3 額の比較。斜線は価格未確認の行の引当(推定)で、見積ではありません。WK-1 の棒は長すぎるので途中を省略しています。WK-1 の値は ../WallKick_QDD/docs/06_bom_cost.html の値です。</figcaption>
+</figure>
+<table>
+<tr><th>項目</th><th class="num">前案 WK-1</th><th class="num">WK-L 構成A</th><th>注</th></tr>
+<tr><td>部品表の行数</td><td class="num">74</td><td class="num">50((1) の表。うちプリント部品 8 行、購入 39 行)</td><td>CAD の購入品は A 30 品目・B 29 品目(図面 WKL-L06 rev.2.2。借用品 3 行を含む)</td></tr>
+<tr><td>機体のみの額</td><td class="num">¥193,896</td><td class="num">(a) ¥6,095+(b) 推定 ¥14,700 = ¥20,795</td><td>WK-1 はモータ・ドライバを購入。WK-L はサーボ・UNO・電池を借用。WK-L の額には保護めがねと送料を含む</td></tr>
+<tr><td>WK-1 に対する比</td><td class="num">100 %</td><td class="num">10.7 %</td><td>(a)+(b) で比べた値</td></tr>
+<tr><td>借用品も買った場合</td><td class="num">—</td><td class="num">¥55,335</td><td>(1) の (a)+(b) に (3) の参考額 ¥34,540 を足した値。WK-1 比 28.5 %</td></tr>
+<tr><td>電源・工具まで含めた額</td><td class="num">¥274,301</td><td class="num">—</td><td>WK-L は測定器・工具を手持ち前提にし、(2) 任意に分けたので、同じ範囲の合計は出していない</td></tr>
+</table>
+<!--/GEN:compare-->
+<div class="warn"><b>01 要求仕様の予算の行について。</b>01 要求仕様の L-DC-07 は、いまも「借用するサーボを除き 40,000 円以下(提案)」のままです。そのあと依頼者が購入額の目標を約 1 万円としました(ファクトシート 10節、2026-12-18)。01 は別の担当が書き換える予定で、本書は新しい目標(1 万円)で判定しています。以前の 40,000 円に対してなら、(1) の (a)+(b) <span class="gv" data-k="must_sum">¥20,795</span> は <span class="gv" data-k="old_over">19,205</span> 円の余りで収まります。なお、以前の 40,000 円は UNO R4、IMU、ICS 基板、電池、充電器、マット、はかりを買う前提の値で、範囲が違います。</div>
+
+<h2 id="order">9. 発注の計画</h2>
+<h3>9.1 順序</h3>
+<figure>
+<svg viewBox="0 0 1000 250" width="1000" height="250" role="img" aria-label="発注の順序">
+<defs><marker id="ar" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0,0 L10,4 L0,8 z" fill="#1c2430"/></marker></defs>
+<rect x="10" y="30" width="220" height="190" rx="8" fill="#eef5fb" stroke="#1f6fb5"/>
+<text x="120" y="54" class="tb" text-anchor="middle">段階0 借りる・測る・数える</text>
+<text x="22" y="80" class="t">・サーボ、UNO、電池、充電器、</text>
+<text x="22" y="98" class="t"> アダプタを借りる</text>
+<text x="22" y="118" class="t">・付属品と設定を確かめる(6 章)</text>
+<text x="22" y="138" class="t">・手持ちのねじ、接着剤、端材、</text>
+<text x="22" y="156" class="t"> 保護めがねを数える(4 章)</text>
+<text x="22" y="194" class="ts">費用 0 円。ここで買う物が決まる</text>
+<line x1="232" y1="125" x2="258" y2="125" stroke="#1c2430" stroke-width="1.5" marker-end="url(#ar)"/>
+<rect x="260" y="30" width="220" height="190" rx="8" fill="#fdf6e6" stroke="#b7791f"/>
+<text x="370" y="54" class="tb" text-anchor="middle">段階1 最初の注文</text>
+<text x="272" y="80" class="t">・フィラメント(試し刷り)</text>
+<text x="272" y="100" class="t">・ばね 5 本(まとめて 1 回)</text>
+<text x="272" y="120" class="t">・ベアリング、ピン、ブッシュ、</text>
+<text x="272" y="138" class="t"> パイプ、焼入れシャフト、ゴム</text>
+<text x="272" y="158" class="t">・壁脚モジュール 1 組を刷る</text>
+<text x="272" y="194" class="ts">9.2 節の表。T-01〜T-03、T-09</text>
+<line x1="482" y1="125" x2="508" y2="125" stroke="#1c2430" stroke-width="1.5" marker-end="url(#ar)"/>
+<rect x="510" y="30" width="220" height="190" rx="8" fill="#eaf6ee" stroke="#1f8a4c"/>
+<text x="620" y="54" class="tb" text-anchor="middle">段階2 機体の残り</text>
+<text x="522" y="80" class="t">・ホーン、ビス(近藤科学)</text>
+<text x="522" y="100" class="t">・スイッチ、ヒューズ、ボタン、</text>
+<text x="522" y="118" class="t"> ブザー(秋月電子)</text>
+<text x="522" y="138" class="t">・ねじ類、バンド、EVA</text>
+<text x="522" y="158" class="t">・胴体、床足、トレー、発射台</text>
+<text x="522" y="194" class="ts">爪の形が決まってから。T-04〜T-11</text>
+<line x1="732" y1="125" x2="758" y2="125" stroke="#1c2430" stroke-width="1.5" marker-end="url(#ar)"/>
+<rect x="760" y="30" width="230" height="190" rx="8" fill="#f3eefa" stroke="#6b4fa8"/>
+<text x="875" y="54" class="tb" text-anchor="middle">任意 測定の結果で足す</text>
+<text x="772" y="80" class="t">・IMU(T-07 でピッチが大きい)</text>
+<text x="772" y="100" class="t">・予備のベアリング、ゴム</text>
+<text x="772" y="120" class="t">・構成B の追加(5.6 節)</text>
+<text x="772" y="158" class="ts">予算の外。構成A の壁蹴りが</text>
+<text x="772" y="176" class="ts">成立してから</text>
+</svg>
+<figcaption>図4 発注の順序。爪の形が台上試験で決まる前に、機体全体の部品を買わないための順番です。ばねだけは送料と単価の都合で、最初に 5 本をまとめて買います。</figcaption>
+</figure>
+<h3 id="first">9.2 最初の注文(壁脚モジュール 1 組の台上試験まで)</h3>
+<p>壁脚モジュール 1 組(L02、L04、L05、L06 とばね 2 本)を机の上で撃つ試験(T-01〜T-03、T-09)に要るものです。サーボとマイコンは使いません。(a) <span class="gv" data-k="first_a">¥5,277</span>+(b) 推定 <span class="gv" data-k="first_e">¥8,400</span> = <span class="gv" data-k="first_sum">¥13,677</span> で、(1) の大半を最初に使います。4 章の代替(端材の治具、手持ちの接着剤とナット、安いピン)はここにも効きます。</p>
+<!--GEN:first-->
+<table>
+<tr><th>No.</th><th>品名</th><th class="num">数量</th><th class="num">単価</th><th class="num">小計</th><th>確度</th><th>備考</th></tr>
+<tr><td class="mono">K-11</td><td>圧縮ばね サミニ 11-1238</td><td class="num">5</td><td class="num">¥407</td><td class="num">¥2,035</td><td class="fl flS">別調査</td><td>5 本をまとめて買う(2 本だけだと 450 円×2+送料で、後の 3 本にまた送料がかかる)</td></tr>
+<tr><td class="mono">K-12</td><td>ばねの送料(1万円未満)</td><td class="num">1</td><td class="num">¥550</td><td class="num">¥550</td><td class="fl flP">P(税込はE)</td><td></td></tr>
+<tr><td class="mono">K-13</td><td>ねじりばね(シア戻し)</td><td class="num">2</td><td class="num">未確認</td><td class="num"><small class="est">(推定 ¥300)</small></td><td class="fl flU">未確認</td><td></td></tr>
+<tr><td class="mono">K-14</td><td>圧縮ばね(ノーズ戻し)</td><td class="num">1</td><td class="num">未確認</td><td class="num"><small class="est">(推定 ¥150)</small></td><td class="fl flU">未確認</td><td></td></tr>
+<tr><td class="mono">K-16</td><td>壁脚ガイドピン 焼入れシャフト φ4×138(SUJ2)</td><td class="num">2</td><td class="num">未確認</td><td class="num"><small class="est">(推定 ¥1,400)</small></td><td class="fl flU">未確認</td><td>壁脚の 2 本。納期(最長 35 日)があるので最初に頼む</td></tr>
+<tr><td class="mono">K-18</td><td>止め輪 φ4(プッシュナット)</td><td class="num">1</td><td class="num">未確認</td><td class="num"><small class="est">(推定 ¥400)</small></td><td class="fl flU">未確認</td><td>壁脚のゴム積層の押さえ 2 個</td></tr>
+<tr><td class="mono">K-17</td><td>フランジ付樹脂ブッシュ φ4</td><td class="num">10</td><td class="num">未確認</td><td class="num"><small class="est">(推定 ¥1,500)</small></td><td class="fl flU">未確認</td><td>台上試験は壁脚の 4 個。残り 6 個は胴体用</td></tr>
+<tr><td class="mono">K-21</td><td>ミニチュアベアリング NSK 693ZZ</td><td class="num">2</td><td class="num">¥280</td><td class="num">¥560</td><td class="fl flP">P(一覧)</td><td>台上試験は 1 個。2 個まとめて買う</td></tr>
+<tr><td class="mono">K-22</td><td>平行ピン φ3×20(40本入)</td><td class="num">1</td><td class="num">¥1,128</td><td class="num">¥1,128</td><td class="fl flP">P(一覧)</td><td>支点 1、壁脚ラッチ軸 1</td></tr>
+<tr><td class="mono">K-24</td><td>M3 六角ナット(鋼、1種)</td><td class="num">1</td><td class="num">未確認</td><td class="num"><small class="est">(推定 ¥150)</small></td><td class="fl flU">未確認</td><td></td></tr>
+<tr><td class="mono">K-25</td><td>M3 寸切りボルト(73 mm に切断)</td><td class="num">1</td><td class="num">未確認</td><td class="num"><small class="est">(推定 ¥200)</small></td><td class="fl flU">未確認</td><td></td></tr>
+<tr><td class="mono">K-26</td><td>安全ピン 2 本(φ3×30 壁脚、φ3×50 床脚)+旗</td><td class="num">1</td><td class="num">未確認</td><td class="num"><small class="est">(推定 ¥300)</small></td><td class="fl flU">未確認</td><td></td></tr>
+<tr><td class="mono">K-34</td><td>硬い NBR ゴムシート 3×100×100</td><td class="num">1</td><td class="num">¥348</td><td class="num">¥348</td><td class="fl flP">P(一覧)</td><td></td></tr>
+<tr><td class="mono">K-45</td><td>フィラメント PETG 1.75 mm(0.5 kg 巻)</td><td class="num">1</td><td class="num">未確認</td><td class="num"><small class="est">(推定 ¥2,500)</small></td><td class="fl flU">未確認</td><td>L02・L04・L05・L06 と試し刷りから始める</td></tr>
+<tr><td class="mono">K-46</td><td>一眼型セーフティグラス TSG33</td><td class="num">2</td><td class="num">¥328</td><td class="num">¥656</td><td class="fl flP">P(一覧)</td><td>ばねを仕込む前に必ず</td></tr>
+<tr><td class="mono">K-47</td><td>仕込み治具の材料</td><td class="num">1</td><td class="num">未確認</td><td class="num"><small class="est">(推定 ¥1,000)</small></td><td class="fl flU">未確認</td><td>壁脚のゴム面を押す押し具と台</td></tr>
+<tr><td class="mono">K-48</td><td>接着剤(瞬間接着剤、ゴム用、ナット用のエポキシ)</td><td class="num">1</td><td class="num">未確認</td><td class="num"><small class="est">(推定 ¥500)</small></td><td class="fl flU">未確認</td><td></td></tr>
+<tr class="sum"><td colspan="4">最初の注文 (a) 価格を確認できた行</td><td class="num">¥5,277</td><td colspan="2"></td></tr>
+<tr class="sumu"><td colspan="4">(b) 未確認の行の引当(推定。見積ではありません)</td><td class="num">(推定 ¥8,400)</td><td colspan="2"></td></tr>
+<tr class="sum"><td colspan="4">(a)+(b) 参考</td><td class="num">¥13,677</td><td colspan="2">(1) の残りは ¥7,118</td></tr></table>
+<!--/GEN:first-->
+<h3>9.3 購入先ごとの集計((1) 構成A)</h3>
+<!--GEN:shops-->
+<table>
+<tr><th>購入先</th><th class="num">行数</th><th>行</th><th class="num">構成A (a)</th><th class="num">構成A (b) 引当</th></tr>
+<tr><td>ホームセンター</td><td class="num">12</td><td class="mono" style="background:none">K-24、K-25、K-27、K-28、K-29、K-30、K-31、K-32、K-33、K-47、K-48、K-49</td><td class="num">¥0</td><td class="num">(推定 ¥3,750)</td></tr>
+<tr><td>カインズ</td><td class="num">5</td><td class="mono" style="background:none">K-21、K-22、K-34、K-36、K-46</td><td class="num">¥2,820</td><td class="num">(推定 ¥0)</td></tr>
+<tr><td>SPRING-NET</td><td class="num">2</td><td class="mono" style="background:none">K-11、K-12</td><td class="num">¥2,585</td><td class="num">(推定 ¥0)</td></tr>
+<tr><td>FLASHFORGE 代理店</td><td class="num">1</td><td class="mono" style="background:none">K-45</td><td class="num">¥0</td><td class="num">(推定 ¥2,500)</td></tr>
+<tr><td>秋月電子</td><td class="num">7</td><td class="mono" style="background:none">K-04、K-05、K-06、K-07、K-08、K-09、K-10</td><td class="num">¥360</td><td class="num">(推定 ¥1,400)</td></tr>
+<tr><td>RS</td><td class="num">1</td><td class="mono" style="background:none">K-17</td><td class="num">¥0</td><td class="num">(推定 ¥1,500)</td></tr>
+<tr><td>モノタロウ</td><td class="num">1</td><td class="mono" style="background:none">K-16</td><td class="num">¥0</td><td class="num">(推定 ¥1,400)</td></tr>
+<tr><td>未定</td><td class="num">2</td><td class="mono" style="background:none">K-15、K-18</td><td class="num">¥0</td><td class="num">(推定 ¥1,200)</td></tr>
+<tr><td>(送料)</td><td class="num">1</td><td class="mono" style="background:none">K-50</td><td class="num">¥0</td><td class="num">(推定 ¥1,200)</td></tr>
+<tr><td>近藤科学</td><td class="num">3</td><td class="mono" style="background:none">K-01、K-02、K-03</td><td class="num">¥330</td><td class="num">(推定 ¥600)</td></tr>
+<tr><td>サミニ</td><td class="num">2</td><td class="mono" style="background:none">K-13、K-14</td><td class="num">¥0</td><td class="num">(推定 ¥450)</td></tr>
+<tr><td>モノタロウ・ホームセンター</td><td class="num">1</td><td class="mono" style="background:none">K-35</td><td class="num">¥0</td><td class="num">(推定 ¥400)</td></tr>
+<tr><td>ホームセンター・模型店</td><td class="num">1</td><td class="mono" style="background:none">K-26</td><td class="num">¥0</td><td class="num">(推定 ¥300)</td></tr>
+<tr class="sum"><td colspan="3">合計</td><td class="num">¥6,095</td><td class="num">(推定 ¥14,700)</td></tr></table>
+<!--/GEN:shops-->
+<h3>9.4 購入先ごとの注意</h3>
+<table>
+<tr><th>購入先</th><th>注意</th></tr>
+<tr><td>SPRING-NET(サミニ)</td><td>無料の会員登録をして注文。1 個から買える。1 万円未満は送料 500 円(税別)。支払は銀行振込(着後 7 日以内)または代引(手数料 200 円、税別)。個人で買えるかは明記が無く未確認。価格は 1〜4 本 450 円、5〜9 本 370 円(税別、別セッションの調査)で、本書では商品ページを読んでいない。発注時に確かめる</td></tr>
+<tr><td>近藤科学</td><td>ホーンB(330 円)は確認済み。M3-8 低頭ホーン止めビスと 2 mm 低頭タッピングビスは品番だけ確認で、価格・入数・送料が未確認。借りるサーボに付いていれば注文そのものが要らない</td></tr>
+<tr><td>秋月電子</td><td>ヒューズ、ホルダー、トグルスイッチは確認済み。5 A 以上の電源スイッチ、押しボタン、ブザーは型番未定。送料は未確認</td></tr>
+<tr><td>カインズ</td><td>ベアリング、平行ピン、ゴム、スポンジ、保護めがねは一覧ページの表示値。店頭在庫は未確認。店頭で買えば送料は掛からない想定</td></tr>
+<tr><td>ホームセンター(一般)</td><td>ねじ類、寸切り、結束バンド、接着剤、治具の材料。価格は調べていない(引当は推定)</td></tr>
+</table>
+<h3>9.5 MISUMI・MonotaRO・RS で個人が買いにくいものと、その代わり</h3>
+<table>
+<tr><th>品</th><th>問題</th><th>代わり</th></tr>
+<tr><td>フランジ付樹脂ブッシュ(igus JFM-0405-06)</td><td>国内の個人向け販路が未確認(価格は英国サイトの抜粋のみ)</td><td>見つからなければ、ブッシュ穴を内径 φ4.2 の印刷スリーブにして試す(壁脚は CAD メモで「余地」、床脚は理由があって購入品のまま)。寸法が変わるので params.py を直す</td></tr>
+<tr><td>焼入れシャフト φ4×138(壁脚、rev.2.2 で必須)</td><td>MISUMI SFJ は個人購入の可否が未確認。価格も未確認</td><td>モノタロウのリニアシャフト オーダー品(個人も買える。SUJ2、長さ 1 mm 単位、出荷 35 日以内。<a href="https://www.monotaro.com/s/c-80205">一覧</a>、S)。それも無理なら海外通販の 3D プリンタ用 φ4 シャフトを砥石で切る(4 章の段階 3)。SUS 丸棒には替えない</td></tr>
+<tr><td>SUS パイプ φ4×t0.5</td><td>入手先が未確認</td><td>模型店・ホームセンターの金属材料の棚を当たる。無ければ丸棒</td></tr>
+<tr><td>プッシュナット φ4</td><td>入手先・保持力が未確認。壁脚のピンは焼入れ(HRC60 以上)なので、爪が食い込まず滑る恐れ</td><td>床脚: 滑るなら、パイプ端に M3 ねじを接着して頭で受ける(CAD メモ 10章-4、未設計)。壁脚: 空撃ち試験(11 試験計画)の前に、手で引いて抜けないか確かめる。抜けるならオーダー品に E リング溝の追加工を頼む(未確認)</td></tr>
+<tr><td>柔らかいゴム(硬さ 50 程度)</td><td>硬さを書いていないゴム板が多い</td><td>硬さの表示がある品を選ぶ。分からなければ、硬い NBR と指で押し比べて明らかに柔らかいものを使い、T-02 相当の試験で角度を測る</td></tr>
+</table>
+<h3>9.6 納期・入手のリスクがある品</h3>
+<table>
+<tr><th>品</th><th>リスク</th><th>影響</th><th>手当て</th></tr>
+<tr><td>借用品一式</td><td>借りられる時期、個数、付属品、設定が未確認</td><td>(1) の額と着手の時期が決まらない</td><td>段階 0 で最初に確かめる</td></tr>
+<tr><td>ばね 11-1238</td><td>在庫と現行価格を本書では確認していない。個人購入の可否も未確認</td><td>機体の動力。代わりのばねは寸法が変わる</td><td>最初に問い合わせる</td></tr>
+<tr><td>ブッシュ、SUS パイプ、プッシュナット</td><td>入手先が未確認</td><td>床脚・壁脚が組めない</td><td>9.5 節の代わり</td></tr>
+<tr><td>焼入れシャフト(オーダー品)</td><td>出荷まで最長 35 日</td><td>壁脚が組めない(台上試験 T-01〜T-03 が始められない)</td><td>最初の注文(9.2 節)に入れて一番先に頼む</td></tr>
+<tr><td>PETG フィラメント</td><td>刷れるか、価格とも未確認</td><td>材料が PLA になり、計算の見直し</td><td>最初の試し刷りで決める</td></tr>
+<tr><td>5 A 以上で φ6 取付のスイッチ</td><td>該当品があるか未確認</td><td>胴体のスイッチ穴(縦壁上端のタブ)を実物に合わせる</td><td>胴体を刷る前に実物を決める。無ければスイッチ無し(4 章の 8)</td></tr>
+</table>
+
+<h2 id="conflicts">10. 情報源の食い違い・未確認の解釈(この文書を作るときに見つけたもの)</h2>
+<table>
+<tr><th style="width:36px">#</th><th>食い違い</th><th>本書での扱い</th></tr>
+<tr><td>1</td><td>予算。01 要求仕様 L-DC-07 は 40,000 円(提案)のまま、ファクトシート 10節は約 1 万円。範囲も違う(以前は UNO・電池・マット・はかりを買う前提)。</td><td>1 万円で判定。8 章に両方を示した。01 は別の担当が書き換える</td></tr>
+<tr><td>2</td><td>「アダプタ」の解釈。依頼者の言う借用品の「アダプタ」を ICS USB アダプタと解釈しているが未確認(充電器の AC アダプタの可能性もある)。</td><td>(3) 借用品に入れ、借りられない場合の 6,600 円を 5.1 節に示した</td></tr>
+<tr><td>3</td><td>ばねの価格。調査メモは 390 円(E、旧参考価格)、ファクトシート 11節は 450 円/370 円(税別、別セッションの調査)。</td><td>11節の値に消費税 10 % を足して使用。確度は「別調査」</td></tr>
+<tr><td>4</td><td>電源スイッチの定格。最大消費電流は約 2.2 A/個で、構成A は 5 A 以上が要る(09 と CAD メモ 9b)。価格を確認できたスイッチ(180 円)は 3 A。</td><td>ヒューズは 5 A(CAD メモの目安)。スイッチは 5 A 以上の品を未確認の行として計上</td></tr>
+<tr><td>5</td><td>通信方式。01 要求仕様(L-IF-01)と 11 試験計画(T-05)は ICS の前提のまま、ファクトシート 10節と改訂後の 09 は PWM が基準。</td><td>PWM を基準とし、ICS 基板類は (2) 任意へ</td></tr>
+<tr><td>6</td><td>ゴムの厚さと硬さ。CAD は t4、硬いゴム(硬さ 65 程度)と柔らかいゴム(50 程度)の 2 種類。確認できた市販品は t3 で硬さの表示は未確認。ゴム座金は図面でも t3。</td><td>硬い方は t3 の NBR を計上(ノーズ突出は 5 mm になり余裕は増える、と CAD メモ。伸び切りの積層は t3 だと 5 枚が要る、未検討)。柔らかい方は未確認の行で計上</td></tr>
+<tr><td>7</td><td>IMU の取付ねじ。図面 rev.2 の購入品表から M2.5 タッピングが消えたが、IMU 用の穴 2 個は残っている。</td><td>IMU を足す場合は別に要る、と 5.4 節に注記</td></tr>
+<tr><td>8</td><td>発射の条件。ファクトシート 13節の基準は 前傾 19°・壁 290 mm・ストッパ 20° 固定、09 とスケッチの初期値は 20°・300 mm・40°→16° のまま。</td><td>費用には影響しない。ストッパは rev.2.2 の図面で数量と印刷質量を照合済み(K-15、K-35、L01)</td></tr>
+<tr><td>9</td><td>調査メモの PWM の項は「本案では ICS シリアルを第一候補」「UNO R4 の Servo ライブラリは 1.2.2 以降」「writeMicroseconds が粗い段階になった報告(現状は未確認)」。</td><td>費用は 0 円で計上。動作は 08 組立手順 5章・10章で実物確認</td></tr>
+<tr><td>10</td><td>ゲートの番号。12 開発計画・DR は G0〜G4、11 試験計画は G0〜G7。</td><td>本書は試験の番号(T-01〜T-12)で書いた</td></tr>
+<tr><td>11</td><td>プッシュナットと焼入れシャフト。CAD rev.2.2 は壁脚のゴム積層を焼入れシャフト上のプッシュナットで押さえるが、プッシュナットは軸に爪を食い込ませて止まる部品で、HRC60 以上の軸では保持力がかなり下がる恐れがある(CAD メモは保持力を未確認としている)。</td><td>部品表はプッシュナットのまま計上。組立前の引き抜き確認を 08 組立手順に入れた。代わりの止め方(溝+E リング)は未設計</td></tr>
+<tr><td>12</td><td>予算。rev.2 の表では代替を全部使えば ¥9,419 で目標の内側だったが、rev.2.2 では ¥10,619 で外。</td><td>部品を外して合わせず、そのまま示した(1 章)</td></tr>
+</table>
+
+</main>
+</body>
+</html>

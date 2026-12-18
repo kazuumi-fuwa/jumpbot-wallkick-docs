@@ -1,0 +1,1301 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WK-L 構想設計書(機構案一覧)</title>
+<link rel="stylesheet" href="style.css">
+<style>
+svg text{font-family:sans-serif;font-size:12px;fill:#1c2430}
+svg .t-s{font-size:12px;fill:#5b6675}
+svg .t-b{font-size:13px;font-weight:700}
+svg .t-h{font-size:14px;font-weight:700}
+svg .t-w{font-size:11px;fill:#fff;font-weight:700}
+svg .s-ground{stroke:#5b6675;stroke-width:2}
+svg .s-gfill{fill:#e9ecf1}
+svg .s-wall{fill:#cfd6df;stroke:#5b6675}
+svg .s-wallf{fill:#eef1f5;stroke:#5b6675}
+svg .s-dim{stroke:#5b6675;stroke-width:1;fill:none;stroke-dasharray:3 3}
+svg .s-lead{stroke:#5b6675;stroke-width:1;fill:none}
+svg .s-body{fill:#e3e8ef;stroke:#1c2430;stroke-width:1.5}
+svg .s-hous{fill:#f3e3d3;stroke:#8a5a2b;stroke-width:1.3}
+svg .s-print{fill:#f3c9a3;stroke:#8a5a2b;stroke-width:1.3}
+svg .s-bush{fill:#fff7c9;stroke:#8a6d00;stroke-width:1.3}
+svg .s-motor{fill:#3a4658;stroke:#1c2430;stroke-width:1.2}
+svg .s-hub{fill:#fff;stroke:#1c2430;stroke-width:1.2}
+svg .s-rod{stroke:#1c2430;stroke-width:3.5;stroke-linecap:round;fill:none}
+svg .s-rodf{fill:#8d99a8;stroke:#1c2430;stroke-width:1}
+svg .s-link{stroke:#1c2430;stroke-width:6;stroke-linecap:round;fill:none}
+svg .s-linkb{stroke:#7b8797;stroke-width:6;stroke-linecap:round;fill:none}
+svg .s-spring{stroke:#1f8a4c;stroke-width:2;fill:none;stroke-linejoin:round}
+svg .s-rubber{stroke:#b7791f;stroke-width:3;fill:none;stroke-dasharray:2 2}
+svg .s-cable{stroke:#6b4fa8;stroke-width:1.8;fill:none;stroke-dasharray:5 3}
+svg .s-latch{fill:#6b4fa8;stroke:#3d2a6b;stroke-width:1}
+svg .s-stop{fill:#5b6675}
+svg .s-cam{fill:#f3c9a3;stroke:#8a5a2b;stroke-width:1.5}
+svg .s-foot{fill:#d9661a;stroke:#8a3d0c;stroke-width:1.2}
+svg .s-nose{fill:#c0392b;stroke:#7a1f15;stroke-width:1}
+svg .s-pin{fill:#fff;stroke:#1c2430;stroke-width:1.5}
+svg .s-force{stroke:#c0392b;stroke-width:2.2;fill:none}
+svg .s-move{stroke:#1f6fb5;stroke-width:2;fill:none;stroke-dasharray:5 3}
+svg .c-bad{fill:#c0392b}
+svg .c-ok{fill:#1f8a4c}
+svg .c-warn{fill:#b7791f}
+svg .c-move{fill:#1f6fb5}
+svg .b-or{fill:#d9661a} svg .b-bl{fill:#1f6fb5} svg .b-rd{fill:#c0392b} svg .b-gr{fill:#1f8a4c}
+svg .b-ok{fill:#1f8a4c} svg .b-ng{fill:#c0392b} svg .b-wn{fill:#b7791f}
+svg .k-b .s-hous{stroke:#c0392b;stroke-width:2}
+table.kv td:first-child{white-space:nowrap;font-weight:700;width:104px;background:#f7f8fa}
+table.kv td{font-size:13.5px}
+.verdict{border-left:4px solid #1c2430;background:#f1f3f6;padding:8px 14px;margin:10px 0 2px;border-radius:0 8px 8px 0}
+.verdict.adopt{border-left-color:#d9661a;background:#fdf1e7}
+tr.adopt td{background:#fdf1e7;font-weight:700}
+</style>
+</head>
+<body>
+<header class="top">
+  <h1>WK-L(KRSサーボ+Arduino UNO R4 案)</h1>
+  <p>02 構想設計書(機構案一覧) ― KRS-3304R2 を4個まで使える前提で、考えられる機構を11案並べ、同じ形式で図解・比較します。</p>
+</header>
+<nav class="toc">
+  <a href="index.html">概要</a>
+  <a href="01_requirements.html">要求仕様</a>
+  <a href="02_concepts.html" class="here">機構案</a>
+  <a href="03_selection.html">選定</a>
+  <a href="04_design.html">詳細設計</a>
+  <a href="05_calculations.html">設計計算書</a>
+  <a href="06_drawings.html">図面・CAD</a>
+  <a href="07_bom_cost.html">部品表・見積</a>
+  <a href="08_assembly.html">組立手順</a>
+  <a href="09_control_electrical.html">制御・電装</a>
+  <a href="10_fmea_safety.html">FMEA・安全</a>
+  <a href="11_test_plan.html">試験計画</a>
+  <a href="12_plan_review.html">開発計画・DR</a>
+  <a href="https://github.com/kazuumi-fuwa/jumpbot/blob/1a1d99c7241d0675ba1b79dd56a34640675f9a07/WallKick_QDD/docs/index.html">前案WK-1(QDD)</a>
+</nav>
+
+<svg width="0" height="0" viewBox="0 0 10 10" style="position:absolute" aria-hidden="true">
+  <defs>
+    <marker id="mF" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 Z" fill="#c0392b"/></marker>
+    <marker id="mM" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 Z" fill="#1f6fb5"/></marker>
+  </defs>
+</svg>
+
+<main>
+
+<h2>このページの読み方</h2>
+<p>最初に「KRS-3304R2 を4個使えるなら何ができるか」を計算で確かめます(1章)。その結論(サーボでは直接跳べない。ばねに蓄える)を土台に、ファクトシート3節の7案(K1〜K7)と、追加で検討した4案(K8〜K11)を同じ形式で説明します(3章)。最後に、どの案にも共通する部分機構(爪、トリガ、直動ガイド、ばね、足)を比べます(4章)。どれを選ぶかは <a href="03_selection.html">03 選定</a> に書きます。</p>
+<div class="note">数値は WK-L 設計ファクトシート(<span class="mono">KRS_FACTS.md</span>)、シミュレーション結果(<span class="mono">sim/RESULTS.md</span>)、部品調査(<span class="mono">PARTS_RESEARCH.md</span>)のものです。シミュレーションがあるのは K1、K4、K5、K7 とばね配分だけで、他の案は手計算と推定です。部品点数と質量の見積りはすべて「推定」で、CAD と部品表があるのは採用案(K4)だけです。<b>実機はどの案も作っていません。</b></div>
+<div class="warn"><b>このページの数値の時点(2026-12-18 追記)。</b>各案の比較に使った数値は、CAD を作る前の<b>「初期の比較計算(0.42 kg)」</b>です。全案を同じ条件で比べた記録として、そのまま残します。採用案 K4 はその後 CAD で計算し直しており、<b>最終の値(CAD rev.2.2、構成A 438.5 g)は垂直跳び 604 mm → 壁蹴り後 645 mm(+41 mm)、Δv<sub>z</sub> +0.33 m/s</b> です(<a href="https://github.com/kazuumi-fuwa/jumpbot/blob/1a1d99c7241d0675ba1b79dd56a34640675f9a07/WallKick_KRS/sim/RESULTS_FINAL.md"><span class="mono">sim/RESULTS_FINAL.md</span></a>、平面シミュレーション。rev.2 の 401.7 g・固いストッパでは 645 → 715 mm でした)。振り返りは <a href="#s6">6章</a>。初期の計算にあった2回目の蹴りの得は、CAD の形では無くなりました。別セッションで検討した案は <a href="#branch">3.14 節</a>、経緯は <a href="03_selection.html#s11">03 選定の 11章</a> にあります。</div>
+<div class="kpi">
+  <div><b>13.0 W</b><span>KRS-3304R2 4個の機械出力の上限(計算)</span></div>
+  <div><b>70〜90 W</b><span>0.4 m 跳ぶのに要る平均仕事率</span></div>
+  <div><b>88 mm</b><span>4個で直接押した場合の上昇(理想伝達、初期の比較計算)</span></div>
+  <div><b>485 mm</b><span>ばね床脚(2.86 J、効率 70 %)の離床後の上昇(初期の比較計算、0.42 kg)</span></div>
+  <div><b>11 案</b><span>K1〜K7(ファクトシート)+ K8〜K11(追加)。ほかに別セッションの案が 3.14 節</span></div>
+</div>
+
+<h2 id="s1">1. KRS-3304を4個使えるなら何ができるか</h2>
+
+<h3>1.1 仕事率とエネルギーの計算</h3>
+<table>
+  <tr><th style="width:290px">量</th><th>計算</th><th class="num" style="width:130px">値</th></tr>
+  <tr><td>サーボ1個の機械出力の上限</td><td>最大トルク × 無負荷速度 ÷ 4(トルクと速度が直線関係と仮定。最大出力は両方が半分の点)= 1.363 N·m × 9.52 rad/s ÷ 4</td><td class="num">3.24 W</td></tr>
+  <tr><td>4個の合計</td><td>3.24 × 4</td><td class="num">13.0 W</td></tr>
+  <tr><td>0.4 m 跳ぶのに要るエネルギー</td><td>m·g·h = 0.35〜0.45 kg × 9.81 × 0.4(損失を除く)</td><td class="num">1.4〜1.8 J</td></tr>
+  <tr><td>それを出す時間</td><td>床脚の伸長時間(シミュレーション)</td><td class="num">約 20 ms</td></tr>
+  <tr><td>要る平均仕事率</td><td>1.4〜1.8 J ÷ 0.02 s</td><td class="num">70〜90 W</td></tr>
+  <tr><td>不足の倍率</td><td>70〜90 W ÷ 13.0 W</td><td class="num">5.4〜6.9 倍</td></tr>
+  <tr><td>20 ms の間に4個が出せる仕事</td><td>13.0 W × 0.02 s</td><td class="num">0.26 J</td></tr>
+  <tr><td>ばね1本(11-1238)が蓄える量</td><td>0.5 × 0.68 N/mm × (55² − 15²) mm² ÷ 1000</td><td class="num">0.95 J</td></tr>
+  <tr><td>床脚(ばね3本)</td><td>0.95 × 3</td><td class="num">2.86 J</td></tr>
+</table>
+<p>サーボは「ゆっくり大きな力を出す」部品です。跳躍は 20 ms で終わるので、その間にサーボ4個が出せる仕事(0.26 J)は、ばね1本(0.95 J)の3割にもなりません。脚を長くして押す時間を延ばせば少しは増えますが、次のシミュレーションのとおり限界があります。</p>
+
+<h3>1.2 直接駆動のシミュレーション</h3>
+<figure>
+  <img src="img/sim_direct_drive.png" alt="KRS-3304R2 4個で脚を直接押した場合の跳躍高さ">
+  <figcaption>図1 KRS-3304R2 × 4 で脚を直接押した場合の、離床後の上昇量(初期の比較計算: 0.42 kg、損失なしの1次元計算)。横軸はサーボの回転を足の直線運動に変えるレバー(ピニオン)の半径です。見るところ: 一番上の赤い水平線がばね床脚(485 mm)です。直接駆動の3本の曲線(ストローク 40、80、150 mm)は、最良の点(●)でも 88、130、180 mm で、赤線にまったく届きません。破線はサーボ自身の慣性を入れた場合で、さらに下がります。</figcaption>
+</figure>
+<table>
+  <tr><th>脚ストローク</th><th class="num">最良の一定レバー(損失・サーボ慣性なし)</th><th class="num">反射慣性 1e-3 kg·m²/個 を考慮</th><th class="num">理想の無段変速(常に 13 W)</th></tr>
+  <tr><td>40 mm(床脚と同じ)</td><td class="num">88 mm(レバー半径 214 mm)</td><td class="num">80 mm</td><td class="num">94 mm</td></tr>
+  <tr><td>80 mm</td><td class="num">130 mm(271 mm)</td><td class="num">121 mm</td><td class="num">138 mm</td></tr>
+  <tr><td>150 mm</td><td class="num">180 mm(316 mm)</td><td class="num">172 mm</td><td class="num">190 mm</td></tr>
+  <tr><td>参考: ばね床脚(2.86 J、効率 70 %)</td><td class="num" colspan="3">485 mm(離床速度 3.09 m/s)</td></tr>
+</table>
+<div class="warn">「まったく跳ばない」わけではありませんが、最良の点はレバー半径 200 mm 超でサーボを 11° 程度しか回さないという非現実的な伝達です。伝達の損失、脚の質量、電源電圧の降下を入れればさらに下がります。この計算は損失なしの上限であり、試験結果ではありません。</div>
+
+<h3>1.3 サーボが受け持てる役割</h3>
+<p>エネルギーをばねに蓄えると決めると、サーボの仕事は次の6つのどれかになります。</p>
+<figure>
+<svg viewBox="0 0 960 266" width="960" height="266" role="img" aria-label="サーボが受け持てる役割">
+<rect x="8" y="8" width="150" height="250" rx="8" fill="#fff" stroke="#d9dee6"/><text x="18" y="28" class="t-b">解除</text>
+<rect x="22" y="60" width="32" height="24" rx="3" class="s-motor"/><circle cx="46" cy="72" r="4" class="s-hub"/><text x="25" y="76" class="t-w">S</text>
+<line x1="46" y1="72" x2="68" y2="50" class="s-link"/>
+<polygon points="70,46 118,36 124,58 78,62" class="s-latch"/>
+<circle cx="100" cy="52" r="4" class="s-pin"/>
+<line x1="68" y1="96" x2="68" y2="74" class="s-move" marker-end="url(#mM)"/>
+<text x="18" y="136">爪の尾を押して</text>
+<text x="18" y="153">ばね脚を発射</text>
+<text x="18" y="182" class="t-s">必要な動き:</text>
+<text x="18" y="199" class="t-s">35° を 57〜158 ms</text>
+<text x="18" y="228" class="t-s">KRS-3304R2 で:</text>
+<text x="18" y="245" class="t-b c-ok">床脚では使える</text>
+<rect x="166" y="8" width="150" height="250" rx="8" fill="#fff" stroke="#d9dee6"/><text x="176" y="28" class="t-b">狙い</text>
+<circle cx="206" cy="60" r="12" class="s-motor"/><circle cx="206" cy="60" r="3.5" class="s-hub"/>
+<line x1="206" y1="60" x2="276" y2="92" class="s-link"/>
+<rect x="274" y="78" width="8" height="30" rx="3" class="s-foot" transform="rotate(25 278 93)"/>
+<path d="M265.4,51.6 A60,60 0 0 1 261.6,82.5" class="s-move" marker-end="url(#mM)"/>
+<text x="176" y="136">脚の向きを飛行中</text>
+<text x="176" y="153">に世界角で保つ</text>
+<text x="176" y="182" class="t-s">必要な動き:</text>
+<text x="176" y="199" class="t-s">0.3 s で約 160°</text>
+<text x="176" y="228" class="t-s">KRS-3304R2 で:</text>
+<text x="176" y="245" class="t-b c-ok">使える</text>
+<rect x="324" y="8" width="150" height="250" rx="8" fill="#fff" stroke="#d9dee6"/><text x="334" y="28" class="t-b">安全ロック</text>
+<rect x="338" y="60" width="32" height="24" rx="3" class="s-motor"/><circle cx="362" cy="72" r="4" class="s-hub"/><text x="341" y="76" class="t-w">S</text>
+<line x1="362" y1="72" x2="408" y2="72" class="s-link"/>
+<polygon points="420,40 448,48 438,100 414,100" class="s-latch"/>
+<text x="334" y="136">爪が動かないよう</text>
+<text x="334" y="153">に止めておく</text>
+<text x="334" y="182" class="t-s">必要な動き:</text>
+<text x="334" y="199" class="t-s">発射前だけ動く</text>
+<text x="334" y="228" class="t-s">KRS-3304R2 で:</text>
+<text x="334" y="245" class="t-b c-ok">使える(ピンでも可)</text>
+<rect x="482" y="8" width="150" height="250" rx="8" fill="#fff" stroke="#d9dee6"/><text x="492" y="28" class="t-b">巻き上げ</text>
+<rect x="496" y="44" width="32" height="24" rx="3" class="s-motor"/><circle cx="520" cy="56" r="4" class="s-hub"/><text x="499" y="60" class="t-w">W</text>
+<circle cx="520" cy="56" r="9" fill="none" stroke="#6b4fa8" stroke-width="2"/>
+<line x1="529" y1="56" x2="542" y2="98" class="s-cable"/>
+<rect x="557" y="60" width="50" height="16" rx="3" class="s-hous" transform="rotate(90 582 68)"/>
+<polyline points="582.0,46.0 582.0,50.6 576.0,52.4 588.0,56.1 576.0,59.8 588.0,63.5 576.0,67.2 588.0,70.8 576.0,74.5 588.0,78.2 576.0,81.9 588.0,85.6 582.0,87.4 582.0,92.0" class="s-spring"/>
+<rect x="528" y="96" width="60" height="8" rx="3" class="s-foot"/>
+<text x="492" y="136">床の上でばねを</text>
+<text x="492" y="153">巻いて仕込む</text>
+<text x="492" y="182" class="t-s">必要な動き:</text>
+<text x="492" y="199" class="t-s">2 J に 1〜2 秒</text>
+<text x="492" y="228" class="t-s">KRS-3304R2 で:</text>
+<text x="492" y="245" class="t-b c-warn">床の上なら可</text>
+<rect x="640" y="8" width="150" height="250" rx="8" fill="#fff" stroke="#d9dee6"/><text x="650" y="28" class="t-b">直接駆動</text>
+<circle cx="690" cy="52" r="13" class="s-motor"/><circle cx="690" cy="52" r="4" class="s-hub"/>
+<line x1="690" y1="52" x2="736" y2="80" class="s-link"/><line x1="736" y1="80" x2="706" y2="102" class="s-linkb"/>
+<circle cx="706" cy="104" r="6" class="s-foot"/>
+<text x="650" y="136">脚を直接押して</text>
+<text x="650" y="153">跳ぶ</text>
+<text x="650" y="182" class="t-s">必要な動き:</text>
+<text x="650" y="199" class="t-s">70〜90 W が要る</text>
+<text x="650" y="228" class="t-s">KRS-3304R2 で:</text>
+<text x="650" y="245" class="t-b c-bad">不可(13 W)</text>
+<rect x="798" y="8" width="150" height="250" rx="8" fill="#fff" stroke="#d9dee6"/><text x="808" y="28" class="t-b">姿勢(尾)</text>
+<rect x="888" y="60" width="32" height="24" rx="3" class="s-motor"/><circle cx="912" cy="72" r="4" class="s-hub"/><text x="891" y="76" class="t-w">S</text>
+<line x1="890" y1="72" x2="820" y2="50" class="s-rod"/><circle cx="818" cy="49" r="6" class="s-foot"/>
+<path d="M829.9,50.1 A64,64 0 0 0 826.6,80.9" class="s-move" marker-end="url(#mM)"/>
+<text x="808" y="136">尾を振って胴体</text>
+<text x="808" y="153">の傾きを直す</text>
+<text x="808" y="182" class="t-s">必要な動き:</text>
+<text x="808" y="199" class="t-s">効果は未計算</text>
+<text x="808" y="228" class="t-s">KRS-3304R2 で:</text>
+<text x="808" y="245" class="t-b c-warn">未検証</text>
+</svg>
+<figcaption>図2 サーボが受け持てる役割。見るところ: 下段の色文字が KRS-3304R2 での可否です。「直接駆動」だけが原理的に不可で、「解除」は床脚(タイミングが自由)では使えますが、壁脚(接触 約 24 ms)には遅すぎます(4.2 節)。採用案は「解除」を1個、「狙い」を1〜2個に使います。</figcaption>
+</figure>
+
+<h3>1.4 時間で見る ― 飛行中にできること、できないこと</h3>
+<figure>
+<svg viewBox="0 0 960 280" width="960" height="280" role="img" aria-label="時間割とサーボにできること">
+<text x="14" y="22" class="t-h">初期の比較計算(0.42 kg)の時間割と、サーボにできること(横軸は時間。1 目盛 = 100 ms)</text>
+<line x1="150" y1="64" x2="929" y2="64" stroke="#5b6675" stroke-width="1.5"/>
+<line x1="150" y1="60" x2="150" y2="68" stroke="#5b6675"/><text x="140" y="54" class="t-s">0</text>
+<line x1="245" y1="60" x2="245" y2="68" stroke="#5b6675"/><text x="235" y="54" class="t-s">100</text>
+<line x1="340" y1="60" x2="340" y2="68" stroke="#5b6675"/><text x="330" y="54" class="t-s">200</text>
+<line x1="435" y1="60" x2="435" y2="68" stroke="#5b6675"/><text x="425" y="54" class="t-s">300</text>
+<line x1="530" y1="60" x2="530" y2="68" stroke="#5b6675"/><text x="520" y="54" class="t-s">400</text>
+<line x1="625" y1="60" x2="625" y2="68" stroke="#5b6675"/><text x="615" y="54" class="t-s">500</text>
+<line x1="720" y1="60" x2="720" y2="68" stroke="#5b6675"/><text x="710" y="54" class="t-s">600</text>
+<line x1="815" y1="60" x2="815" y2="68" stroke="#5b6675"/><text x="805" y="54" class="t-s">700</text>
+<line x1="910" y1="60" x2="910" y2="68" stroke="#5b6675"/><text x="900" y="54" class="t-s">800</text>
+<text x="935" y="68" class="t-s">ms</text>
+<text x="14" y="96">機体の動き</text>
+<rect x="150" y="84" width="18.05" height="16" class="b-or"/>
+<rect x="168.05" y="84" width="190" height="16" class="b-bl"/>
+<rect x="358.05" y="84" width="21.85" height="16" class="b-rd"/>
+<rect x="379.9" y="84" width="510.15" height="16" class="b-gr"/>
+<text x="178.5" y="118" class="t-s">床蹴り 19 ms</text>
+<text x="254.5" y="96" class="t-w">飛行 200 ms</text>
+<text x="366.6" y="134" class="c-bad">壁に接触 24 ms</text>
+<text x="549" y="96" class="t-w">飛行(頂点 429 ms、着地 779 ms)</text>
+<text x="14" y="170">脚の向きを変える</text>
+<rect x="225.05" y="158" width="133" height="16" class="b-ok"/>
+<text x="378" y="170" class="c-ok">離床後 60 ms から 140 ms。545 °/s × 0.14 s = 76° 回れる → 間に合う</text>
+<text x="14" y="206">サーボで爪を外す</text>
+<rect x="358.05" y="194" width="54.15" height="16" class="b-ng"/>
+<rect x="412.2" y="194" width="95.95" height="16" class="b-ng" opacity="0.45"/>
+<text x="520.5" y="206" class="c-bad">解除動作に 57〜158 ms → 24 ms の接触に間に合わない</text>
+<text x="14" y="242">ばねを巻き直す(1個)</text>
+<rect x="168.05" y="230" width="454.1" height="16" class="b-ng"/>
+<rect x="622.15" y="230" width="306.85" height="16" class="b-ng" opacity="0.45"/>
+<text x="178.5" y="266" class="c-bad">1個では 1.55 J ÷ 3.24 W = 0.48 秒(理想の下限)→ 間に合わない。複数個なら計算上は 0.2〜0.3 秒(未実証)</text>
+<line x1="358.05" y1="76" x2="358.05" y2="252" class="s-dim"/>
+</svg>
+<figcaption>図3 初期の比較計算の基準軌道(シミュレーション)の時間割に、サーボの動作時間を重ねたもの。見るところ: 緑の帯(脚の向きを変える)は壁に着く前に終わります。赤の帯(サーボで爪を外す、ばねを巻き直す)は、壁との接触(縦の破線)に対して遅すぎるか、長すぎます。薄い赤は「遅い場合」の範囲です。巻き直しの帯はサーボ1個の場合で、複数個で少ないエネルギーを巻く場合は下の表を見てください。</figcaption>
+</figure>
+<table>
+  <tr><th style="width:240px">問い</th><th>計算</th><th style="width:200px">結論</th></tr>
+  <tr><td>飛行中に脚の向きを変えられるか</td><td>545 °/s × 0.3 s = 約 160°(無負荷)。離床後 60 ms から壁到達までの 140 ms でも 76°</td><td>できる</td></tr>
+  <tr><td>飛行中にばねを巻き直せるか(1個で 2 J)</td><td>2 J ÷ 3.24 W = 0.62 秒(損失なし、常に最大出力点という下限)。現実には最低でも約 1〜2 秒。飛行は約 0.3 秒</td><td>できない</td></tr>
+  <tr><td>同(複数個で 1〜2 J)</td><td>計算上は 0.2〜0.3 秒に収まる。4個・トルク 80 % で 0.2 秒に 1.8 J(別セッションの計算。ファクトシート 11節)</td><td>計算上は可能。ただし自動でかかり直す掛け金、姿勢保持などが<b>未実証</b></td></tr>
+  <tr><td>壁に触れてからサーボで爪を外せるか</td><td>既存資料では 35° 程度の解除動作に 57〜158 ms。接触は約 24 ms</td><td>できない(接触で機械的に外す)</td></tr>
+</table>
+<div class="card">
+<p><b>ここから出てくる設計の規則。</b></p>
+<ul>
+  <li>飛行中に巻き直さない本案では、蹴れる回数 = 仕込んだばね脚の本数。壁を2回蹴りたければ、壁用のばね脚が2本要ります。</li>
+  <li>壁脚の発射は、壁との接触そのもので機械的に行います。</li>
+  <li>サーボは「発射前に動くもの(解除、ロック、巻き上げ)」か「飛行中にゆっくり動くもの(狙い)」に使います。</li>
+</ul>
+<p><b>訂正(2026-12-18)。</b>前の版では「飛行中の巻き直しはできない」と書いていましたが、正しいのは「サーボ1個で 2 J を巻く場合はできない」です。複数個で 1〜2 J なら計算上は飛行時間に収まるので、原理的に不可能とは言えません。本案では、部品が増えることと未実証の要素が多いことから採りません。連続壁蹴りは将来の研究課題です。</p>
+</div>
+
+<h2 id="s2">2. 壁蹴りの物理と、図の約束</h2>
+<div class="card">
+<p>鉛直な壁では、壁が足を押し返す力(法線力)は水平です。上向きの力は摩擦しかありません。接触時間 t<sub>c</sub> の間に得られる上向き速度には上限があります。</p>
+<p style="text-align:center;font-size:17px"><b>Δv<sub>z</sub> ≤ μ·(v<sub>x,in</sub> + v<sub>x,out</sub>) − g·t<sub>c</sub></b></p>
+<p>脚の力の向きは、壁の法線から上へ atan(μ) 以内でなければ滑ります(μ = 0.8 で 38.7°)。どの案も、壁で使えるのは「壁へ持ち込んだ運動エネルギー」と「その場で放すばねのエネルギー」だけです。前者は基準の発射で約 0.1〜0.2 J、後者は壁脚1本で 1.55 J です。</p>
+</div>
+<figure>
+<svg viewBox="0 0 900 112" width="900" height="112" role="img" aria-label="図の凡例">
+<text x="14" y="22" class="t-h">凡例(このページの機構図で共通)</text>
+<rect x="14" y="40" width="44" height="26" rx="4" class="s-body"/>
+<text x="64" y="58">胴体</text>
+<rect x="130" y="41" width="32" height="24" rx="3" class="s-motor"/><circle cx="154" cy="53" r="4" class="s-hub"/><text x="133" y="57" class="t-w">S1</text>
+<text x="168" y="58">サーボ(白丸が出力軸)</text>
+<rect x="330" y="43" width="44" height="20" rx="3" class="s-hous"/>
+<polyline points="334.0,53.0 337.8,53.0 339.3,59.0 342.4,47.0 345.4,59.0 348.4,47.0 351.5,59.0 354.5,47.0 357.6,59.0 360.6,47.0 363.6,59.0 366.7,47.0 368.2,53.0 372.0,53.0" class="s-spring"/>
+<text x="380" y="58">ばね脚の筒とばね</text>
+<polygon points="520,44 540,53 520,62" class="s-latch"/>
+<text x="548" y="58">爪(ラッチ)</text>
+<rect x="640" y="44" width="40" height="9" rx="3" class="s-foot"/>
+<text x="688" y="58">足(ゴム)</text>
+<rect x="770" y="50" width="9" height="8" class="s-nose"/>
+<text x="786" y="58">接触ノーズ</text>
+<line x1="14" y1="92" x2="60" y2="92" class="s-force" marker-end="url(#mF)"/>
+<text x="68" y="96">力</text>
+<line x1="130" y1="92" x2="176" y2="92" class="s-move" marker-end="url(#mM)"/>
+<text x="184" y="96">動き</text>
+<circle cx="262" cy="92" r="5" class="s-pin"/>
+<text x="274" y="96">回転軸(ピン)</text>
+<line x1="380" y1="92" x2="426" y2="92" class="s-cable"/>
+<text x="434" y="96">ワイヤ</text>
+<line x1="520" y1="92" x2="566" y2="92" class="s-rubber"/>
+<text x="574" y="96">ゴムひも</text>
+<line x1="660" y1="92" x2="706" y2="92" class="s-link"/>
+<text x="714" y="96">リンク・腕</text>
+</svg>
+<figcaption>図4 以下の機構図で使う記号。図はすべて模式図で、縮尺は正確ではありません。特に断らない限り横から見た図で、右が壁側(X の正方向)です。</figcaption>
+</figure>
+
+<h2 id="s3">3. 機構案 K1〜K11</h2>
+<p>各案を同じ項目で説明します。「部品点数」と「質量」は推定で、質量は共通部分を 200 g(UNO R4 約22 + Ni-MH 電池 78 + 胴体 約70 + 配線・ねじ 約30)、サーボ 33.7 g/個、ばね脚 約45 g/本として足したものです。ICS 変換基板、シールド、IMU の質量は未確認のため入れていません。</p>
+
+<!-- ===== K1 ===== -->
+<div class="card" id="concept-k1">
+<h3>K1 2ショット最小構成(床脚 + 固定角の壁脚、手で仕込む)</h3>
+<div class="grid g2">
+<figure>
+<svg viewBox="0 0 480 300" width="480" height="300" role="img" aria-label="K1の機構図">
+<text x="12" y="20" class="t-h">K1 構成(側面、仕込んだ状態)</text>
+<rect x="10" y="256" width="446" height="12" class="s-gfill"/><line x1="10" y1="256" x2="456" y2="256" class="s-ground"/>
+<rect x="440" y="30" width="16" height="226" class="s-wall"/><text x="441" y="24" class="t-s">壁</text>
+<rect x="150" y="90" width="110" height="90" rx="6" class="s-body"/>
+<text x="158" y="108" class="t-s">胴体</text>
+<g transform="translate(205,180) rotate(90)"><rect x="0" y="-10" width="44" height="20" rx="3" class="s-hous"/><polyline points="4.0,0.0 7.8,0.0 9.3,6.0 12.4,-6.0 15.4,6.0 18.4,-6.0 21.5,6.0 24.5,-6.0 27.6,6.0 30.6,-6.0 33.6,6.0 36.7,-6.0 38.2,0.0 42.0,0.0" class="s-spring"/><line x1="42" y1="0" x2="66" y2="0" class="s-rod"/><rect x="66" y="-22" width="8" height="44" rx="3" class="s-foot"/><polygon points="32,-10 38,-18 44,-10" class="s-latch"/></g>
+<g transform="translate(260,120) rotate(25)"><rect x="0" y="-10" width="44" height="20" rx="3" class="s-hous"/><polyline points="4.0,0.0 7.8,0.0 9.3,6.0 12.4,-6.0 15.4,6.0 18.4,-6.0 21.5,6.0 24.5,-6.0 27.6,6.0 30.6,-6.0 33.6,6.0 36.7,-6.0 38.2,0.0 42.0,0.0" class="s-spring"/><line x1="42" y1="0" x2="80" y2="0" class="s-rod"/><rect x="80" y="-22" width="8" height="44" rx="3" class="s-foot"/><rect x="88" y="-3" width="7" height="6" class="s-nose"/><polygon points="32,-10 38,-18 44,-10" class="s-latch"/></g>
+<rect x="156" y="146" width="32" height="24" rx="3" class="s-motor"/><circle cx="180" cy="158" r="4" class="s-hub"/><text x="159" y="162" class="t-w">S1</text>
+<rect x="214" y="94" width="32" height="24" rx="3" class="s-motor"/><circle cx="238" cy="106" r="4" class="s-hub"/><text x="217" y="110" class="t-w">S2</text>
+<text x="12" y="150">S1: 床脚の爪を外す</text>
+<line x1="124" y1="152" x2="156" y2="158" class="s-lead"/>
+<text x="12" y="216">床脚(ばね3本)</text>
+<line x1="104" y1="212" x2="194" y2="205" class="s-lead"/>
+<text x="236" y="58">S2: 壁脚の安全ロック</text>
+<line x1="246" y1="64" x2="236" y2="94" class="s-lead"/>
+<text x="322" y="108">壁脚(角度は固定)</text>
+<line x1="330" y1="114" x2="318" y2="140" class="s-lead"/>
+<text x="338" y="200" class="c-bad">接触ノーズ</text>
+<line x1="350" y1="188" x2="346" y2="166" class="s-lead"/>
+<text x="290" y="240" class="t-s">仕込みは手で押す</text>
+</svg>
+<figcaption>図K1 床脚と壁脚を1本ずつ持ち、壁脚の角度は胴体に固定です。見るところ: サーボは2個とも「発射前」にしか動きません。飛行中に間に合わせる動作がありません。</figcaption>
+</figure>
+<div>
+<h4>動作の順序</h4>
+<ol>
+  <li>手で床脚と壁脚を押し縮め、爪に掛けます。S2 が壁脚の爪をロックします。</li>
+  <li>発射前に S2 がロックを外し、S1 が床脚の爪を外して跳びます。</li>
+  <li>飛行は弾道のままです。壁脚の接触ノーズが壁に当たると、機械的に爪が外れて壁を蹴ります。</li>
+</ol>
+<table class="kv">
+  <tr><td>サーボの割当</td><td>2個。S1 = 床脚の解除、S2 = 壁脚の安全ロック。残り2個は使いません。</td></tr>
+  <tr><td>部品点数</td><td>プリント 約6種、購入 約24行(推定。K4 の部品調査リスト25行から股まわりを引いた見込み)</td></tr>
+  <tr><td>質量</td><td>約 360 g(推定。200 + 33.7 × 2 + 45 × 2 = 357 g。200 g は UNO R4 22 + 電池 78 + 胴体 70 + 配線 30)</td></tr>
+</table>
+</div>
+</div>
+<table class="kv">
+  <tr><td>できること</td><td>必須要件(壁蹴り1回)。部品と費用は全案で最小級。</td></tr>
+  <tr><td>できないこと</td><td>2回目の蹴り。壁脚の角度の調整(変えるには部品を作り直すか、角度違いの台座を用意)。離床時に機体が回った場合の補正。</td></tr>
+  <tr><td>主なリスク</td><td>離床ピッチ角速度が大きいと失敗します。α と壁距離の最適値が実機でずれたときに、調整の手段がありません。</td></tr>
+  <tr><td>証拠</td><td><b>初期の比較計算(0.42 kg)</b>: 股固定で頂点 713 mm(垂直跳び 608 mm)。依頼された外乱(重心 ±5 mm、壁距離 ±40 mm、μ 0.5〜1.0 など)では成功 100 %。離床ピッチ角速度 ±3 rad/s を加えると 63 %(失敗の内訳: v<sub>z</sub> が増えない 80 回、足以外が先に当たる 52 回、胴体等が壁に触れる 17 回)。</td></tr>
+</table>
+<div class="verdict"><b>判定: 保留(K4 の簡略版として残す)。実機の離床ピッチ角速度が ±1 rad/s 未満なら、股を固定した K1 相当で足ります。</b></div>
+</div>
+
+<!-- ===== K2 ===== -->
+<div class="card" id="concept-k2">
+<h3>K2 2ショット + 自動巻き上げ(サーボのウインチで仕込む)</h3>
+<div class="grid g2">
+<figure>
+<svg viewBox="0 0 480 300" width="480" height="300" role="img" aria-label="K2の機構図">
+<text x="12" y="20" class="t-h">K2 構成(側面、巻き上げ中)</text>
+<rect x="10" y="256" width="446" height="12" class="s-gfill"/><line x1="10" y1="256" x2="456" y2="256" class="s-ground"/>
+<rect x="440" y="30" width="16" height="226" class="s-wall"/><text x="441" y="24" class="t-s">壁</text>
+<rect x="140" y="80" width="130" height="105" rx="6" class="s-body"/>
+<g transform="translate(205,185) rotate(90)"><rect x="0" y="-10" width="44" height="20" rx="3" class="s-hous"/><polyline points="4.0,0.0 7.8,0.0 9.3,6.0 12.4,-6.0 15.4,6.0 18.4,-6.0 21.5,6.0 24.5,-6.0 27.6,6.0 30.6,-6.0 33.6,6.0 36.7,-6.0 38.2,0.0 42.0,0.0" class="s-spring"/><line x1="42" y1="0" x2="61" y2="0" class="s-rod"/><rect x="61" y="-22" width="8" height="44" rx="3" class="s-foot"/><polygon points="32,-10 38,-18 44,-10" class="s-latch"/></g>
+<g transform="translate(270,118) rotate(25)"><rect x="0" y="-10" width="44" height="20" rx="3" class="s-hous"/><polyline points="4.0,0.0 7.8,0.0 9.3,6.0 12.4,-6.0 15.4,6.0 18.4,-6.0 21.5,6.0 24.5,-6.0 27.6,6.0 30.6,-6.0 33.6,6.0 36.7,-6.0 38.2,0.0 42.0,0.0" class="s-spring"/><line x1="42" y1="0" x2="80" y2="0" class="s-rod"/><rect x="80" y="-22" width="8" height="44" rx="3" class="s-foot"/><rect x="88" y="-3" width="7" height="6" class="s-nose"/><polygon points="32,-10 38,-18 44,-10" class="s-latch"/></g>
+<rect x="146" y="86" width="32" height="24" rx="3" class="s-motor"/><circle cx="170" cy="98" r="4" class="s-hub"/><text x="149" y="102" class="t-w">W1</text>
+<rect x="146" y="150" width="32" height="24" rx="3" class="s-motor"/><circle cx="170" cy="162" r="4" class="s-hub"/><text x="149" y="166" class="t-w">S1</text>
+<rect x="230" y="86" width="32" height="24" rx="3" class="s-motor"/><circle cx="254" cy="98" r="4" class="s-hub"/><text x="233" y="102" class="t-w">S2</text>
+<rect x="230" y="150" width="32" height="24" rx="3" class="s-motor"/><circle cx="254" cy="162" r="4" class="s-hub"/><text x="233" y="166" class="t-w">W2</text>
+<polyline points="178,98 205,112 205,244" class="s-cable"/>
+<line x1="262" y1="164" x2="340" y2="156" class="s-cable"/>
+<text x="12" y="70">W1: 床脚を巻く</text>
+<line x1="70" y1="76" x2="146" y2="94" class="s-lead"/>
+<text x="12" y="170">S1: 床脚の解除</text>
+<line x1="100" y1="166" x2="146" y2="162" class="s-lead"/>
+<text x="250" y="50">S2: 壁脚のロック</text>
+<line x1="262" y1="56" x2="252" y2="86" class="s-lead"/>
+<text x="296" y="206">W2: 壁脚を巻く</text>
+<line x1="304" y1="194" x2="258" y2="172" class="s-lead"/>
+<text x="296" y="228" class="t-s">ワイヤ(破線)は、</text>
+<text x="296" y="244" class="t-s">巻いた後に緩める</text>
+<text x="12" y="216" class="t-s">巻きドラム、ワイヤ</text>
+<text x="12" y="232" class="t-s">が追加で要る</text>
+</svg>
+<figcaption>図K2 K1 に巻き上げ用のサーボ2個(W1、W2)とワイヤを足した形です。見るところ: 巻き上げは床の上で数秒かけて行います。飛行中に巻くわけではありません。</figcaption>
+</figure>
+<div>
+<h4>動作の順序</h4>
+<ol>
+  <li>W1 と W2 がドラムでワイヤを巻き、床脚と壁脚を引き縮めます。爪が掛かったらワイヤを緩めます。</li>
+  <li>以後は K1 と同じです(S1 で床発射、壁脚は接触で発射)。</li>
+  <li>着地後、機体を人が立て直せば、手で押さずに再び仕込めます。</li>
+</ol>
+<table class="kv">
+  <tr><td>サーボの割当</td><td>4個。W1・W2 = 巻き上げ、S1 = 床脚の解除、S2 = 壁脚のロック。</td></tr>
+  <tr><td>部品点数</td><td>プリント 約10種、購入 約28行(推定。ドラム、ワイヤ、滑車が増える。細いPEラインの販路は未確認)</td></tr>
+  <tr><td>質量</td><td>約 445 g(推定。200 + 33.7 × 4 + 45 × 2 + 巻き上げ部品 約20)</td></tr>
+</table>
+</div>
+</div>
+<table class="kv">
+  <tr><td>できること</td><td>必須要件。手で 112 N を押す作業をなくせます。</td></tr>
+  <tr><td>できないこと</td><td>2回目の蹴り。壁脚の狙い。飛行中の再仕込み(この構成は脚1本にサーボ1個なので、2 J を巻くのに最低でも約 1〜2 秒)。</td></tr>
+  <tr><td>主なリスク</td><td>床脚を巻く力が足りるか。112 N を半径 r のドラムで引くと必要トルクは 112 × r。r = 6 mm でも 0.67 N·m(停動 1.363 N·m の 49 %)で、巻き終わりは停動に近づきます。ワイヤが発射の邪魔をする恐れもあります。</td></tr>
+  <tr><td>証拠</td><td>シミュレーションなし(跳躍そのものは K1 と同じ)。質量が増えるぶん頂点は下がります(質量スイープ: 0.45 kg で壁蹴り後 672 mm、0.375 kg で 753 mm)。</td></tr>
+</table>
+<div class="verdict"><b>判定: 不採用。便利さのためにサーボ2個と機構を足すと、部品点数を減らすという今回の目的に反します。余ったサーボの将来の使い道としては残します。</b></div>
+</div>
+
+<!-- ===== K3 ===== -->
+<div class="card" id="concept-k3">
+<h3>K3 2ショット + 狙い + 尾(飛行中に壁脚の向きを合わせ、尾でピッチを直す)</h3>
+<div class="grid g2">
+<figure>
+<svg viewBox="0 0 480 300" width="480" height="300" role="img" aria-label="K3の機構図">
+<text x="12" y="20" class="t-h">K3 構成(側面)</text>
+<rect x="10" y="256" width="446" height="12" class="s-gfill"/><line x1="10" y1="256" x2="456" y2="256" class="s-ground"/>
+<rect x="440" y="30" width="16" height="226" class="s-wall"/><text x="441" y="24" class="t-s">壁</text>
+<rect x="150" y="90" width="110" height="90" rx="6" class="s-body"/>
+<g transform="translate(205,180) rotate(90)"><rect x="0" y="-10" width="44" height="20" rx="3" class="s-hous"/><polyline points="4.0,0.0 7.8,0.0 9.3,6.0 12.4,-6.0 15.4,6.0 18.4,-6.0 21.5,6.0 24.5,-6.0 27.6,6.0 30.6,-6.0 33.6,6.0 36.7,-6.0 38.2,0.0 42.0,0.0" class="s-spring"/><line x1="42" y1="0" x2="66" y2="0" class="s-rod"/><rect x="66" y="-22" width="8" height="44" rx="3" class="s-foot"/><polygon points="32,-10 38,-18 44,-10" class="s-latch"/></g>
+<g transform="translate(262,120) rotate(35)"><rect x="0" y="-10" width="44" height="20" rx="3" class="s-hous"/><polyline points="4.0,0.0 7.8,0.0 9.3,6.0 12.4,-6.0 15.4,6.0 18.4,-6.0 21.5,6.0 24.5,-6.0 27.6,6.0 30.6,-6.0 33.6,6.0 36.7,-6.0 38.2,0.0 42.0,0.0" class="s-spring"/><line x1="42" y1="0" x2="80" y2="0" class="s-rod"/><rect x="80" y="-22" width="8" height="44" rx="3" class="s-foot"/><rect x="88" y="-3" width="7" height="6" class="s-nose"/><polygon points="32,-10 38,-18 44,-10" class="s-latch"/></g>
+<rect x="156" y="146" width="32" height="24" rx="3" class="s-motor"/><circle cx="180" cy="158" r="4" class="s-hub"/><text x="159" y="162" class="t-w">S1</text>
+<rect x="196" y="96" width="32" height="24" rx="3" class="s-motor"/><circle cx="220" cy="108" r="4" class="s-hub"/><text x="199" y="112" class="t-w">S3</text>
+<circle cx="262" cy="120" r="12" class="s-motor"/><circle cx="262" cy="120" r="3.5" class="s-hub"/>
+<line x1="152" y1="104" x2="46" y2="66" class="s-rod"/><circle cx="44" cy="65" r="7" class="s-foot"/>
+<rect x="150" y="94" width="30" height="22" rx="3" class="s-motor"/><circle cx="172" cy="105" r="4" class="s-hub"/><text x="153" y="109" class="t-w">S4</text>
+<path d="M363.7,141.6 A104,104 0 0 1 317.1,208.2" class="s-move" marker-end="url(#mM)"/>
+<path d="M71.4,48.9 A96,96 0 0 0 54.0,104.0" class="s-move" marker-end="url(#mM)"/>
+<text x="12" y="44">尾(おもり付きの棒)</text>
+<text x="12" y="130">S4: 尾を振って</text>
+<text x="12" y="146">ピッチを直す</text>
+<line x1="96" y1="126" x2="150" y2="108" class="s-lead"/>
+<text x="12" y="216">S1: 床脚の解除</text>
+<line x1="100" y1="212" x2="160" y2="170" class="s-lead"/>
+<text x="176" y="60">S3: 安全ロック</text>
+<line x1="212" y1="66" x2="212" y2="96" class="s-lead"/>
+<text x="296" y="76">S2: 壁脚の向きを</text>
+<text x="296" y="92">飛行中に合わせる</text>
+<line x1="296" y1="96" x2="272" y2="112" class="s-lead"/>
+<text x="380" y="150" class="c-move">狙い</text>
+</svg>
+<figcaption>図K3 壁脚を股のサーボ(S2)で回せるようにし、さらに尾(S4)で胴体の傾きを直す形です。見るところ: 尾は胴体そのものを回し、S2 は脚だけを回します。</figcaption>
+</figure>
+<div>
+<h4>動作の順序</h4>
+<ol>
+  <li>K1 と同じく床脚で跳びます。</li>
+  <li>飛行中、IMU のピッチ角を見て、S2 が壁脚の向きを世界座標で一定に保ちます。</li>
+  <li>S4 が尾を振り、その反動で胴体のピッチを直します。</li>
+  <li>壁脚は接触で機械的に発射します。</li>
+</ol>
+<table class="kv">
+  <tr><td>サーボの割当</td><td>4個。S1 = 床脚の解除、S2 = 壁脚の狙い、S3 = 安全ロック、S4 = 尾。</td></tr>
+  <tr><td>部品点数</td><td>プリント 約9種、購入 約26行(推定。尾の棒とおもりが増える)</td></tr>
+  <tr><td>質量</td><td>約 440 g(推定。200 + 33.7 × 4 + 45 × 2 + 尾 約15)</td></tr>
+</table>
+</div>
+</div>
+<table class="kv">
+  <tr><td>できること</td><td>必須要件。離床時に機体が回っても壁脚の向きを保てます。着地の姿勢を少し選べる可能性があります。</td></tr>
+  <tr><td>できないこと</td><td>2回目の蹴り。</td></tr>
+  <tr><td>主なリスク</td><td>尾の効果は未計算です。長い尾は壁や床に当たりやすく、150 mm の造形域にも収めにくくなります。</td></tr>
+  <tr><td>証拠</td><td>シミュレーション(尾なし、狙いだけ): 離床ピッチ角速度 ±3 rad/s の負荷試験で成功 98 %(股固定は 63 %)。狙いだけで十分に効いており、尾の必要性は示されていません。基準軌道の離壁後のピッチ角速度は +0.5 rad/s です。</td></tr>
+</table>
+<div class="verdict"><b>判定: 不採用(狙いの部分だけ K4 に取り込み)。尾は、効果が分からないまま部品とサーボを1個増やします。</b></div>
+</div>
+
+<!-- ===== K4 ===== -->
+<div class="card" id="concept-k4">
+<h3>K4 3ショット対向壁脚(床脚 + 前壁脚 + 後ろ壁脚、壁脚はサーボで狙う)= WK-L</h3>
+<div class="grid g2">
+<figure>
+<svg viewBox="0 0 480 300" width="480" height="300" role="img" aria-label="K4の機構図">
+<text x="12" y="20" class="t-h">K4 = WK-L 構成(側面)</text>
+<rect x="10" y="256" width="460" height="12" class="s-gfill"/><line x1="10" y1="256" x2="470" y2="256" class="s-ground"/>
+<rect x="448" y="52" width="16" height="204" class="s-wall"/>
+<text x="436" y="44" class="t-s">壁A</text>
+<rect x="14" y="52" width="16" height="204" class="s-wall" stroke-dasharray="4 3"/>
+<text x="14" y="44" class="t-s">壁B(構成B)</text>
+<rect x="180" y="90" width="110" height="90" rx="6" class="s-body"/>
+<g transform="translate(235,180) rotate(90)"><rect x="0" y="-10" width="44" height="20" rx="3" class="s-hous"/><polyline points="4.0,0.0 7.8,0.0 9.3,6.0 12.4,-6.0 15.4,6.0 18.4,-6.0 21.5,6.0 24.5,-6.0 27.6,6.0 30.6,-6.0 33.6,6.0 36.7,-6.0 38.2,0.0 42.0,0.0" class="s-spring"/><line x1="42" y1="0" x2="66" y2="0" class="s-rod"/><rect x="66" y="-22" width="8" height="44" rx="3" class="s-foot"/><polygon points="32,-10 38,-18 44,-10" class="s-latch"/></g>
+<g transform="translate(292,120) rotate(40)"><rect x="0" y="-10" width="44" height="20" rx="3" class="s-hous"/><polyline points="4.0,0.0 7.8,0.0 9.3,6.0 12.4,-6.0 15.4,6.0 18.4,-6.0 21.5,6.0 24.5,-6.0 27.6,6.0 30.6,-6.0 33.6,6.0 36.7,-6.0 38.2,0.0 42.0,0.0" class="s-spring"/><line x1="42" y1="0" x2="78" y2="0" class="s-rod"/><rect x="78" y="-22" width="8" height="44" rx="3" class="s-foot"/><rect x="86" y="-3" width="7" height="6" class="s-nose"/><polygon points="32,-10 38,-18 44,-10" class="s-latch"/></g>
+<g class="k-b"><g transform="translate(178,120) rotate(140)"><rect x="0" y="-10" width="44" height="20" rx="3" class="s-hous"/><polyline points="4.0,0.0 7.8,0.0 9.3,6.0 12.4,-6.0 15.4,6.0 18.4,-6.0 21.5,6.0 24.5,-6.0 27.6,6.0 30.6,-6.0 33.6,6.0 36.7,-6.0 38.2,0.0 42.0,0.0" class="s-spring"/><line x1="42" y1="0" x2="78" y2="0" class="s-rod"/><rect x="78" y="-22" width="8" height="44" rx="3" class="s-foot"/><rect x="86" y="-3" width="7" height="6" class="s-nose"/><polygon points="32,-10 38,-18 44,-10" class="s-latch"/></g></g>
+<rect x="186" y="146" width="32" height="24" rx="3" class="s-motor"/><circle cx="210" cy="158" r="4" class="s-hub"/><text x="189" y="162" class="t-w">S1</text>
+<circle cx="292" cy="120" r="12" class="s-motor"/><circle cx="292" cy="120" r="3.5" class="s-hub"/>
+<circle cx="178" cy="120" r="12" class="s-motor"/><circle cx="178" cy="120" r="3.5" class="s-hub"/>
+<path d="M389.0,144.2 A100,100 0 0 1 335.8,209.9" class="s-move" marker-end="url(#mM)"/>
+<path d="M81.0,144.2 A100,100 0 0 0 134.2,209.9" class="s-move" marker-end="url(#mM)"/>
+<text x="300" y="70">S2: 前壁脚の股</text>
+<line x1="310" y1="76" x2="296" y2="108" class="s-lead"/>
+<text x="44" y="74">S3: 後ろ壁脚の股</text>
+<text x="44" y="90">(構成Bで追加)</text>
+<line x1="140" y1="94" x2="170" y2="110" class="s-lead"/>
+<text x="44" y="232">S1: 床脚の解除</text>
+<line x1="132" y1="226" x2="190" y2="170" class="s-lead"/>
+<text x="364" y="214" class="c-bad">接触ノーズ</text>
+<line x1="374" y1="202" x2="364" y2="180" class="s-lead"/>
+<text x="300" y="244" class="t-s">4個目のサーボは予備</text>
+</svg>
+<figcaption>図K4 床脚1本と、前後に1本ずつの壁脚です。壁脚はそれぞれ股のサーボで向きを変えられます。見るところ: 後ろ壁脚と S3(赤枠)を外したものが構成A、付けたものが構成B です。前後の壁脚は同じ部品です。</figcaption>
+</figure>
+<div>
+<h4>動作の順序</h4>
+<ol>
+  <li>手で仕込み、壁脚には安全ピンを入れます。発射前にピンを抜きます。</li>
+  <li>S1 が床脚の爪を外して跳びます(約 19 ms で離床)。</li>
+  <li>比較時の案: 離床後 60 ms から、S2 が前壁脚の世界角を α(44°)に保ちます。<b>rev.2 以降の基準</b>: 壁脚は股のたわむストッパで機体座標の一定角(最終の基準 25.8° = 穴 30°+シム 2 mm)に決め、S2 は押し付けるだけで動かしません。</li>
+  <li>前壁脚の接触ノーズが壁A に当たり、機械的に発射します(接触 約 24 ms)。</li>
+  <li>構成B(将来の研究用)では、続けて後ろ壁脚が向かいの壁B を蹴ります。</li>
+</ol>
+<table class="kv">
+  <tr><td>サーボの割当</td><td>構成A は 2個(S1 = 床脚の解除、S2 = 前壁脚の股。<b>rev.2 の S2 は脚をストッパへ押すだけ</b>)。構成B は 3個(+ S3 = 後ろ壁脚の股)。残りは予備です。安全ロックはサーボでなく手動の安全ピンにします。</td></tr>
+  <tr><td>部品点数</td><td>構成A はプリント 8種 9個、購入・借用 30品目(CAD rev.2.2)。比較時の見積りは プリント 7種、購入 約25行(推定)</td></tr>
+  <tr><td>質量</td><td><b>構成A 438.5 g、構成B 549.0 g(CAD rev.2.2 の集計。電池 78 g)</b>。他の案と同じ数え方の比較時の推定は、構成A 約 360 g、構成B 約 435 g(200 + 33.7 × 2 + 45 × 2 = 357、200 + 33.7 × 3 + 45 × 3 = 436)</td></tr>
+</table>
+</div>
+</div>
+<table class="kv">
+  <tr><td>できること</td><td>必須要件。壁脚の角度と壁距離を、胴体を作り直さずに調整できます。構成B を後付けする余地があります。</td></tr>
+  <tr><td>できないこと</td><td>着地の制御。自動の再仕込み。<b>得のある2回目の蹴り</b>(初期の計算では +66 mm でしたが、CAD の形では得になる壁の間隔がありません)。</td></tr>
+  <tr><td>主なリスク</td><td>離床時のピッチ角速度(±1 rad/s を超えると成功率が大きく落ちる計算)。接触トリガの確実さと、片当たり・ロール(平面モデルに入っていません)。ストッパのモーメントは最終計算で最大 3.0 N·m(設計 4)。足先の横力は最大 102 N で、CAD でピンを確かめた 49.8 N の約 2 倍(未解決)。</td></tr>
+  <tr><td>証拠</td><td><b>最終の値(CAD rev.2.2 構成A、438.5 g)</b>: 垂直跳び 604 mm → 壁蹴り後 645 mm(+41 mm)、Δv<sub>z</sub> +0.33 m/s。外乱大で 96 % が垂直跳びを上回り、離床ピッチ ±3 rad/s を足すと 31 %(IMU ありで 73 %)。<br><b>rev.2 時点の値(401.7 g、固いストッパ)</b>: 645 → 715 mm(+70 mm)。<br><b>初期の比較計算(0.42 kg、効率 70 %、μ = 0.8)</b>: 頂点 711 mm(垂直跳び 607 mm より +104 mm)、Δv<sub>z</sub> +0.87 m/s、足すべり 2.3 mm。負荷試験(離床ピッチ角速度 ±3 rad/s)で成功 98 %。2回目の蹴りは壁の間隔 470 mm で 713 → 780 mm(+66 mm)、頂点が伸びる間隔は 450〜510 mm のみ。</td></tr>
+</table>
+<div class="verdict adopt"><b>判定: 採用(WK-L)。基準は構成A です。構成B は2回目の蹴りに得が無いと分かったため、将来の研究用の後付けとして残します。理由は 03 選定に書きます。</b></div>
+</div>
+
+<figure>
+  <img src="img/sim_strobe_single.png" alt="床跳びから壁Aを1回蹴るまでのストロボ図">
+  <figcaption>図5 【初期の比較計算】K4(構成A の動き)のシミュレーション: 床跳び → 壁A を1回蹴る(0.42 kg、前傾 19°、壁まで 310 mm、α = 44°)。50 ms ごとの姿勢を重ねて描いています。見るところ: 青が壁へ向かう間、緑が蹴った後です。(3) の位置で前壁脚の足(丸)が壁に当たり、右の拡大図では足が壁面に付いたまま胴体が押し返されています(足のすべり 2.3 mm)。前壁脚は離床後に水平から斜め下へ向きを変えています。これは計算であり、実機の記録ではありません。</figcaption>
+</figure>
+<figure>
+  <img src="img/sim_strobe_double.png" alt="向かい合う壁で2回蹴るストロボ図">
+  <figcaption>図6 【初期の比較計算の記録。CAD の形では2回目の得なし】K4(構成B の動き)のシミュレーション: 向かい合う壁で2回蹴る(壁の間隔 470 mm、後ろ脚 α = 50°、0.42 kg)。見るところ: 赤が壁に触れている間、紫が2回目の後です。(4) で後ろ壁脚が左の壁B を蹴り、頂点 (5) は 780 mm です。2回目の後は機体が大きく回っており(+17 rad/s)、着地の姿勢は選べません。頂点が伸びる壁の間隔は 450〜510 mm だけです。</figcaption>
+</figure>
+<figure>
+  <img src="img/sim_r2_strobe_A.png" alt="CAD rev.2 の構成Aで壁を1回蹴るストロボ図">
+  <figcaption>図6b 【rev.2 時点の記録】CAD rev.2 の構成A(401.7 g)のシミュレーション。現在の形の結果は下の図6c です。50 ms ごとの姿勢です。この図は比較に使った「格納してから機体座標 12° へ振る」方式(傾き 20°)のもので、頂点は 713 mm です。基準に決めた「ストッパ = 狙い角 20°」方式(傾き 19°)は 715 mm で、動きはほぼ同じです。見るところ: 図5 より低い位置(床から約 0.4 m)で、まだ速く上昇しているうちに壁を蹴ります。蹴った後は機体が大きく回り、壁から約 1 m 離れて落ちます。実機の記録ではありません。</figcaption>
+</figure>
+<figure>
+  <img src="img/sim_f_strobe.png" alt="CAD rev.2.2 の構成Aで壁を1回蹴るストロボ図(最終)">
+  <figcaption>図6c 【現在の形・最終計算】CAD rev.2.2 の構成A(438.5 g)、基準方式(ストッパ 25.8°、傾き 20°、壁まで 300 mm)。頂点 645 mm で、同じ機体の垂直跳び 604 mm より 41 mm 高い計算です。離壁後は +6.4 rad/s で回り、胴体から落ちます。実機の記録ではありません。</figcaption>
+</figure>
+
+<!-- ===== K5 ===== -->
+<div class="card" id="concept-k5">
+<h3>K5 サーボ直接駆動の5節リンク脚(前案 WK-1 の形を KRS で)</h3>
+<div class="grid g2">
+<figure>
+<svg viewBox="0 0 480 300" width="480" height="300" role="img" aria-label="K5の機構図">
+<text x="12" y="20" class="t-h">K5 構成(側面)</text>
+<rect x="10" y="256" width="446" height="12" class="s-gfill"/><line x1="10" y1="256" x2="456" y2="256" class="s-ground"/>
+<rect x="440" y="30" width="16" height="226" class="s-wall"/><text x="441" y="24" class="t-s">壁</text>
+<rect x="170" y="70" width="120" height="74" rx="6" class="s-body"/>
+<circle cx="205" cy="118" r="15" class="s-motor"/><circle cx="205" cy="118" r="4" class="s-hub"/>
+<circle cx="255" cy="118" r="15" class="s-motor"/><circle cx="255" cy="118" r="4" class="s-hub"/>
+<line x1="205" y1="118" x2="168" y2="186" class="s-link"/><line x1="255" y1="118" x2="292" y2="186" class="s-link"/>
+<line x1="168" y1="186" x2="230" y2="244" class="s-linkb"/><line x1="292" y1="186" x2="230" y2="244" class="s-linkb"/>
+<circle cx="168" cy="186" r="4" class="s-pin"/><circle cx="292" cy="186" r="4" class="s-pin"/><circle cx="230" cy="246" r="8" class="s-foot"/>
+<line x1="230" y1="236" x2="230" y2="196" class="s-force" marker-end="url(#mF)"/>
+<text x="12" y="100">サーボ4個</text>
+<text x="12" y="116">(左右に2個ずつ)</text>
+<line x1="110" y1="110" x2="190" y2="116" class="s-lead"/>
+<text x="12" y="200">5節リンク(プリント)</text>
+<line x1="130" y1="196" x2="174" y2="190" class="s-lead"/>
+<text x="310" y="80">ばねも爪も無い</text>
+<text x="310" y="110" class="c-bad">出力 13.0 W(4個合計)</text>
+<text x="310" y="126" class="c-bad">必要 70〜90 W</text>
+<text x="264" y="242">足の力</text>
+</svg>
+<figcaption>図K5 前案 WK-1 と同じ形で、QDD モータを KRS-3304R2 に置き換えたものです。見るところ: ばねが無いので、跳ぶエネルギーは蹴っている間にサーボが出す仕事だけです。</figcaption>
+</figure>
+<div>
+<h4>動作の順序</h4>
+<ol>
+  <li>サーボ4個が左右2個ずつ、リンクを介して足を押し下げます。</li>
+  <li>壁でも同じ脚で蹴ります。蹴るたびにサーボが仕事をするので、原理上は回数の上限がありません。</li>
+</ol>
+<table class="kv">
+  <tr><td>サーボの割当</td><td>4個すべてを脚の駆動に使います。</td></tr>
+  <tr><td>部品点数</td><td>プリント 約8種、購入 約20行(推定。ばね・爪・ガイドピンが不要、リンクの軸と軸受が要る)</td></tr>
+  <tr><td>質量</td><td>約 395 g(推定。200 + 33.7 × 4 + リンク 約60)</td></tr>
+</table>
+</div>
+</div>
+<table class="kv">
+  <tr><td>できること</td><td>仕込み不要。脚の向きを自由に変えられます。</td></tr>
+  <tr><td>できないこと</td><td>必須要件を満たす高さまで跳べません。</td></tr>
+  <tr><td>主なリスク</td><td>リスクではなく、出力が原理的に足りません。</td></tr>
+  <tr><td>証拠</td><td>シミュレーション(理想伝達、損失なし): 40 mm ストロークで上昇は最良 88 mm、150 mm ストロークでも 180 mm。同じ質量のばね床脚は 485 mm。最良点はレバー半径 200 mm 超でサーボを 11° 程度しか回さない非現実的な伝達です。</td></tr>
+</table>
+<div class="verdict"><b>判定: 不採用。1節の計算と図1のとおりです。</b></div>
+</div>
+
+<!-- ===== K6 ===== -->
+<div class="card" id="concept-k6">
+<h3>K6 1本脚 + スネイルカム巻き上げ(爪なし)</h3>
+<div class="grid g2">
+<figure>
+<svg viewBox="0 0 480 300" width="480" height="300" role="img" aria-label="K6の機構図">
+<text x="12" y="20" class="t-h">K6 構成(側面、巻き上げ中)</text>
+<rect x="10" y="256" width="446" height="12" class="s-gfill"/><line x1="10" y1="256" x2="456" y2="256" class="s-ground"/>
+<rect x="440" y="30" width="16" height="226" class="s-wall"/><text x="441" y="24" class="t-s">壁</text>
+<rect x="150" y="60" width="130" height="110" rx="6" class="s-body"/>
+<polygon points="190.0,109.0 187.4,108.3 184.4,108.3 181.3,109.3 178.4,111.3 176.0,114.3 174.5,118.0 173.9,122.3 174.6,126.9 176.7,131.3 180.0,135.2 184.6,138.3 190.0,140.1 196.0,140.4 202.1,139.0 207.9,135.9 212.9,131.2 216.6,125.1 218.6,118.0 218.7,110.3 216.7,102.6 212.6,95.4 206.5,89.4 190.0,109.0" class="s-cam"/>
+<circle cx="190" cy="118" r="4" class="s-hub"/>
+<path d="M150.5,103.6 A42,42 0 0 1 175.6,78.5" class="s-move" marker-end="url(#mM)"/>
+<line x1="236" y1="84" x2="236" y2="244" class="s-rod"/>
+<line x1="236" y1="84" x2="196" y2="84" class="s-rod"/>
+<circle cx="196" cy="84" r="5" class="s-pin"/>
+<polyline points="236.0,172.0 236.0,177.0 228.0,179.5 244.0,184.5 228.0,189.5 244.0,194.5 228.0,199.5 244.0,204.5 228.0,209.5 244.0,214.5 228.0,219.5 244.0,224.5 228.0,229.5 244.0,234.5 236.0,237.0 236.0,242.0" class="s-spring"/>
+<rect x="206" y="244" width="60" height="9" rx="3" class="s-foot"/>
+<text x="12" y="76">従動ピン</text>
+<line x1="62" y1="74" x2="190" y2="82" class="s-lead"/>
+<text x="12" y="126">スネイルカム</text>
+<text x="12" y="142">(うず巻き形の板)</text>
+<line x1="112" y1="130" x2="168" y2="126" class="s-lead"/>
+<text x="12" y="190">S1: 回し続けるだけ</text>
+<line x1="118" y1="184" x2="186" y2="122" class="s-lead"/>
+<text x="296" y="84">カムの段差でピンが</text>
+<text x="296" y="100">落ちる = 発射</text>
+<line x1="294" y1="88" x2="204" y2="100" class="s-lead"/>
+<text x="296" y="150">爪なし</text>
+<text x="296" y="200">脚(ばねで下へ)</text>
+<line x1="294" y1="196" x2="246" y2="206" class="s-lead"/>
+<text x="296" y="232" class="c-bad">発射の時刻はカム角で</text>
+<text x="296" y="248" class="c-bad">決まる(壁接触と無関係)</text>
+</svg>
+<figcaption>図K6 うず巻き形のカム(スネイルカム)をサーボで回し、脚を少しずつ押し縮めます。カムが1周して段差に来ると、従動ピンが落ちて脚が一気に伸びます。見るところ: 爪も解除機構もありません。その代わり、発射の瞬間はカムの角度で決まります。</figcaption>
+</figure>
+<div>
+<h4>動作の順序</h4>
+<ol>
+  <li>サーボを連続回転させ、カムが従動ピンを押して脚を縮めます(ばねを圧縮)。</li>
+  <li>カムの段差でピンが落ち、ばねが脚を伸ばして跳びます。</li>
+  <li>回し続ければ、着地後にまた巻いて跳びます。</li>
+</ol>
+<table class="kv">
+  <tr><td>サーボの割当</td><td>1〜2個(巻き上げ兼発射)。KRS-3304R2 は回転モード(無限回転)に設定できます。</td></tr>
+  <tr><td>部品点数</td><td>プリント 約6種、購入 約20行(推定)</td></tr>
+  <tr><td>質量</td><td>約 290〜320 g(推定。200 + 33.7 × 1〜2 + 脚 45 + カム 約10)</td></tr>
+</table>
+</div>
+</div>
+<table class="kv">
+  <tr><td>できること</td><td>床からの連続ジャンプ(自動で巻き直し)。部品は少なくなります。</td></tr>
+  <tr><td>できないこと</td><td>壁蹴り。発射の時刻がカム角で決まり、約 24 ms しかない壁との接触に合わせられません。壁用のばね脚を別に持つなら、結局 K1 と同じ爪つきの脚が要ります。</td></tr>
+  <tr><td>主なリスク</td><td>カムが 112 N を押せるか。ストローク 40 mm を約 300°(5.24 rad)で押すと、必要トルクは 112 × 0.040 ÷ 5.24 = 0.85 N·m(摩擦を除く)で、停動 1.363 N·m の 62 % です。</td></tr>
+  <tr><td>証拠</td><td>シミュレーションなし。巻き上げ時間は手計算: 2.86 J ÷ 3.24 W = 0.9 秒(1個が最大出力点で回り続けた場合の下限)。ファクトシートは 2 J で最低約 1〜2 秒としています。</td></tr>
+</table>
+<div class="verdict"><b>判定: 不採用(壁を蹴れない)。床脚だけを自動化する部品としては将来の候補です。</b></div>
+</div>
+
+<!-- ===== K7 ===== -->
+<div class="card" id="concept-k7">
+<h3>K7 受動反発足(壁用のばねを持たず、弾性で跳ね返る)</h3>
+<div class="grid g2">
+<figure>
+<svg viewBox="0 0 480 300" width="480" height="300" role="img" aria-label="K7の機構図">
+<text x="12" y="20" class="t-h">K7 構成(側面)</text>
+<rect x="10" y="256" width="446" height="12" class="s-gfill"/><line x1="10" y1="256" x2="456" y2="256" class="s-ground"/>
+<rect x="440" y="30" width="16" height="226" class="s-wall"/><text x="441" y="24" class="t-s">壁</text>
+<rect x="150" y="90" width="110" height="90" rx="6" class="s-body"/>
+<g transform="translate(205,180) rotate(90)"><rect x="0" y="-10" width="44" height="20" rx="3" class="s-hous"/><polyline points="4.0,0.0 7.8,0.0 9.3,6.0 12.4,-6.0 15.4,6.0 18.4,-6.0 21.5,6.0 24.5,-6.0 27.6,6.0 30.6,-6.0 33.6,6.0 36.7,-6.0 38.2,0.0 42.0,0.0" class="s-spring"/><line x1="42" y1="0" x2="66" y2="0" class="s-rod"/><rect x="66" y="-22" width="8" height="44" rx="3" class="s-foot"/><polygon points="32,-10 38,-18 44,-10" class="s-latch"/></g>
+<g transform="translate(260,126) rotate(0)"><rect x="0" y="-10" width="44" height="20" rx="3" class="s-hous"/><polyline points="4.0,0.0 9.0,0.0 11.9,6.0 17.6,-6.0 23.3,6.0 29.0,-6.0 34.7,6.0 40.4,-6.0 46.1,6.0 51.9,-6.0 57.6,6.0 63.3,-6.0 69.0,6.0 74.7,-6.0 80.4,6.0 86.1,-6.0 89.0,0.0 94.0,0.0" class="s-spring"/><rect x="96" y="-22" width="8" height="44" rx="3" class="s-foot"/></g>
+<rect x="156" y="146" width="32" height="24" rx="3" class="s-motor"/><circle cx="180" cy="158" r="4" class="s-hub"/><text x="159" y="162" class="t-w">S1</text>
+<line x1="300" y1="92" x2="372" y2="92" class="s-move" marker-end="url(#mM)"/>
+<text x="262" y="82" class="c-move">壁へ持ち込む運動エネルギー</text>
+<text x="262" y="66" class="c-move">約 0.1〜0.2 J</text>
+<line x1="372" y1="168" x2="336" y2="168" class="s-force" marker-end="url(#mF)"/>
+<text x="326" y="190" class="c-bad">戻りは 7 %</text>
+<text x="326" y="206" class="c-bad">(0〜45 %)</text>
+<text x="12" y="150">S1: 床脚の解除</text>
+<line x1="100" y1="152" x2="156" y2="158" class="s-lead"/>
+<text x="12" y="216">床脚(ばね3本)</text>
+<line x1="104" y1="212" x2="194" y2="205" class="s-lead"/>
+<text x="270" y="236">受動足: 予圧なし、爪なし</text>
+<line x1="300" y1="224" x2="300" y2="138" class="s-lead"/>
+</svg>
+<figcaption>図K7 壁用の脚を、予圧も爪もない「ただのばね足」にした形です。見るところ: 壁で使えるのは、機体が壁へ持ち込んだ運動エネルギー(約 0.1〜0.2 J)だけです。仕込んだばね(1.55 J)とは桁が違います。</figcaption>
+</figure>
+<div>
+<h4>動作の順序</h4>
+<ol>
+  <li>床脚で跳びます(K1 と同じ)。</li>
+  <li>前に突き出したばね足が壁に当たって縮み、伸びて機体を押し返します。</li>
+</ol>
+<table class="kv">
+  <tr><td>サーボの割当</td><td>1個(S1 = 床脚の解除)。</td></tr>
+  <tr><td>部品点数</td><td>プリント 約5種、購入 約20行(推定)</td></tr>
+  <tr><td>質量</td><td>約 310 g(推定。200 + 33.7 + 床脚 45 + 受動足 約30)</td></tr>
+</table>
+</div>
+</div>
+<table class="kv">
+  <tr><td>できること</td><td>壁で跳ね返ること。爪もトリガも要りません。</td></tr>
+  <tr><td>できないこと</td><td>壁で上向きの速度を得ること(必須要件)。</td></tr>
+  <tr><td>主なリスク</td><td>リスクではなく、上向きの得がありません。</td></tr>
+  <tr><td>証拠</td><td>シミュレーション: 壁脚を同じ剛性の予圧なしばねに替えると、到達 (+0.97, +1.17) → 離壁 (−0.26, −0.48) m/s。壁向き運動エネルギーの戻りは 7 %(条件を振っても 0〜45 %)、Δv<sub>z</sub> = −1.65 m/s、頂点の増分は +5 mm(最大 +25 mm)。既存系統の教訓(受動反発では 9〜43 % しか残らない)とも合います。</td></tr>
+</table>
+<div class="verdict"><b>判定: 不採用。</b></div>
+</div>
+
+<!-- ===== K8 ===== -->
+<div class="card" id="concept-k8">
+<h3>K8 1本脚の自己巻き上げ(床を蹴った同じ脚を巻き直し、壁へ向け直して蹴る)</h3>
+<div class="grid g2">
+<figure>
+<svg viewBox="0 0 480 300" width="480" height="300" role="img" aria-label="K8の機構図">
+<text x="12" y="20" class="t-h">K8 構成(側面)</text>
+<rect x="10" y="256" width="446" height="12" class="s-gfill"/><line x1="10" y1="256" x2="456" y2="256" class="s-ground"/>
+<rect x="440" y="30" width="16" height="226" class="s-wall"/><text x="441" y="24" class="t-s">壁</text>
+<rect x="160" y="70" width="110" height="96" rx="6" class="s-body"/>
+<g transform="translate(215,150) rotate(28)" opacity="0.35"><rect x="0" y="-10" width="44" height="20" rx="3" class="s-hous"/><polyline points="4.0,0.0 7.8,0.0 9.3,6.0 12.4,-6.0 15.4,6.0 18.4,-6.0 21.5,6.0 24.5,-6.0 27.6,6.0 30.6,-6.0 33.6,6.0 36.7,-6.0 38.2,0.0 42.0,0.0" class="s-spring"/><line x1="42" y1="0" x2="92" y2="0" class="s-rod"/><rect x="92" y="-22" width="8" height="44" rx="3" class="s-foot"/><rect x="100" y="-3" width="7" height="6" class="s-nose"/><polygon points="32,-10 38,-18 44,-10" class="s-latch"/></g>
+<g transform="translate(215,150) rotate(90)"><rect x="0" y="-10" width="44" height="20" rx="3" class="s-hous"/><polyline points="4.0,0.0 7.8,0.0 9.3,6.0 12.4,-6.0 15.4,6.0 18.4,-6.0 21.5,6.0 24.5,-6.0 27.6,6.0 30.6,-6.0 33.6,6.0 36.7,-6.0 38.2,0.0 42.0,0.0" class="s-spring"/><line x1="42" y1="0" x2="92" y2="0" class="s-rod"/><rect x="92" y="-22" width="8" height="44" rx="3" class="s-foot"/><polygon points="32,-10 38,-18 44,-10" class="s-latch"/></g>
+<rect x="166" y="76" width="32" height="24" rx="3" class="s-motor"/><circle cx="190" cy="88" r="4" class="s-hub"/><text x="169" y="92" class="t-w">W1</text>
+<rect x="226" y="76" width="32" height="24" rx="3" class="s-motor"/><circle cx="250" cy="88" r="4" class="s-hub"/><text x="229" y="92" class="t-w">W2</text>
+<rect x="166" y="108" width="32" height="24" rx="3" class="s-motor"/><circle cx="190" cy="120" r="4" class="s-hub"/><text x="169" y="124" class="t-w">S1</text>
+<circle cx="215" cy="150" r="12" class="s-motor"/><circle cx="215" cy="150" r="3.5" class="s-hub"/>
+<polyline points="198,88 206,130 215,240" class="s-cable"/>
+<path d="M227.2,218.9 A70,70 0 0 0 271.6,191.1" class="s-move" marker-end="url(#mM)"/>
+<text x="12" y="60">W1・W2: 巻き上げ</text>
+<line x1="112" y1="64" x2="166" y2="84" class="s-lead"/>
+<text x="12" y="124">S1: 解除</text>
+<line x1="62" y1="120" x2="166" y2="120" class="s-lead"/>
+<text x="12" y="190">S2: 脚の向きを変える</text>
+<line x1="132" y1="184" x2="204" y2="154" class="s-lead"/>
+<text x="300" y="60">同じ脚を壁へ向け直す</text>
+<line x1="318" y1="66" x2="296" y2="180" class="s-lead"/>
+<text x="290" y="234" class="c-bad">離床から壁まで 200 ms。</text>
+<text x="290" y="250" class="c-bad">2 J 級の巻き直しは困難</text>
+</svg>
+<figcaption>図K8 ばね脚を1本だけにし、床を蹴った後にサーボで巻き直して壁へ向ける案です(薄い線が壁へ向けた姿勢)。見るところ: 脚の向きを変えるのは間に合いますが、巻き直しは計算上の限界に近く、実証されていません。</figcaption>
+</figure>
+<div>
+<h4>動作の順序</h4>
+<ol>
+  <li>床を蹴ります。</li>
+  <li>飛行中に S2 が脚を壁の方向へ回します(0.3 秒で約 160° 回れるので可能)。</li>
+  <li>同時に W1・W2 がばねを巻き直します。</li>
+  <li>壁に当たったら発射します。</li>
+</ol>
+<table class="kv">
+  <tr><td>サーボの割当</td><td>4個。W1・W2 = 巻き上げ、S1 = 解除、S2 = 脚の向き。</td></tr>
+  <tr><td>部品点数</td><td>プリント 約9種、購入 約27行(推定)</td></tr>
+  <tr><td>質量</td><td>約 400 g(推定。200 + 33.7 × 4 + 脚 45 + 巻き上げ部品 約20)</td></tr>
+</table>
+</div>
+</div>
+<table class="kv">
+  <tr><td>できること</td><td>床からの連続ジャンプ(床の上で 1〜2 秒かけて巻く)。</td></tr>
+  <tr><td>できないこと</td><td>今の部品と見通しでの壁蹴り。離床(19 ms)から壁到達(219 ms)まで 200 ms しかありません(初期の比較計算)。</td></tr>
+  <tr><td>主なリスク</td><td>時間の余裕がほとんど無いこと(下の計算)。空中で自動にかかり直す掛け金と、その間の姿勢保持が未実証であること。</td></tr>
+  <tr><td>証拠</td><td>手計算: 壁用に 1.55 J を 0.2 秒で巻くには 1.55 ÷ 0.2 = 7.75 W。サーボ1個の上限は 3.24 W なので、損失なし・常に最大出力点という理想でも 7.75 ÷ 3.24 = 2.4 個ぶんが要ります。床と同じ 2.86 J なら 14.3 W で、4個合計の 13.0 W を超えます。サーボ1個で 2 J なら最低約 1〜2 秒です(ファクトシート2節)。<b>追記:</b> 別セッションの計算では、4個・トルク 80 % で 0.2 秒に 1.8 J が巻けます。1〜2 J なら計算上は収まりますが、1本の脚を2回使う案の成功率は、そのモデルで 10〜20 % でした(ファクトシート 11節)。</td></tr>
+</table>
+<div class="verdict"><b>判定: 不採用。計算上の可能性はありますが、成功率の見込みが低く、掛け金と姿勢保持が未実証です。連続壁蹴りの将来の研究課題として残します。</b></div>
+</div>
+
+<!-- ===== K9 ===== -->
+<div class="card" id="concept-k9">
+<h3>K9 オーバーセンター(スナップスルー)式の双安定脚</h3>
+<div class="grid g2">
+<figure>
+<svg viewBox="0 0 480 300" width="480" height="300" role="img" aria-label="K9の機構図">
+<text x="12" y="20" class="t-h">K9 壁脚の中身(横から。右が壁)</text>
+<rect x="60" y="96" width="190" height="84" rx="4" class="s-hous"/>
+<line x1="60" y1="138" x2="330" y2="138" class="s-dim"/>
+<line x1="80" y1="138" x2="146" y2="150" class="s-link"/><line x1="146" y1="150" x2="212" y2="138" class="s-linkb"/>
+<circle cx="80" cy="138" r="5" class="s-pin"/><circle cx="146" cy="150" r="5" class="s-pin"/><circle cx="212" cy="138" r="5" class="s-pin"/>
+<rect x="134" y="156" width="24" height="8" class="s-stop"/>
+<line x1="212" y1="138" x2="336" y2="138" class="s-rod"/>
+<rect x="336" y="104" width="9" height="68" rx="3" class="s-foot"/>
+<polyline points="100.0,112.0 105.0,112.0 108.9,118.0 116.8,106.0 124.7,118.0 132.6,106.0 140.4,118.0 148.3,106.0 156.2,118.0 164.1,106.0 171.9,118.0 179.8,106.0 187.7,118.0 195.6,106.0 203.4,118.0 211.3,106.0 219.2,118.0 227.1,106.0 231.0,112.0 236.0,112.0" class="s-spring"/>
+<line x1="236" y1="104" x2="236" y2="138" class="s-rod"/>
+<line x1="352" y1="196" x2="160" y2="196" stroke="#c0392b" stroke-width="3"/>
+<polygon points="140,196 164,196 164,180" fill="#c0392b"/>
+<rect x="345" y="190" width="9" height="12" class="s-nose"/>
+<line x1="380" y1="196" x2="358" y2="196" class="s-move" marker-end="url(#mM)"/>
+<text x="60" y="86" class="t-s">ハウジング</text>
+<text x="100" y="62">圧縮ばね(ロッドを壁側へ押す)</text>
+<line x1="170" y1="68" x2="170" y2="106" class="s-lead"/>
+<text x="20" y="226">ひざ(中心線より少し下)</text>
+<line x1="120" y1="214" x2="144" y2="156" class="s-lead"/>
+<text x="20" y="244" class="t-s">下の受け(ストッパ)に当たって止まる</text>
+<text x="256" y="226">接触ノーズと押し棒</text>
+<text x="256" y="244" class="c-bad">くさびがひざを上へ押す</text>
+<line x1="300" y1="214" x2="300" y2="198" class="s-lead"/>
+<text x="264" y="128" class="t-s">中心線</text>
+<text x="366" y="140">足</text>
+<text x="20" y="276" class="t-s">ひざが中心線を越えると、リンクが折れて一気に伸びる(スナップスルー)</text>
+</svg>
+<figcaption>図K9 爪の代わりに、ほぼ一直線に伸ばした2本のリンク(トグル)でばねを支える形です。ひざが中心線より少し下にあり、ストッパに当たって止まっています。見るところ: 接触ノーズに押されたくさびが、ひざを中心線の上へ押し上げると、リンクが折れて脚が伸びます。</figcaption>
+</figure>
+<div>
+<h4>動作の順序</h4>
+<ol>
+  <li>脚を押し縮め、ひざを中心線の少し下まで押し込んで止めます(これが仕込み)。</li>
+  <li>ばねの力はリンクを通ってハウジングへ流れ、ひざにはごく小さい力しかかかりません。</li>
+  <li>接触ノーズ(またはサーボ)がひざを押して中心線を越えさせると、一気に折れて発射します。</li>
+</ol>
+<table class="kv">
+  <tr><td>サーボの割当</td><td>2個(S1 = 床脚のひざを押す、S2 = 壁脚の安全ロックまたは狙い)。</td></tr>
+  <tr><td>部品点数</td><td>プリント 約8種、購入 約25行(推定。リンクとピンが増え、回転爪が無くなる)</td></tr>
+  <tr><td>質量</td><td>約 360 g(推定。K1 と同程度)</td></tr>
+</table>
+</div>
+</div>
+<table class="kv">
+  <tr><td>できること</td><td>必須要件(原理は K1 と同じ2ショット)。解除力を小さくできます。</td></tr>
+  <tr><td>できないこと</td><td>2回目の蹴り(脚を増やさない限り)。</td></tr>
+  <tr><td>主なリスク</td><td>ひざが中心線に近いほど解除は軽くなりますが、振動や衝撃で勝手に外れやすくなります。壁脚は、床発射の約 26 g の加速度を仕込んだ状態で受けます。プリント部品のガタで「中心線からのずれ」が変わり、解除力がばらつきます。</td></tr>
+  <tr><td>証拠</td><td>シミュレーションなし。跳躍の力学は K1 と同じですが、解除の確実さは試作しないと分かりません。</td></tr>
+</table>
+<div class="verdict"><b>判定: 不採用(爪の代替案として記録)。回転爪(シア)が T-02 で通らなかった場合の候補です。</b></div>
+</div>
+
+<!-- ===== K10 ===== -->
+<div class="card" id="concept-k10">
+<h3>K10 ねじりばね式の回転脚(サーボホーンでねじりばねを巻き、腕を振り出す)</h3>
+<div class="grid g2">
+<figure>
+<svg viewBox="0 0 480 300" width="480" height="300" role="img" aria-label="K10の機構図">
+<text x="12" y="20" class="t-h">K10 構成(側面)</text>
+<rect x="10" y="256" width="446" height="12" class="s-gfill"/><line x1="10" y1="256" x2="456" y2="256" class="s-ground"/>
+<rect x="440" y="30" width="16" height="226" class="s-wall"/><text x="441" y="24" class="t-s">壁</text>
+<rect x="130" y="90" width="120" height="90" rx="6" class="s-body"/>
+<line x1="250" y1="172" x2="266" y2="88" class="s-link"/>
+<rect x="258" y="74" width="26" height="9" rx="3" class="s-foot" transform="rotate(-80 271 78)"/>
+<g opacity="0.35"><line x1="250" y1="172" x2="330" y2="200" class="s-link"/><rect x="330" y="178" width="9" height="44" rx="3" class="s-foot" transform="rotate(20 334 200)"/></g>
+<circle cx="250" cy="172" r="14" fill="none" stroke="#1f8a4c" stroke-width="2"/><circle cx="250" cy="172" r="9" fill="none" stroke="#1f8a4c" stroke-width="2"/>
+<circle cx="250" cy="172" r="3.5" class="s-hub"/>
+<path d="M266,86 A86,86 0 0 1 334,196" class="s-move" marker-end="url(#mM)"/>
+<rect x="206" y="150" width="30" height="22" rx="3" class="s-motor"/><circle cx="228" cy="161" r="4" class="s-hub"/><text x="209" y="165" class="t-w">S2</text>
+<polygon points="254,96 266,104 254,110" class="s-latch"/>
+<g transform="translate(170,180) rotate(90)"><rect x="0" y="-10" width="44" height="20" rx="3" class="s-hous"/><polyline points="4.0,0.0 7.8,0.0 9.3,6.0 12.4,-6.0 15.4,6.0 18.4,-6.0 21.5,6.0 24.5,-6.0 27.6,6.0 30.6,-6.0 33.6,6.0 36.7,-6.0 38.2,0.0 42.0,0.0" class="s-spring"/><line x1="42" y1="0" x2="66" y2="0" class="s-rod"/><rect x="66" y="-22" width="8" height="44" rx="3" class="s-foot"/><polygon points="32,-10 38,-18 44,-10" class="s-latch"/></g>
+<rect x="136" y="146" width="30" height="22" rx="3" class="s-motor"/><circle cx="158" cy="157" r="4" class="s-hub"/><text x="139" y="161" class="t-w">S1</text>
+<text x="12" y="60">爪(たたんだ腕を止める)</text>
+<line x1="150" y1="64" x2="256" y2="100" class="s-lead"/>
+<text x="290" y="60">たたんだ腕(仕込み)</text>
+<line x1="300" y1="66" x2="270" y2="96" class="s-lead"/>
+<text x="12" y="232">S2: ホーンでねじり</text>
+<text x="12" y="248">ばねを巻く</text>
+<line x1="112" y1="232" x2="214" y2="172" class="s-lead"/>
+<text x="284" y="150">ねじりばね</text>
+<line x1="282" y1="152" x2="264" y2="166" class="s-lead"/>
+<text x="300" y="236" class="c-bad">足の軌跡は円弧</text>
+<text x="300" y="252" class="c-bad">(壁面を擦る)</text>
+<text x="346" y="116" class="c-move">振り出し</text>
+</svg>
+<figcaption>図K10 直動の脚をやめ、ねじりばねで振り出す腕にした形です。見るところ: 足は円弧を描いて動くので、壁に触れている間、足が壁面に沿って動こうとします。</figcaption>
+</figure>
+<div>
+<h4>動作の順序</h4>
+<ol>
+  <li>サーボホーンがねじりばねの片端を回して巻きます(または手で腕をたたみます)。腕は爪で止めておきます。</li>
+  <li>爪を外すと、腕が振り出して床や壁を押します。</li>
+</ol>
+<table class="kv">
+  <tr><td>サーボの割当</td><td>2〜3個(巻き上げ兼狙い、解除)。</td></tr>
+  <tr><td>部品点数</td><td>プリント 約7種、購入 約25行(推定。ガイドピンとブッシュが不要。ねじりばねの品番・価格は未確認)</td></tr>
+  <tr><td>質量</td><td>約 350 g(推定。200 + 33.7 × 2 + 腕 約40 × 2)</td></tr>
+</table>
+</div>
+</div>
+<table class="kv">
+  <tr><td>できること</td><td>直動ガイドが要りません。腕をたたむと小さくなります。</td></tr>
+  <tr><td>できないこと</td><td>足の力の向きを一定に保つこと(腕の角度とともに変わります)。</td></tr>
+  <tr><td>主なリスク</td><td>サーボで直接巻けるか。1.55 J をトルク T で角度 θ 巻くと E = T·θ ÷ 2。停動の半分(0.68 N·m)を上限にすると θ = 2 × 1.55 ÷ 0.68 = 4.56 rad = 261° で、サーボの動作角 270° をほぼ使い切ります。床用の 2.86 J は足りません。足が壁を擦るので、すべりも増えます。</td></tr>
+  <tr><td>証拠</td><td>シミュレーションなし(モデルは直動脚のみ)。</td></tr>
+</table>
+<div class="verdict"><b>判定: 不採用。ばねの入手性が未確認で、足の円弧運動が壁での摩擦条件を悪くします。</b></div>
+</div>
+
+<!-- ===== K11 ===== -->
+<div class="card" id="concept-k11">
+<h3>K11 4節リンク(パンタグラフ)脚 + ゴムひも</h3>
+<div class="grid g2">
+<figure>
+<svg viewBox="0 0 480 300" width="480" height="300" role="img" aria-label="K11の機構図">
+<text x="12" y="20" class="t-h">K11 構成(側面、仕込んだ状態)</text>
+<rect x="10" y="256" width="446" height="12" class="s-gfill"/><line x1="10" y1="256" x2="456" y2="256" class="s-ground"/>
+<rect x="440" y="30" width="16" height="226" class="s-wall"/><text x="441" y="24" class="t-s">壁</text>
+<rect x="170" y="96" width="120" height="70" rx="6" class="s-body"/>
+<line x1="230" y1="166" x2="168" y2="206" class="s-link"/><line x1="230" y1="166" x2="292" y2="206" class="s-linkb"/>
+<line x1="168" y1="206" x2="230" y2="244" class="s-link"/><line x1="292" y1="206" x2="230" y2="244" class="s-linkb"/>
+<line x1="168" y1="206" x2="292" y2="206" class="s-rubber"/>
+<circle cx="230" cy="166" r="4" class="s-pin"/><circle cx="168" cy="206" r="4" class="s-pin"/><circle cx="292" cy="206" r="4" class="s-pin"/><circle cx="230" cy="244" r="4" class="s-pin"/>
+<rect x="202" y="245" width="56" height="9" rx="3" class="s-foot"/>
+<line x1="140" y1="206" x2="162" y2="206" class="s-force" marker-end="url(#mF)"/>
+<line x1="320" y1="206" x2="298" y2="206" class="s-force" marker-end="url(#mF)"/>
+<line x1="290" y1="126" x2="318" y2="88" class="s-link"/><line x1="290" y1="126" x2="318" y2="164" class="s-linkb"/>
+<line x1="318" y1="88" x2="346" y2="126" class="s-link"/><line x1="318" y1="164" x2="346" y2="126" class="s-linkb"/>
+<line x1="318" y1="88" x2="318" y2="164" class="s-rubber"/>
+<circle cx="290" cy="126" r="4" class="s-pin"/><circle cx="318" cy="88" r="4" class="s-pin"/><circle cx="318" cy="164" r="4" class="s-pin"/>
+<rect x="346" y="102" width="9" height="48" rx="3" class="s-foot"/><rect x="355" y="123" width="7" height="6" class="s-nose"/>
+<rect x="176" y="104" width="32" height="24" rx="3" class="s-motor"/><circle cx="200" cy="116" r="4" class="s-hub"/><text x="179" y="120" class="t-w">S1</text>
+<rect x="240" y="104" width="32" height="24" rx="3" class="s-motor"/><circle cx="264" cy="116" r="4" class="s-hub"/><text x="243" y="120" class="t-w">S2</text>
+<polygon points="224,160 236,160 230,172" class="s-latch"/>
+<text x="12" y="70">S1: 床側の爪を外す</text>
+<line x1="120" y1="74" x2="178" y2="106" class="s-lead"/>
+<text x="250" y="56">S2: 壁側の安全ロック</text>
+<line x1="262" y1="62" x2="256" y2="104" class="s-lead"/>
+<text x="12" y="190">ゴムひも(伸ばした状態)</text>
+<line x1="150" y1="192" x2="196" y2="204" class="s-lead"/>
+<text x="12" y="236" class="t-s">ひざを内へ引く</text>
+<text x="322" y="196">壁用も同じ形</text>
+<text x="316" y="228" class="c-bad">ピン継手 4 か所/脚</text>
+<text x="316" y="244" class="c-bad">(ガタが増える)</text>
+</svg>
+<figcaption>図K11 ひし形のリンクを平たくつぶし、左右のひざをゴムひもで内側へ引く形です。見るところ: 1本の脚にピン継手が 4 か所あります。直動ガイドは要りませんが、継手のガタがそのまま足の向きのずれになります。</figcaption>
+</figure>
+<div>
+<h4>動作の順序</h4>
+<ol>
+  <li>ひし形をつぶしてゴムを伸ばし、爪で止めます。</li>
+  <li>爪を外すと、ゴムがひざを引き寄せ、ひし形が伸びて足が相手を押します。</li>
+</ol>
+<table class="kv">
+  <tr><td>サーボの割当</td><td>2個(S1 = 床側の解除、S2 = 壁側のロック)。</td></tr>
+  <tr><td>部品点数</td><td>プリント 約10種、購入 約27行(推定。リンク、ピン、ゴムが増え、圧縮ばねとガイドピンが無くなる)</td></tr>
+  <tr><td>質量</td><td>約 380 g(推定。200 + 33.7 × 2 + パンタグラフ 約55 × 2)</td></tr>
+</table>
+</div>
+</div>
+<table class="kv">
+  <tr><td>できること</td><td>必須要件(原理は2ショット)。長いストロークを取りやすく、たたむと薄くなります。ゴムは質量あたりのエネルギーが大きい材料です。</td></tr>
+  <tr><td>できないこと</td><td>2回目の蹴り(脚を増やさない限り)。</td></tr>
+  <tr><td>主なリスク</td><td>ゴムは仕込んだまま置くとへたり、温度と繰り返しで力が変わります。発射ごとの再現性が下がります。既存系統(ひし形リンク + 引張ばね)はこの形で、金属加工品が多くなりました(V1 で 88 点)。プリントだけで継手の強度とガタを両立できるかは未確認です。</td></tr>
+  <tr><td>証拠</td><td>シミュレーションなし。</td></tr>
+</table>
+<div class="verdict"><b>判定: 不採用。部品の種類が増え、再現性の見通しが悪くなります。</b></div>
+</div>
+
+
+<h3 id="split">3.12 ばねを床と壁にどう配るか(K1・K4 に共通の選択)</h3>
+<p><b>初期の比較計算(0.42 kg)</b>で、床脚と壁脚のばね本数だけを変えたシミュレーションです(粗い格子での再調整値。質量の増加は考慮していません)。CAD rev.2 の構成A で床ばねを4本にした場合は、垂直跳び 836 mm → 壁蹴り後 895 mm(+58 mm)です(強度は未再計算)。</p>
+<table>
+  <tr><th>ばね本数 床 / 壁</th><th class="num">エネルギー [J]</th><th class="num">仕込み荷重 [N]</th><th class="num">垂直跳びの頂点 [mm]</th><th class="num">壁蹴り後の頂点(最悪値)[mm]</th><th>備考</th></tr>
+  <tr class="adopt"><td>3 / 2</td><td class="num">2.86 / 1.55</td><td class="num">112 / 68</td><td class="num">607</td><td class="num">684</td><td>基準</td></tr>
+  <tr><td>4 / 1</td><td class="num">3.81 / 0.77</td><td class="num">150 / 34</td><td class="num">794</td><td class="num">822</td><td></td></tr>
+  <tr><td>4 / 2</td><td class="num">3.81 / 1.55</td><td class="num">150 / 68</td><td class="num">794</td><td class="num">866</td><td>高さが足りない場合の拡張</td></tr>
+  <tr><td>2 / 3</td><td class="num">1.90 / 2.32</td><td class="num">75 / 102</td><td class="num">422</td><td class="num">572</td><td></td></tr>
+  <tr><td>3 / 3</td><td class="num">2.86 / 2.32</td><td class="num">112 / 102</td><td class="num">607</td><td class="num">755</td><td></td></tr>
+  <tr><td>5 / 0</td><td class="num">4.76 / 0.00</td><td class="num">187 / 0</td><td class="num">981</td><td class="num">―(壁脚なし)</td><td>垂直跳びだけ</td></tr>
+</table>
+<div class="warn">高さだけが目的なら、ばねは床脚に足す方が効きます。5本すべてを床に付ければ、壁を使わずに 981 mm まで上がる計算です。壁蹴りは「高さの稼ぎ方」としては効率が悪く、<b>要件だから行う</b>という位置づけです。このことは選定でも隠さずに扱います。</div>
+
+<h3 id="summary">3.13 一覧</h3>
+<p>質量は全案を同じ数え方で見積もった比較用の推定、シミュレーションは初期の比較計算(0.42 kg)です。</p>
+<table>
+  <tr><th style="width:44px">案</th><th>方式</th><th class="num" style="width:70px">サーボ</th><th style="width:130px">質量(推定)</th><th style="width:170px">壁蹴り1回</th><th style="width:110px">2回目</th><th style="width:190px">証拠</th><th style="width:90px">判定</th></tr>
+  <tr><td>K1</td><td>2ショット最小(壁脚は固定角)</td><td class="num">2</td><td>約 360 g</td><td>可</td><td>不可</td><td>シミュレーション</td><td>保留</td></tr>
+  <tr><td>K2</td><td>2ショット + 自動巻き上げ</td><td class="num">4</td><td>約 445 g</td><td>可</td><td>不可</td><td>なし(K1 に準じる)</td><td>不採用</td></tr>
+  <tr><td>K3</td><td>2ショット + 狙い + 尾</td><td class="num">4</td><td>約 440 g</td><td>可</td><td>不可</td><td>狙いのみシミュレーション</td><td>不採用</td></tr>
+  <tr class="adopt"><td>K4</td><td>3ショット対向壁脚(WK-L)</td><td class="num">2〜3</td><td>約 360 / 435 g</td><td>可</td><td>得なし(CAD の形)</td><td>シミュレーション、CAD</td><td>採用(構成A)</td></tr>
+  <tr><td>K5</td><td>サーボ直接駆動5節リンク</td><td class="num">4</td><td>約 395 g</td><td>不可(高さ不足)</td><td>不可</td><td>シミュレーション</td><td>不採用</td></tr>
+  <tr><td>K6</td><td>1本脚 + スネイルカム</td><td class="num">1〜2</td><td>約 290〜320 g</td><td>不可</td><td>不可</td><td>手計算</td><td>不採用</td></tr>
+  <tr><td>K7</td><td>受動反発足</td><td class="num">1</td><td>約 310 g</td><td>不可(上向きの得なし)</td><td>不可</td><td>シミュレーション</td><td>不採用</td></tr>
+  <tr><td>K8</td><td>1本脚の自己巻き上げ</td><td class="num">4</td><td>約 400 g</td><td>未実証(時間の余裕が無い)</td><td>未実証</td><td>手計算、別セッションの計算</td><td>不採用</td></tr>
+  <tr><td>K9</td><td>オーバーセンター式の双安定脚</td><td class="num">2</td><td>約 360 g</td><td>可(未検証)</td><td>不可</td><td>なし</td><td>不採用(代替)</td></tr>
+  <tr><td>K10</td><td>ねじりばね式の回転脚</td><td class="num">2〜3</td><td>約 350 g</td><td>可(未検証)</td><td>不可</td><td>手計算</td><td>不採用</td></tr>
+  <tr><td>K11</td><td>パンタグラフ脚 + ゴムひも</td><td class="num">2</td><td>約 380 g</td><td>可(未検証)</td><td>不可</td><td>なし</td><td>不採用</td></tr>
+</table>
+<p>K4 の質量は載せる個数で数えた推定(構成A / 構成B)です。CAD の集計は rev.2 で 401.7 g / 489.0 g、最終の rev.2.2 で 438.5 g / 549.0 g です。点数による比較と重みの感度は <a href="03_selection.html">03 選定</a> にあります。</p>
+
+<h3 id="branch">3.14 別セッションで検討した案(分岐検討)</h3>
+<p>この節の内容は、<b>別のセッションが独立に行った検討</b>(ブランチ <span class="mono">worktree-krs-low-power-exploration</span>、フォルダ <span class="mono">WallKick_KRS10k/</span>)からの取り込みです。この資料の側では計算し直していません。すべて計算値で、実機の測定はありません。前提は 350 g、7.4 V、サーボ4個です。ばねから重心への効率を約 0.94 と高めに置いているので、<b>高さの絶対値はこの資料の値(効率 70 %)と直接比べられません</b>。案どうしの差を見てください。</p>
+<figure>
+<svg viewBox="0 0 960 214" width="960" height="214" role="img" aria-label="別セッションの比較。垂直に跳んだときの上昇量">
+<text x="14" y="22" class="t-h">垂直に跳んだときの重心の上昇(別セッションのモデルと手計算。絶対値は高めに出る)</text>
+<line x1="330" y1="36" x2="330" y2="176" stroke="#5b6675"/>
+<text x="14" y="62" class="t-b">サーボ4個で直接押す</text><rect x="330" y="46" width="105" height="24" class="b-ng"/><text x="445" y="63" class="c-bad">0.15 m(不成立)</text>
+<text x="14" y="106" class="t-b">採用案 構成A(手で仕込む、床ばね3本)</text><rect x="330" y="90" width="399" height="24" class="b-or"/><text x="739" y="107">0.57 m</text>
+<text x="14" y="150" class="t-b">自動で巻く版(床ばね4本、425〜440 g)</text><rect x="330" y="134" width="434" height="24" class="b-bl"/><text x="774" y="151">0.62 m(+0.05 m)</text>
+<line x1="330" y1="176" x2="890" y2="176" stroke="#5b6675"/>
+<line x1="330" y1="176" x2="330" y2="181" stroke="#5b6675"/><text x="326" y="196" class="t-s">0</text>
+<line x1="470" y1="176" x2="470" y2="181" stroke="#5b6675"/><text x="460" y="196" class="t-s">0.2</text>
+<line x1="610" y1="176" x2="610" y2="181" stroke="#5b6675"/><text x="600" y="196" class="t-s">0.4</text>
+<line x1="750" y1="176" x2="750" y2="181" stroke="#5b6675"/><text x="740" y="196" class="t-s">0.6</text>
+<line x1="890" y1="176" x2="890" y2="181" stroke="#5b6675"/><text x="872" y="196" class="t-s">0.8 m</text>
+</svg>
+<figcaption>図6c 別セッションでの比較。見るところ: 自動で巻く版は、サーボと部品を増やしても採用案より 0.05 m しか高くなりません。サーボで直接押す案は、この計算でも届きません(1.2 節と同じ結論)。0.57 m と 0.62 m は手計算です。</figcaption>
+</figure>
+<table>
+  <tr><th style="width:250px">追加の案</th><th>仕組み</th><th>計算の結果</th><th style="width:200px">扱い</th></tr>
+  <tr><td>床でサーボがばねを巻く自動仕込み</td><td>床脚のばねをサーボのドラムで巻き、掛け金で止める。K2 に近い。</td><td>質量は約 425〜440 g(概算)。床ばね4本でも上昇 0.62 m で、構成A(0.57 m)との差は +0.05 m</td><td>採らない(複雑さに見合わない)。床足の糸穴と予備のサーボ座を、後付けの余地として残す</td></tr>
+  <tr><td>1本の脚を2回使う</td><td>床を蹴った脚を飛行中に巻き直し、壁でもう一度使う。K8 に近い。</td><td>成功率 10〜20 %</td><td>採らない。将来の研究課題</td></tr>
+  <tr><td>壁での解放をサーボの指令で行う</td><td>接触を検知してから、サーボで爪を外す。</td><td>成功 0 %</td><td>採らない(4.2 節と同じ結論)</td></tr>
+  <tr><td>接触トリガ + 幅 60 mm の足 + 世界角保持</td><td>遅れ 10 ms 以下の機械式トリガ。</td><td>成功 89 %。点の足で角度保持なしなら 62 %</td><td>接触トリガと幅のある足は採用済み。世界角保持は IMU が要るので選択肢に残す</td></tr>
+</table>
+<p><b>結論。</b>必須要件(床 → 壁1回)について、採用案(ためた2発の構成A)をはっきり上回る方式は見つかりませんでした。一方で、飛行中の巻き直しについての本資料の書き方は訂正しました(1.4 節)。連続壁蹴りに要る条件は、巻き直しの出力 3〜5 W 以上、自動でかかり直す掛け金、遅れ 10〜15 ms 以下の接触トリガ、姿勢保持の4つです。</p>
+
+<h2 id="s4">4. 共通の部分機構の検討</h2>
+<p>ばねに蓄えて放す案(K1〜K4、K9〜K11)は、どれも「爪」「トリガ」「直動ガイド」「ばね」「足」を持ちます。ここでは方式を並べ、採用案でどれを使うかを示します。</p>
+
+<h3>4.1 爪(ラッチ)の方式</h3>
+<figure>
+<svg viewBox="0 0 960 248" width="960" height="248" role="img" aria-label="爪の方式の比較">
+<rect x="8" y="8" width="230" height="232" rx="8" fill="#fff" stroke="#d9dee6"/><text x="18" y="28" class="t-b">(a) 回転爪(シア)</text>
+<rect x="246" y="8" width="230" height="232" rx="8" fill="#fff" stroke="#d9dee6"/><text x="256" y="28" class="t-b">(b) ボールデテント</text>
+<rect x="484" y="8" width="230" height="232" rx="8" fill="#fff" stroke="#d9dee6"/><text x="494" y="28" class="t-b">(c) サーボホーンで直接保持</text>
+<rect x="722" y="8" width="230" height="232" rx="8" fill="#fff" stroke="#d9dee6"/><text x="732" y="28" class="t-b">(d) トグル(オーバーセンター)</text>
+<line x1="28" y1="90" x2="158" y2="90" class="s-rod"/>
+<circle cx="158" cy="90" r="6" class="s-pin"/>
+<polygon points="166,76 182,76 182,104 158,150 142,150 166,110" class="s-latch"/>
+<circle cx="174" cy="112" r="5" class="s-hub"/>
+<line x1="118" y1="70" x2="68" y2="70" class="s-force" marker-end="url(#mF)"/>
+<line x1="118" y1="150" x2="140" y2="146" class="s-move" marker-end="url(#mM)"/>
+<text x="28" y="60">ばねの力 F</text>
+<text x="68" y="172" class="c-move">解除: 尾を少し押す</text>
+<text x="20" y="196" class="t-s">荷重線が支点の近くを通る</text>
+<text x="20" y="212" class="t-s">→ 解除力が小さい</text>
+<text x="20" y="230" class="t-s">プリントの爪 + 鋼ピン Ø3</text>
+<rect x="306" y="70" width="120" height="44" rx="3" class="s-hous"/>
+<rect x="266" y="84" width="170" height="16" class="s-rodf"/>
+<circle cx="356" cy="80" r="7" class="s-pin"/><circle cx="356" cy="104" r="7" class="s-pin"/>
+<rect x="332" y="62" width="50" height="8" class="s-latch"/><rect x="332" y="114" width="50" height="8" class="s-latch"/>
+<line x1="396" y1="134" x2="432" y2="134" class="s-move" marker-end="url(#mM)"/>
+<line x1="306" y1="150" x2="270" y2="150" class="s-force" marker-end="url(#mF)"/>
+<text x="346" y="150" class="c-move">スリーブを引く</text>
+<text x="258" y="176">玉が溝にはまって保持</text>
+<text x="258" y="196" class="t-s">左右対称で確実だが、鋼球・</text>
+<text x="258" y="212" class="t-s">スリーブ・溝つき軸が要る</text>
+<text x="258" y="230" class="t-s">(溝つき軸は加工品になりやすい)</text>
+<rect x="514" y="84" width="40" height="30" rx="3" class="s-motor"/><circle cx="546" cy="99" r="4" class="s-hub"/><text x="517" y="103" class="t-w">S</text>
+<line x1="546" y1="99" x2="594" y2="99" class="s-link"/>
+<line x1="606" y1="60" x2="606" y2="140" class="s-rod"/>
+<rect x="596" y="92" width="20" height="8" class="s-rodf"/>
+<line x1="634" y1="70" x2="634" y2="126" class="s-force" marker-end="url(#mF)"/>
+<text x="620" y="60">ばねの力 F</text>
+<text x="496" y="160" class="c-bad">112 N × 6 mm = 0.67 N·m</text>
+<text x="496" y="176" class="c-bad">(停動 1.363 N·m の 49 %)</text>
+<text x="496" y="196" class="t-s">仕込んでいる間ずっとサーボ</text>
+<text x="496" y="212" class="t-s">がトルクを出し続ける。電源</text>
+<text x="496" y="230" class="t-s">を切ったときの保持は不確か</text>
+<line x1="752" y1="90" x2="822" y2="100" class="s-link"/><line x1="822" y1="100" x2="892" y2="90" class="s-linkb"/>
+<circle cx="752" cy="90" r="5" class="s-pin"/><circle cx="822" cy="100" r="5" class="s-pin"/><circle cx="892" cy="90" r="5" class="s-pin"/>
+<rect x="810" y="106" width="24" height="7" class="s-stop"/>
+<line x1="742" y1="90" x2="922" y2="90" class="s-dim"/>
+<line x1="932" y1="70" x2="900" y2="86" class="s-force" marker-end="url(#mF)"/>
+<line x1="822" y1="150" x2="822" y2="118" class="s-move" marker-end="url(#mM)"/>
+<text x="872" y="62">ばねの力 F</text>
+<text x="834" y="150" class="c-move">ひざを押し上げる</text>
+<text x="734" y="176">ひざが中心線に近いほど</text>
+<text x="734" y="196" class="t-s">解除は軽いが、衝撃で外れ</text>
+<text x="734" y="212" class="t-s">やすい。ガタで解除力が</text>
+<text x="734" y="230" class="t-s">ばらつく(K9)</text>
+</svg>
+<figcaption>図7 仕込んだばねを止めておく方式。見るところ: (a) は、ばねの力の線が爪の支点の近くを通るので、力が大きくても爪を回すトルクは小さくて済みます。(c) は、ばねの力がそのままサーボのトルクになります。</figcaption>
+</figure>
+<table>
+  <tr><th style="width:190px">方式</th><th>良い点</th><th>悪い点</th><th style="width:150px">採否</th></tr>
+  <tr class="adopt"><td>(a) 回転爪(シア)</td><td>解除力が小さい。プリントの爪と Ø3 鋼ピンだけで作れる。手で押し込むとカチッと掛かる(導入斜面)。</td><td>爪の先とピンの当たり面が摩耗する。爪の摩擦と解除時間のばらつきは未評価(T-02 で確認)。</td><td>採用</td></tr>
+  <tr><td>(b) ボールデテント</td><td>左右対称で、こじれにくい。保持が確実。</td><td>鋼球、スリーブ、溝つきの軸が要る。溝つき軸は金属加工品になりやすく、制約に反する。</td><td>不採用</td></tr>
+  <tr><td>(c) サーボホーンで直接保持</td><td>部品が最少(爪が要らない)。</td><td>床脚では 112 N × 6 mm = 0.67 N·m(ホーン穴の半径 6 mm の場合)。停動 1.363 N·m の 49 % を、仕込んでいる間ずっと出し続ける。借用品に負担をかける。</td><td>不採用</td></tr>
+  <tr><td>(d) トグル(オーバーセンター)</td><td>解除力をいくらでも小さくできる。</td><td>小さくするほど誤発射しやすい。ガタに敏感(K9)。</td><td>代替案</td></tr>
+</table>
+
+<h3>4.2 トリガ(壁脚をいつ放すか)</h3>
+<figure>
+<svg viewBox="0 0 960 244" width="960" height="244" role="img" aria-label="トリガ方式の時間比較">
+<text x="14" y="22" class="t-h">壁脚をいつ発射するか(横軸は足が壁に触れてからの時間)</text>
+<line x1="135" y1="56" x2="914" y2="56" stroke="#5b6675" stroke-width="1.5"/>
+<line x1="154" y1="52" x2="154" y2="60" stroke="#5b6675"/><text x="146" y="46" class="t-s">-20</text>
+<line x1="230" y1="52" x2="230" y2="60" stroke="#5b6675"/><text x="222" y="46" class="t-s">0</text>
+<line x1="306" y1="52" x2="306" y2="60" stroke="#5b6675"/><text x="298" y="46" class="t-s">20</text>
+<line x1="382" y1="52" x2="382" y2="60" stroke="#5b6675"/><text x="374" y="46" class="t-s">40</text>
+<line x1="458" y1="52" x2="458" y2="60" stroke="#5b6675"/><text x="450" y="46" class="t-s">60</text>
+<line x1="534" y1="52" x2="534" y2="60" stroke="#5b6675"/><text x="526" y="46" class="t-s">80</text>
+<line x1="610" y1="52" x2="610" y2="60" stroke="#5b6675"/><text x="602" y="46" class="t-s">100</text>
+<line x1="686" y1="52" x2="686" y2="60" stroke="#5b6675"/><text x="678" y="46" class="t-s">120</text>
+<line x1="762" y1="52" x2="762" y2="60" stroke="#5b6675"/><text x="754" y="46" class="t-s">140</text>
+<line x1="838" y1="52" x2="838" y2="60" stroke="#5b6675"/><text x="830" y="46" class="t-s">160</text>
+<line x1="914" y1="52" x2="914" y2="60" stroke="#5b6675"/><text x="906" y="46" class="t-s">180</text>
+<text x="922" y="60" class="t-s">ms</text>
+<rect x="230" y="64" width="91.2" height="170" fill="#fdecea"/>
+<text x="232" y="78" class="c-bad">足が壁に触れている</text><text x="232" y="94" class="c-bad">24 ms</text>
+<text x="14" y="122">(1) 機械式の接触ノーズ</text>
+<rect x="237.6" y="110" width="11.4" height="14" class="b-ok"/>
+<text x="257" y="122" class="c-ok">遅れ 2 ms(0〜5 ms を評価)→ 接触の最初に発射</text>
+<text x="14" y="166">(2) マイクロスイッチ + サーボ</text>
+<rect x="446.6" y="154" width="383.8" height="14" class="b-ng"/>
+<text x="344" y="186" class="c-bad">解除動作 57〜158 ms → 足が離れた後</text>
+<text x="14" y="210">(3) IMU と時刻で予測</text>
+<rect x="154" y="198" width="152" height="14" class="b-wn"/>
+<text x="321.2" y="210" class="c-warn">壁距離 ±20 mm ÷ 0.98 m/s = ±20 ms のずれ。さらにサーボの遅れ</text>
+<text x="321.2" y="226" class="c-warn">のばらつき(158 − 57 = 101 ms)が加わる</text>
+</svg>
+<figcaption>図8 トリガ方式の時間の比較。薄い赤の帯が「足が壁に触れている 24 ms」です(シミュレーション)。見るところ: (1) の緑は帯の最初に入っています。(2) の赤は帯の外、つまり足が壁から離れた後です。(3) の黄は、壁までの距離のずれだけで帯と同じ幅のばらつきがあり、そこへサーボの遅れのばらつきが加わります。</figcaption>
+</figure>
+<table>
+  <tr><th style="width:210px">方式</th><th>仕組み</th><th>時間の見積り</th><th style="width:110px">採否</th></tr>
+  <tr class="adopt"><td>(1) 機械式の接触ノーズ</td><td>足面から 4 mm 出たノーズが壁に押され、押し棒が爪の尾を押す。電気を使わない。</td><td>CAD rev.2 ではノーズの力 6.1 N、行程 2.03 mm。必要な壁向き速度は 0.23〜0.41 m/s(計算)。遅れ 2 ms と仮定。初期の計算は 3 N と仮定していた。</td><td>採用</td></tr>
+  <tr><td>(2) マイクロスイッチ + サーボ</td><td>スイッチで接触を検知し、サーボが爪を外す。</td><td>既存資料で、解除動作に 57〜158 ms(負荷・指令遅れ込み)。接触 24 ms の 2.4〜6.6 倍(57 ÷ 24、158 ÷ 24)。</td><td>不採用</td></tr>
+  <tr><td>(3) IMU と時刻で予測</td><td>離床からの時間と IMU から壁到達を予測し、先回りしてサーボを動かす。</td><td>壁距離 ±20 mm は、水平速度 0.98 m/s で ±20 ms の到達時刻のずれ。サーボの遅れのばらつき 101 ms も加わる。早すぎれば空中で発射、遅すぎれば (2) と同じ。</td><td>不採用</td></tr>
+</table>
+<figure>
+<svg viewBox="0 0 960 248" width="960" height="248" role="img" aria-label="接触トリガの原理">
+<rect x="8" y="8" width="468" height="232" rx="8" fill="#fff" stroke="#d9dee6"/><text x="18" y="28" class="t-b">壁に当たる前(仕込んだ状態)</text>
+<rect x="484" y="8" width="468" height="232" rx="8" fill="#fff" stroke="#d9dee6"/><text x="494" y="28" class="t-b">壁に当たった直後</text>
+<rect x="408" y="40" width="16" height="190" class="s-wall"/>
+<rect x="48" y="90" width="150" height="70" rx="4" class="s-hous"/>
+<polyline points="58.0,108.0 63.0,108.0 67.3,114.0 75.9,102.0 84.4,114.0 93.0,102.0 101.6,114.0 110.1,102.0 118.7,114.0 127.3,102.0 135.9,114.0 144.4,102.0 153.0,114.0 161.6,102.0 170.1,114.0 178.7,102.0 183.0,108.0 188.0,108.0" class="s-spring"/>
+<line x1="128" y1="136" x2="358" y2="136" class="s-rod"/>
+<circle cx="132" cy="136" r="5" class="s-pin"/>
+<rect x="358" y="76" width="10" height="100" rx="3" class="s-foot"/>
+<polygon points="138,124 152,124 152,150 134,186 120,186 138,152" class="s-latch"/>
+<circle cx="145" cy="152" r="4" class="s-hub"/>
+<line x1="136" y1="190" x2="380" y2="190" stroke="#c0392b" stroke-width="3"/>
+<rect x="368" y="184" width="12" height="12" class="s-nose"/>
+<text x="240" y="56" class="c-move">壁へ近づく</text>
+<text x="258" y="214" class="c-bad">ノーズ(4 mm 突出)</text>
+<text x="198" y="180" class="c-bad">押し棒</text>
+<text x="28" y="66">ばね(圧縮)</text>
+<text x="28" y="212">爪がピンを掛けている</text>
+<line x1="108" y1="200" x2="136" y2="176" class="s-lead"/>
+<line x1="308" y1="52" x2="388" y2="52" class="s-move" marker-end="url(#mM)"/>
+<rect x="850" y="40" width="16" height="190" class="s-wall"/>
+<rect x="524" y="90" width="150" height="70" rx="4" class="s-hous"/>
+<polyline points="534.0,108.0 539.0,108.0 543.3,114.0 551.9,102.0 560.4,114.0 569.0,102.0 577.6,114.0 586.1,102.0 594.7,114.0 603.3,102.0 611.9,114.0 620.4,102.0 629.0,114.0 637.6,102.0 646.1,114.0 654.7,102.0 659.0,108.0 664.0,108.0" class="s-spring"/>
+<line x1="604" y1="136" x2="834" y2="136" class="s-rod"/>
+<circle cx="608" cy="136" r="5" class="s-pin"/>
+<rect x="834" y="76" width="10" height="100" rx="3" class="s-foot"/>
+<polygon points="614,124 628,124 628,150 610,186 596,186 614,152" class="s-latch" transform="rotate(28 621 152)"/>
+<circle cx="621" cy="152" r="4" class="s-hub"/>
+<line x1="594" y1="190" x2="844" y2="190" stroke="#c0392b" stroke-width="3"/>
+<rect x="838" y="184" width="12" height="12" class="s-nose"/>
+<line x1="850" y1="136" x2="814" y2="136" class="s-force" marker-end="url(#mF)"/>
+<line x1="634" y1="212" x2="600" y2="196" class="s-move" marker-end="url(#mM)"/>
+<text x="504" y="66">(1) ノーズが約 6 N で押し込まれる</text>
+<text x="644" y="222" class="c-move">(2) 押し棒が爪の尾を押し、爪が回る</text>
+<text x="684" y="124">(3) ピンが外れ、ばねが</text>
+<text x="684" y="166">足を壁へ押す(約 20 ms)</text>
+</svg>
+<figcaption>図9 接触トリガの原理(模式図。実際の形は 04 詳細設計)。見るところ: 左では爪(紫)が足のピンを掛け止めています。右では、ノーズが壁に押されて押し棒が左へ動き、爪の尾を押して爪が回り、ピンが外れています。壁に触れることと発射が、1本の棒で直接つながっています。</figcaption>
+</figure>
+<div class="warn">機械式トリガの弱点は「触れば必ず発射する」ことです。仕込んだ壁脚は、手や机が当たっただけで伸びます(最大 68 N)。このため壁脚ごとに旗付きの安全ピンを付け、発射の直前に抜きます(<a href="01_requirements.html">01 要求仕様</a> の L-FR-07、L-SR-02)。床発射時の衝撃では外れない計算です(CAD rev.2: 32 g で爪が開こうとするモーメント 8.0 N·mm に対し、保持 41 N·mm)。</div>
+
+<h3>4.3 直動ガイドの方式</h3>
+<figure>
+<svg viewBox="0 0 960 228" width="960" height="228" role="img" aria-label="直動ガイドの方式">
+<rect x="8" y="8" width="310" height="212" rx="8" fill="#fff" stroke="#d9dee6"/><text x="18" y="28" class="t-b">(a) 鋼ピン + 樹脂ブッシュ</text>
+<rect x="326" y="8" width="310" height="212" rx="8" fill="#fff" stroke="#d9dee6"/><text x="336" y="28" class="t-b">(b) プリント同士のすべり</text>
+<rect x="644" y="8" width="310" height="212" rx="8" fill="#fff" stroke="#d9dee6"/><text x="654" y="28" class="t-b">(c) リニアブッシュ(玉入り)</text>
+<rect x="68" y="60" width="130" height="60" rx="3" class="s-hous"/>
+<rect x="28" y="82" width="260" height="14" class="s-rodf"/>
+<rect x="68" y="74" width="22" height="30" class="s-bush"/><rect x="176" y="74" width="22" height="30" class="s-bush"/>
+<rect x="288" y="64" width="10" height="50" rx="3" class="s-foot"/>
+<text x="20" y="146">ハウジングに樹脂フランジブッシュを2個。</text>
+<text x="20" y="164">焼入れ鋼ピン Ø4 が中をすべる。</text>
+<text x="20" y="186" class="t-s">ばねをピンと同軸に通せる。安く軽い。</text>
+<text x="20" y="204" class="t-s">ブッシュの国内販路・価格は未確認。</text>
+<rect x="386" y="60" width="130" height="60" rx="3" class="s-hous"/>
+<rect x="346" y="78" width="260" height="24" class="s-print"/>
+<rect x="606" y="64" width="10" height="50" rx="3" class="s-foot"/>
+<text x="338" y="146">角棒も穴もプリント。購入品なし。</text>
+<text x="338" y="164">積層面どうしが擦れる。</text>
+<text x="338" y="186" class="t-s">摩擦が大きく、ばらつく。効率 70 % の</text>
+<text x="338" y="204" class="t-s">仮定を崩しやすい。摩耗でガタが増える。</text>
+<rect x="704" y="60" width="130" height="60" rx="3" class="s-hous"/>
+<rect x="664" y="82" width="260" height="14" class="s-rodf"/>
+<rect x="744" y="70" width="46" height="38" class="s-bush"/>
+<circle cx="756" cy="76" r="4" class="s-pin"/><circle cx="778" cy="76" r="4" class="s-pin"/><circle cx="756" cy="102" r="4" class="s-pin"/><circle cx="778" cy="102" r="4" class="s-pin"/>
+<rect x="924" y="64" width="10" height="50" rx="3" class="s-foot"/>
+<text x="656" y="146">LM4 級(内径 4、外径 8、長さ 12 mm)。</text>
+<text x="656" y="164">転がりなので摩擦は最小。</text>
+<text x="656" y="186" class="t-s">軸は焼入れ品が必須。衝撃と横荷重に弱い。</text>
+<text x="656" y="204" class="t-s">質量・単価は未確認(税別 526 円〜)。</text>
+</svg>
+<figcaption>図10 脚をまっすぐ動かす案内の方式(断面の模式図)。見るところ: (a) と (c) は鋼の軸が購入品の軸受の中を動きます。(b) はプリント部品どうしが直接擦れます。</figcaption>
+</figure>
+<table>
+  <tr><th style="width:210px">方式</th><th>摩擦・効率</th><th>入手と加工</th><th style="width:110px">採否</th></tr>
+  <tr class="adopt"><td>(a) 鋼ピン + 樹脂フランジブッシュ</td><td>すべりだが、鋼と樹脂の組合せで安定。効率 70 % の仮定はこの形が前提(未検証)。</td><td>ピンは切断不要の平行ピンか、丸棒を手で切る。カインズの平行ピン・丸棒の材質と公差は未確認。ブッシュ(igus JFM-0405-06 など)の国内販路は未確認。</td><td>採用</td></tr>
+  <tr><td>(b) プリント同士のすべり</td><td>大きく、ばらつく。摩耗でガタが出る。</td><td>購入品なし。</td><td>不採用(試作の初回だけなら可)</td></tr>
+  <tr><td>(c) リニアブッシュ</td><td>最小。</td><td>軸は焼入れ品が必須。質量・単価は未確認。衝撃(約 26 g)と片当たりの横荷重に弱い。</td><td>代替案</td></tr>
+</table>
+
+<h3>4.4 ばねの種類</h3>
+<figure>
+<svg viewBox="0 0 960 228" width="960" height="228" role="img" aria-label="ばねの種類">
+<rect x="8" y="8" width="230" height="212" rx="8" fill="#fff" stroke="#d9dee6"/><text x="18" y="28" class="t-b">(a) 圧縮コイルばね</text>
+<rect x="246" y="8" width="230" height="212" rx="8" fill="#fff" stroke="#d9dee6"/><text x="256" y="28" class="t-b">(b) 引張コイルばね</text>
+<rect x="484" y="8" width="230" height="212" rx="8" fill="#fff" stroke="#d9dee6"/><text x="494" y="28" class="t-b">(c) ゴムひも</text>
+<rect x="722" y="8" width="230" height="212" rx="8" fill="#fff" stroke="#d9dee6"/><text x="732" y="28" class="t-b">(d) ねじりコイルばね</text>
+<line x1="28" y1="80" x2="218" y2="80" class="s-rod"/>
+<polyline points="48.0,80.0 53.0,80.0 57.1,90.0 65.2,70.0 73.3,90.0 81.4,70.0 89.6,90.0 97.7,70.0 105.8,90.0 113.9,70.0 122.1,90.0 130.2,70.0 138.3,90.0 146.4,70.0 154.6,90.0 162.7,70.0 170.8,90.0 178.9,70.0 183.0,80.0 188.0,80.0" class="s-spring"/>
+<line x1="48" y1="62" x2="48" y2="98" class="s-rod"/><line x1="188" y1="62" x2="188" y2="98" class="s-rod"/>
+<line x1="22" y1="110" x2="46" y2="110" class="s-force" marker-end="url(#mF)"/>
+<line x1="214" y1="110" x2="190" y2="110" class="s-force" marker-end="url(#mF)"/>
+<text x="20" y="140">ガイドピンに通して使える。</text>
+<text x="20" y="158">折れても飛び散りにくい。</text>
+<text x="20" y="180" class="t-s">11-1238: 0.68 N/mm、推奨圧縮</text>
+<text x="20" y="196" class="t-s">55.9 mm で 1.06 J/本</text>
+<text x="20" y="212" class="t-s">鋼ばね一般: 0.1〜0.3 J/g 程度</text>
+<polyline points="296.0,80.0 301.0,80.0 304.8,90.0 312.2,70.0 319.8,90.0 327.2,70.0 334.8,90.0 342.2,70.0 349.8,90.0 357.2,70.0 364.8,90.0 372.2,70.0 379.8,90.0 387.2,70.0 394.8,90.0 402.2,70.0 409.8,90.0 417.2,70.0 421.0,80.0 426.0,80.0" class="s-spring"/>
+<circle cx="288" cy="80" r="8" fill="none" stroke="#1f8a4c" stroke-width="2"/><circle cx="434" cy="80" r="8" fill="none" stroke="#1f8a4c" stroke-width="2"/>
+<line x1="276" y1="110" x2="252" y2="110" class="s-force" marker-end="url(#mF)"/>
+<line x1="446" y1="110" x2="470" y2="110" class="s-force" marker-end="url(#mF)"/>
+<text x="258" y="140">引いて蓄える。リンクの</text>
+<text x="258" y="158">ひざ同士を引く形に向く。</text>
+<text x="258" y="180" class="t-s">直動脚には向きを変える部品が</text>
+<text x="258" y="196" class="t-s">要る。フックが折れると飛ぶ。</text>
+<text x="258" y="212" class="t-s">エネルギー密度は圧縮と同程度</text>
+<path d="M524,70 L674,70 M524,90 L674,90" class="s-rubber"/>
+<circle cx="524" cy="80" r="10" class="s-pin"/><circle cx="674" cy="80" r="10" class="s-pin"/>
+<text x="496" y="140">軽くて安い。質量あたりの</text>
+<text x="496" y="158">エネルギーは鋼より大きい。</text>
+<text x="496" y="180" class="t-s">天然ゴム一般: 数 J/g 程度</text>
+<text x="496" y="196" class="t-s">へたり・温度・劣化で力が</text>
+<text x="496" y="212" class="t-s">変わる。戻りの損失が大きい</text>
+<circle cx="812" cy="80" r="22" fill="none" stroke="#1f8a4c" stroke-width="2.5"/><circle cx="812" cy="80" r="15" fill="none" stroke="#1f8a4c" stroke-width="2.5"/>
+<line x1="822" y1="62" x2="892" y2="40" class="s-spring"/><line x1="822" y1="98" x2="902" y2="112" class="s-spring"/>
+<path d="M872.6,45.0 A70,70 0 0 1 880.9,92.2" class="s-move" marker-end="url(#mM)"/>
+<text x="734" y="140">回転軸に直接付く。</text>
+<text x="734" y="158">振り出す腕に向く(K10)。</text>
+<text x="734" y="180" class="t-s">直動脚には使いにくい。</text>
+<text x="734" y="196" class="t-s">品番・価格は未確認</text>
+<text x="734" y="212" class="t-s">(サミニに検索ページあり)</text>
+</svg>
+<figcaption>図11 エネルギーを蓄える部品の種類。見るところ: (a) だけが、ガイドピンに通して「折れても飛ばない」形にできます。「一般」と書いた質量あたりのエネルギーは、資料に出典のない一般的な目安です。</figcaption>
+</figure>
+<table>
+  <tr><th style="width:220px">項目</th><th>計算</th><th class="num" style="width:160px">値</th></tr>
+  <tr><td>11-1238 の有効巻数(推定)</td><td>N = G·d⁴ ÷ (8·D³·k) = 78,500 × 1.2⁴ ÷ (8 × 10.8³ × 0.68)。G は鋼の横弾性係数の一般値、D は平均径 12 − 1.2 = 10.8 mm</td><td class="num">約 24 巻</td></tr>
+  <tr><td>ばね1本の質量(推定)</td><td>線の長さ π × 10.8 × (24 + 座巻 2) = 約 880 mm、断面積 π × 1.2² ÷ 4 = 1.13 mm²、密度 7.85 g/cm³</td><td class="num">約 7.8 g</td></tr>
+  <tr><td>使う範囲のエネルギー</td><td>0.5 × 0.68 × (55² − 15²) ÷ 1000</td><td class="num">0.95 J/本</td></tr>
+  <tr><td>質量あたり</td><td>0.95 ÷ 7.8</td><td class="num">約 0.12 J/g</td></tr>
+  <tr><td>構成A のばね5本</td><td>7.8 × 5 / 0.95 × 3 + 0.775 × 2</td><td class="num">約 39 g / 4.41 J</td></tr>
+</table>
+<p>ばねの質量は実測していない推定です(T-01 で量ります)。ゴムは質量あたりでは有利ですが、仕込んだまま置くとへたること、発射ごとの力が温度や回数で変わることから、発射条件を事前に決めて再現する本案には向きません。圧縮コイルばねは、仕様(0.68 N/mm、全たわみ 69.9 mm、最大荷重 47.9 N)をメーカーの検索表で確認できています。現行価格は未確認です。</p>
+<table>
+  <tr><th>代替候補(サミニ在庫ばね)</th><th class="num">線径</th><th class="num">外径</th><th class="num">自由長</th><th class="num">k [N/mm]</th><th class="num">80 % たわみ時のエネルギー [J]</th><th class="num">80 % 時の荷重 [N]</th><th>使いどころ</th></tr>
+  <tr class="adopt"><td>11-1238(現行)</td><td class="num">1.2</td><td class="num">12</td><td class="num">100</td><td class="num">0.68</td><td class="num">1.06</td><td class="num">38.0</td><td>基準</td></tr>
+  <tr><td>11-1248</td><td class="num">1.4</td><td class="num">12</td><td class="num">100</td><td class="num">1.23</td><td class="num">1.50</td><td class="num">60.7</td><td>同じ本数でエネルギーを増やす(荷重は 1.6 倍)</td></tr>
+  <tr><td>11-1247</td><td class="num">1.4</td><td class="num">12</td><td class="num">80</td><td class="num">1.54</td><td class="num">1.19</td><td class="num">60.5</td><td>全長を詰める</td></tr>
+  <tr><td>11-1048</td><td class="num">1.2</td><td class="num">10</td><td class="num">100</td><td class="num">0.96</td><td class="num">1.14</td><td class="num">46.8</td><td>細くする</td></tr>
+</table>
+
+<h3>4.5 足の形</h3>
+<figure>
+<svg viewBox="0 0 960 238" width="960" height="238" role="img" aria-label="足の形">
+<rect x="8" y="8" width="310" height="222" rx="8" fill="#fff" stroke="#d9dee6"/><text x="18" y="28" class="t-b">(a) 点の足(球・小円)</text>
+<text x="198" y="46" class="t-s">壁を正面から見た図</text>
+<rect x="28" y="52" width="270" height="90" class="s-wallf"/>
+<rect x="326" y="8" width="310" height="222" rx="8" fill="#fff" stroke="#d9dee6"/><text x="336" y="28" class="t-b">(b) 横棒の足(幅 約100 mm)</text>
+<text x="516" y="46" class="t-s">壁を正面から見た図</text>
+<rect x="346" y="52" width="270" height="90" class="s-wallf"/>
+<rect x="644" y="8" width="310" height="222" rx="8" fill="#fff" stroke="#d9dee6"/><text x="654" y="28" class="t-b">(c) 横棒 + 中央ノーズ(採用)</text>
+<text x="834" y="46" class="t-s">壁を正面から見た図</text>
+<rect x="664" y="52" width="270" height="90" class="s-wallf"/>
+<circle cx="163" cy="96" r="9" class="s-foot"/>
+<path d="M133.4,60.8 A46,46 0 0 1 192.6,60.8" class="s-move" marker-end="url(#mM)"/>
+<text x="20" y="164">接点が1点。ロール(左右の傾き)を</text>
+<text x="20" y="182">止める力が出ない。</text>
+<text x="20" y="204" class="t-s">平面モデルはこの形(点接触)で、</text>
+<text x="20" y="220" class="t-s">ロールを見ていないことに注意。</text>
+<rect x="381" y="88" width="200" height="16" rx="4" class="s-foot"/>
+<line x1="401" y1="130" x2="401" y2="108" class="s-force" marker-end="url(#mF)"/>
+<line x1="561" y1="130" x2="561" y2="108" class="s-force" marker-end="url(#mF)"/>
+<text x="338" y="164">左右に離れた2点で当たるので、</text>
+<text x="338" y="182">ロールを受動的に抑える。</text>
+<text x="338" y="204" class="t-s">斜めに当たると片側が先に着く</text>
+<text x="338" y="220" class="t-s">(片当たり)。効果は未検証。</text>
+<rect x="699" y="88" width="200" height="16" rx="4" class="s-foot"/>
+<rect x="793" y="90" width="12" height="12" class="s-nose"/>
+<text x="656" y="164">中央のノーズ(4 mm 突出、約 6 N)が</text>
+<text x="656" y="182">先に当たって爪を外す。</text>
+<text x="656" y="204" class="t-s">ゴム 4 mm 貼り(市販で確認できたのは</text>
+<text x="656" y="220" class="t-s">3 mm 厚まで)。μ は T-08 で実測。</text>
+</svg>
+<figcaption>図12 足の形(壁を正面から見た図)。見るところ: (a) は1点で当たるので、機体が左右に傾くのを止められません。(b)(c) は左右に離れた2か所で当たります。(c) の赤い四角が接触ノーズです。</figcaption>
+</figure>
+<table>
+  <tr><th style="width:210px">項目</th><th>採用案での扱い</th><th style="width:320px">根拠・未確認</th></tr>
+  <tr><td>幅</td><td>約 100 mm の横棒。床脚・壁脚とも。</td><td>ロールを制御するアクチュエータが無いため、受動的に抑える。平面モデルは点接触で、効果は未検証</td></tr>
+  <tr><td>ゴム</td><td>4 mm 貼り。設計値 μ = 0.8、下限 0.6。</td><td>市販で確認できたのは 3 mm 厚まで。各ゴムの摩擦係数は未確認(T-08)</td></tr>
+  <tr><td>接触ノーズ</td><td>壁脚の足の中央。足面より 4 mm 突出、作動荷重 6.1 N(CAD rev.2 の計算値。要求は 7 N 以下)。</td><td>床脚には付けない(サーボで解除)</td></tr>
+  <tr><td>壁での当たり方</td><td>機体が上昇中に当てる。足は壁に対して上向きに擦れながら着き、約 2〜3 mm すべってから止まる。</td><td>シミュレーション。接触の柔らかさ(時定数 3 ms)の仮定に依存</td></tr>
+</table>
+
+<h2 id="s5">5. このページのまとめ</h2>
+<ul>
+  <li>KRS-3304R2 を4個使っても、脚を直接押して跳ぶことはできません(上限 13.0 W、必要 70〜90 W)。</li>
+  <li>エネルギーはばねに蓄えます。本案では飛行中に巻き直さないので、蹴れる回数は仕込んだばね脚の本数で決まります。飛行中の巻き直しは、サーボ1個で 2 J では間に合いません。複数個で 1〜2 J なら計算上は可能ですが未実証で、将来の研究課題です。</li>
+  <li>壁脚は、壁との接触で機械的に発射します。サーボでの解除は間に合いません。</li>
+  <li>受動的に跳ね返るだけでは、上向きの速度は得られません(K7)。</li>
+  <li>残るのは「床脚 + 壁脚」の2ショット系(K1〜K4、K9〜K11)で、違いは「狙えるか」「壁脚が何本か」「爪やばねの形式」です。ここから先の比較は <a href="03_selection.html">03 選定</a> で行います。</li>
+</ul>
+
+<h2 id="s6">6. 最終計算後の振り返り(2026-12-18)</h2>
+<div class="card">
+<p>CAD rev.2.2(438.5 g)での最終の平面シミュレーション(<a href="https://github.com/kazuumi-fuwa/jumpbot/blob/1a1d99c7241d0675ba1b79dd56a34640675f9a07/WallKick_KRS/sim/RESULTS_FINAL.md">sim/RESULTS_FINAL.md</a>)を受けて、この比較の結論が変わるかを見直しました。</p>
+<ul>
+  <li><b>ばね2ショット(K4 の構成A)という選択は変わりません。</b>サーボで直接跳ぶ案(K5)が成り立たないこと、壁脚を接触で発射すること、の根拠は質量が増えても同じです。</li>
+  <li><b>ただし壁蹴りの得は小さくなりました。</b>初期の比較計算(0.42 kg)では +104 mm、rev.2(401.7 g、固いストッパ)では +70 mm、最終(438.5 g、たわむストッパ)では <b>+41 mm(約 7 %)</b>です。質量が増え、ストッパをたわませた分だけ減りました。効率の仮定 55〜80 % で垂直跳びそのものが 505〜671 mm 動くので、得はこの不確かさより小さく、実機ではばらつきから見分けにくいかもしれません。</li>
+  <li>壁脚の向きを決める方式は「ストッパ = 狙い角」のままです。弱点の離床時の回転(±3 rad/s)では、垂直跳びを上回るのが基準方式 31 % に対し、IMU で世界角を保つと 73 % で、<b>約 2.4 倍</b>になります。IMU を付けるかは、これまでどおり T-07 の測定で決めます。</li>
+  <li>連続壁蹴りと安定した着地は、この方式では届きません。比べると、前案 WK-1(QDD)は計算上 垂直跳び 0.932 m → 壁蹴り後 0.980 m(+49 mm)で、1回の得は同じ程度ですが、モータが毎回仕事をするので連続蹴りの余地があります。</li>
+</ul>
+</div>
+
+</main>
+</body>
+</html>

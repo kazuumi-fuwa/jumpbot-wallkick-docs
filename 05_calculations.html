@@ -1,0 +1,710 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WK-L 設計計算書</title>
+<link rel="stylesheet" href="style.css">
+<style>
+svg text{font-family:"Yu Gothic","YuGothic",Meiryo,sans-serif;font-size:13px;fill:#1c2430}
+svg .s{font-size:12px;fill:#5b6675}
+svg .b{font-weight:700}
+svg .h{font-size:14.5px;font-weight:700}
+svg .r{fill:#c0392b}
+svg .bl{fill:#1f6fb5}
+svg .o{fill:#d9661a}
+.st-ok{color:#1f8a4c;font-weight:700}
+.st-ng{color:#c0392b;font-weight:700}
+.st-un{color:#b7791f;font-weight:700}
+.g4{grid-template-columns:repeat(4,minmax(0,1fr))}
+@media(max-width:900px){.g4{grid-template-columns:1fr 1fr}}
+ol.strip{list-style:none;padding:0;margin:14px 0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;counter-reset:st}
+ol.strip>li{background:#fff;border:1px solid var(--line);border-radius:10px;padding:12px;counter-increment:st}
+ol.strip>li h4{margin:0 0 6px}
+ol.strip>li h4::before{content:counter(st);display:inline-block;width:24px;height:24px;line-height:24px;text-align:center;border-radius:50%;background:var(--acc);color:#fff;margin-right:8px;font-size:13px}
+ol.strip>li img{max-width:100%;max-height:230px;display:block;margin:0 auto 6px}
+ol.strip>li p{font-size:13.5px;margin:4px 0}
+@media(max-width:900px){ol.strip{grid-template-columns:1fr}}
+.partcard{display:grid;grid-template-columns:330px minmax(0,1fr);gap:18px;align-items:start}
+.partcard figure{margin:0}
+.partcard h3{margin-top:0}
+@media(max-width:900px){.partcard{grid-template-columns:1fr}}
+table.kv td:first-child{white-space:nowrap;font-weight:700;background:#f7f8fa;width:9.5em}
+figure.tall img{max-height:520px}
+figure.mid img{max-height:380px}
+td.c{text-align:center}
+table.w th,table.w td{font-size:12.5px;padding:5px 6px}
+table.w td:first-child{white-space:nowrap}
+table.w th{white-space:normal}
+</style>
+</head>
+<body>
+<header class="top">
+  <h1>WK-L(KRSサーボ+Arduino UNO R4 案) 設計計算書</h1>
+  <p>CAD rev.2.1 の寸法と質量で計算し直した 12 枚の計算シートと、余裕のまとめ。CAD 側の計算値は写さずに検算しています。すべて計算値で、実測値は 1 つもありません。</p>
+</header>
+<nav class="toc">
+  <a href="index.html">概要</a><a href="01_requirements.html">要求仕様</a><a href="02_concepts.html">機構案</a><a href="03_selection.html">選定</a><a href="04_design.html">詳細設計</a><a class="here" href="05_calculations.html">設計計算書</a><a href="06_drawings.html">図面・CAD</a><a href="07_bom_cost.html">部品表・見積</a><a href="08_assembly.html">組立手順</a><a href="09_control_electrical.html">制御・電装</a><a href="10_fmea_safety.html">FMEA・安全</a><a href="11_test_plan.html">試験計画</a><a href="12_plan_review.html">開発計画・DR</a><a href="https://github.com/kazuumi-fuwa/jumpbot/blob/1a1d99c7241d0675ba1b79dd56a34640675f9a07/WallKick_QDD/docs/index.html">前案WK-1(QDD)</a>
+</nav>
+<main>
+<h2 id="intro">0. この計算書の読み方</h2>
+<p>CAD rev.2.1(cad/params.py、cad/out/mass_summary.json、mass_items_A.csv)の寸法と質量を入力にして、12 枚の計算シート(C1〜C12)を計算し直しました。CAD 側の設計メモ(cad/DESIGN_NOTES.md)にも計算値がありますが、<b>写さずに計算し直し</b>、一致したか・しなかったかを各シートに書いています。基準は構成A(床脚+前壁脚、432.9 g)です。</p>
+<div class="note"><b>この計算書は CAD rev.2.1 に対する検算です。</b>ここで見つけた CAD との食い違い(解除角、ストッパの固さ、空撃ち、床脚の安全ピン、壁脚ピンの余裕、図の記載)には、CAD rev.2.2 がすべて答えました(12 開発計画・DR の A-8)。元の計算は消さずに残し、各シートに「rev.2.2 での対応」の囲みを足しました。まとめは <a href="#rev22">13b 章</a> です。rev.2.2 の構成A は <b>438.5 g</b>(電池中心 x = −125.6、重心 x = −0.08 mm、調整幅 −3.2 / +9.3 mm)です。この質量での<b>最終シミュレーション(sim/RESULTS_FINAL.md)は済みました</b>: 垂直跳び 604 mm → 壁蹴り後 645 mm(+41 mm)。本書の照合は C2 と <a href="#simcheck">12b 章</a>の「最終シミュレーション」の囲みにあります。</div>
+<div class="warn"><b>すべて計算値です。</b>機体はまだ作っておらず、実測値は 1 つもありません。材料の強さで出典に無いもの(PETG、SUS304、S45C、軟鋼ナット、接着剤、摩擦係数)は「一般値(要確認)」と書いた控えめな値を使っています。各シートのシミュレーションの値は、断りが無ければ CAD rev.2 の形状での計算(sim/RESULTS_REV2.md、平面モデル、効率 70 %、壁の μ 0.8)で、本書を書いた時点のものです。<b>最新は CAD rev.2.2(438.5 g)での最終シミュレーション(sim/RESULTS_FINAL.md)</b>で、主な値は C2・C3・C5・C6 と 12b に「最終シミュレーション」として足しました。</div>
+<div class="kpi">
+  <div><b>432.9 g</b><span>構成A の質量(rev.2.1。部品表の合計を検算し、CAD rev.2.1 の集計 432.9 g と一致)。rev.2.2 は 438.5 g</span></div>
+  <div><b>30 g</b><span>床発射の最大加速度(291 m/s²)</span></div>
+  <div><b>3.04 m/s</b><span>離床速度(rev.2.1 の 432.9 g、効率 70 % の仮定)。上昇 471 mm。最終シミュレーション(438.5 g)は 3.02 m/s、上昇 500 mm、頂点 604 mm</span></div>
+  <div><b>6.1 N</b><span>ノーズの押し力(CAD と一致)</span></div>
+  <div><b>1.36 mm</b><span>ノーズの行程の余裕(CAD の記載 1.97 mm は再現できず)</span></div>
+  <div><b>1.6〜3.3 N·m</b><span>壁を蹴るとき、たわむストッパが受けるモーメント(設計値 4 N·m)。固いストッパだと 7.7 N·m</span></div>
+  <div><b>192 MPa</b><span>壁脚ガイドピンの最大の曲げ(いちばん不利な置き方)。耐力 205 MPa、余裕 1.07(C5)</span></div>
+  <div><b>rev.2.2</b><span>438.5 g。S1 余裕 1.59 mm、ノーズ余裕 1.36 mm、ストッパ 23〜67 N·m/rad、空撃ち余裕 1.63(本書の簡易式で 1.28)、壁脚ピン 余裕 2.60(焼入れ)。13b 章</span></div>
+</div>
+<h3>共通の入力</h3>
+<table>
+<tr><th>項目</th><th class="num">値</th><th>出どころ</th></tr>
+<tr><td>ばね定数 / 自由長</td><td class="num">0.68 N/mm / 100 mm</td><td>サミニ 11-1238(PARTS_RESEARCH、確認済み)。全たわみ 69.9 mm、最大荷重 47.9 N</td></tr>
+<tr><td>質量(構成A / 構成B)</td><td class="num">432.9 / 537.7 g</td><td>cad/out/mass_items_A.csv、_B.csv の合計(rev.2.1)。電池 78 g。rev.2.2 は 438.5 / 549.0 g</td></tr>
+<tr><td>動く質量(床脚 / 壁脚)</td><td class="num">46.7 / 52.8 g</td><td>mass_summary.json(足+ピン+ばねの半分)</td></tr>
+<tr><td>サーボの停動トルク / 無負荷速度</td><td class="num">1363 N·mm / 9.52 rad/s</td><td>KRS-3304R2、7.4 V(KRS_FACTS)</td></tr>
+<tr><td>PETG の強さ</td><td class="num">平行 45、層間 15、層間せん断 7.5 MPa(×0.8)</td><td>一般値(要確認)</td></tr>
+<tr><td>SUS304 の耐力 / 縦弾性係数</td><td class="num">205 MPa / 193 GPa</td><td>一般値(要確認)</td></tr>
+<tr><td>S45C 平行ピンの耐力</td><td class="num">345 MPa</td><td>一般値(要確認)。焼入れ品はこれより高い</td></tr>
+<tr><td>軟鋼ナットの耐力 / 鋼の縦弾性係数</td><td class="num">245 MPa / 206 GPa</td><td>一般値(要確認)。強度区分の表示が無い 1 種ナットを想定</td></tr>
+<tr><td>摩擦係数(支点ピンと爪の穴)</td><td class="num">0.20</td><td>仮定(CAD と同じ)。0.10〜0.40 で感度を見る</td></tr>
+</table>
+
+<h2 id="c1">C1. ばねのエネルギーと力</h2>
+<p>rev.2 でばねの使い方は変わっていません。式は F = k·x、E = ½·k·(x₁² − x₀²)·本数 です(x はたわみ)。</p>
+<table>
+<tr><th>項目</th><th class="num">床脚(3 本)</th><th class="num">壁脚(2 本)</th><th>判定</th></tr>
+<tr><td>たわみ(伸長 → 仕込み)</td><td class="num">15 → 55 mm</td><td class="num">15 → 50 mm</td><td></td></tr>
+<tr><td>力(伸長時)</td><td class="num">30.6 N</td><td class="num">20.4 N</td><td>伸び切っても 15 mm の予圧が残る</td></tr>
+<tr><td>力(仕込み時)</td><td class="num">112.2 N(11.4 kgf)</td><td class="num">68.0 N(6.9 kgf)</td><td>手で押し縮められる範囲</td></tr>
+<tr><td>蓄積エネルギー</td><td class="num">2.856 J</td><td class="num">1.547 J</td><td>CAD の自己検査(2.856 / 1.547)と一致</td></tr>
+<tr><td>1 本の荷重 ÷ 最大荷重 47.9 N</td><td class="num">78 %</td><td class="num">71 %</td><td>余裕 1.28 / 1.41</td></tr>
+<tr><td>たわみ ÷ 全たわみ 69.9 mm</td><td class="num">79 %</td><td class="num">72 %</td><td>推奨の上限 80 %(55.9 mm)の内側</td></tr>
+<tr><td>仕込みの行き過ぎ 0.5 mm を含めたたわみ</td><td class="num">55.5 mm</td><td class="num">50.5 mm</td><td>床は 55.9 mm まで 0.4 mm(1.007)。<b>ほぼ上限</b></td></tr>
+</table>
+<p>自由長 ÷ コイル平均径 = 9.3 で、ガイドが無いと座屈する細長さです。ガイドピンと足のボスで内側から支える前提です。</p>
+
+<h2 id="c2">C2. 跳躍のエネルギー収支</h2>
+<p>ばねのエネルギー E のうち、機体の重心の運動エネルギーになる割合を効率 η とします。離床速度 v = √(2ηE/m)、上昇量 h = ηE/(mg) です。η は摩擦で決まるので、55・70・85 % の 3 通りを並べます。</p>
+<table class="w">
+<tr><th>条件</th><th class="num">質量 g</th><th class="num">v m/s(55 %)</th><th class="num">h mm</th><th class="num">v(70 %)</th><th class="num">h mm</th><th class="num">v(85 %)</th><th class="num">h mm</th><th class="num">足を拾った後に残る割合 %</th><th class="num">行程中の重力の仕事 J</th><th class="num">摩擦ゼロでの上限 %</th><th class="num">伸び切りの相対速度 m/s(70 %)</th><th class="num">伸び切りで失うエネルギー J</th></tr>
+<tr><td>構成A rev.2.1(電池 78 g)</td><td class="num">432.9</td><td class="num">2.69</td><td class="num">370</td><td class="num">3.04</td><td class="num">471</td><td class="num">3.35</td><td class="num">572</td><td class="num">89.2</td><td class="num">0.152</td><td class="num">84.5</td><td class="num">3.41</td><td class="num">0.242</td></tr>
+<tr><td>構成B rev.2.1</td><td class="num">537.7</td><td class="num">2.42</td><td class="num">298</td><td class="num">2.73</td><td class="num">379</td><td class="num">3.00</td><td class="num">460</td><td class="num">91.3</td><td class="num">0.193</td><td class="num">85.2</td><td class="num">2.99</td><td class="num">0.190</td></tr>
+<tr><td>参考: rev.1 シミュレーションの構成A</td><td class="num">358.3</td><td class="num">2.96</td><td class="num">447</td><td class="num">3.34</td><td class="num">569</td><td class="num">3.68</td><td class="num">691</td><td class="num">87.0</td><td class="num">0.122</td><td class="num">83.2</td><td class="num">3.84</td><td class="num">0.300</td></tr>
+<tr><td>参考: 同 構成B</td><td class="num">456.0</td><td class="num">2.62</td><td class="num">351</td><td class="num">2.96</td><td class="num">447</td><td class="num">3.26</td><td class="num">543</td><td class="num">89.8</td><td class="num">0.161</td><td class="num">84.7</td><td class="num">3.30</td><td class="num">0.228</td></tr>
+</table>
+<p>「足を拾った後に残る割合」は (m − 動く質量)/m です。床足 46.7 g は発射中は床に残り、伸び切ったところで胴体に拾われるので、その分の運動量を分け合います。摩擦がゼロでも効率は約 84 % が上限で(シミュレーションは 82.7 %)、85 % の列には届きません。</p>
+<h3>シミュレーションとの照合</h3>
+<table>
+<tr><th>項目(構成A、効率 70 %)</th><th class="num">手計算(401.7 g)</th><th class="num">RESULTS_REV2(401.7 g)</th><th>計算</th></tr>
+<tr><td>離床速度</td><td class="num">3.15 m/s</td><td class="num">3.15 m/s</td><td>√(2×0.70×2.856/0.4017)</td></tr>
+<tr><td>重心の上昇量</td><td class="num">543 mm</td><td class="num">542 mm</td><td>飛行中 507 mm + 伸びる間に胴体が上がる分 40 × 0.884 = 35 mm</td></tr>
+<tr><td>垂直跳びの頂点(床からの重心高さ)</td><td class="num">644 mm</td><td class="num">643 mm(前傾 0°)</td><td>上昇量 + 発射前の重心高さ 101.4 mm(rev.2、台 20 mm 込み)</td></tr>
+</table>
+<p>シミュレーションは rev.2 の質量 401.7 g で計算しているので、照合も同じ質量で行いました。3 つとも 1 % 以内で合います。rev.2.1 は 432.9 g に増えたので、同じ効率なら上昇量は約 39 mm 下がります。増えた分を入れた試算は 12b にあります。効率 70 % そのものは仮定です。55 % なら頂点は 534 mm、80 % なら 715 mm(どちらも RESULTS_REV2)で、<b>実機の高さを決めるのは摩擦の小ささ</b>です。</p>
+<div class="note"><b>最終シミュレーション(RESULTS_FINAL、CAD rev.2.2 の 438.5 g)との照合。</b>効率 70 % で離床 3.02 m/s、上昇 500 mm、垂直跳びの頂点 <b>604 mm</b>(55 % で 505 mm、80 % で 671 mm)、伸長 19 ms、最大 25 g。手計算は √(2×0.70×2.856/0.4385) = 3.02 m/s で一致します。上の表の rev.2.1(432.9 g)の 3.04 m/s とも、質量の差の分(1 %)だけ違う、という関係です。減衰ゼロでの効率の上限はモデルで 82.2 %。効率 55〜80 % の幅で頂点は 505〜671 mm と約 ±80 mm 動き、これは壁蹴りの得(+41 mm)より大きい幅です。<b>効率は床脚の跳躍試験で最初に測る値</b>です(11 試験計画)。</div>
+<h3>サーボで直接跳べない理由(確認)</h3>
+<p>床脚の伸長にかかる時間は約 18 ms(RESULTS_REV2。最終シミュレーションでは 19 ms)です。この間に 0.70×2.86 J を出すには平均 118 W が要ります。KRS-3304R2 の最大出力は 1 個あたり約 3.2 W(停動トルク×無負荷速度÷4)で、2 個合わせても 18 倍足りません。ばねにためて一気に放つ方式が必要です。</p>
+
+<h2 id="c3">C3. 壁蹴りの力と摩擦</h2>
+<figure>
+<svg viewBox="0 0 960 430" xmlns="http://www.w3.org/2000/svg">
+<defs>
+<marker id="c3r" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0,0 L10,4 L0,8 z" fill="#c0392b"/></marker>
+<marker id="c3b" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0,0 L10,4 L0,8 z" fill="#1f6fb5"/></marker>
+<marker id="c3k" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0,0 L10,4 L0,8 z" fill="#333"/></marker>
+</defs>
+<text x="20" y="26" class="h">図C3-1 壁足が壁から受ける力(狙い角 α = 35°)</text>
+<rect x="700" y="40" width="18" height="340" fill="#d9cfbf" stroke="#8a7f6c"/>
+<text x="730" y="60">壁</text>
+<rect x="150" y="70" width="170" height="110" fill="#f3a93c" opacity="0.5" stroke="#b87a1c"/>
+<text x="165" y="96">胴体</text>
+<line x1="300" y1="120" x2="690" y2="393" stroke="#2f7fe0" stroke-width="10" opacity="0.75"/>
+<circle cx="300" cy="120" r="8" fill="#fff" stroke="#333" stroke-width="1.5"/>
+<text x="228" y="148">股の軸</text>
+<line x1="300" y1="120" x2="520" y2="120" stroke="#555" stroke-dasharray="5 4"/>
+<path d="M 420 120 A 120 120 0 0 1 398.3 188.8" fill="none" stroke="#333"/>
+<text x="428" y="160">α = 35°</text>
+<rect x="682" y="368" width="18" height="50" fill="#111" transform="rotate(0)"/>
+<line x1="690" y1="393" x2="560" y2="393" stroke="#1f6fb5" stroke-width="3.5" marker-end="url(#c3b)"/>
+<text x="440" y="397" class="bl b">N: 壁が押す力</text>
+<line x1="690" y1="393" x2="690" y2="290" stroke="#1f6fb5" stroke-width="3.5" marker-end="url(#c3b)"/>
+<text x="730" y="300" class="bl b">T: 摩擦(上向き)</text>
+<text x="730" y="318" class="s">T ≤ μ·N</text>
+<line x1="690" y1="393" x2="584" y2="318.8" stroke="#c0392b" stroke-width="3.5" marker-end="url(#c3r)"/>
+<text x="730" y="346" class="r b">R: 合力(脚の軸に沿う場合)</text>
+<text x="730" y="364" class="s">T/N = tan α = 0.70</text>
+<text x="40" y="250">合力が脚の軸に沿うには μ ≥ tan α が要ります。</text>
+<text x="40" y="272">μ が足りないと、合力は軸より水平側に寝て、</text>
+<text x="40" y="294">足を下へ滑らせようとします。その分を股の</text>
+<text x="40" y="316">サーボが支えるか、足が滑るかのどちらかです。</text>
+<text x="40" y="350" class="s">股 → ゴム面の長さ: 仕込み 108 mm、伸長 143 mm</text>
+</svg>
+<figcaption>図C3-1 壁足のゴムが壁から受ける力。壁脚のばねは脚の軸に沿って押すので、壁の反力(N と T の合力)も軸に沿うのが理想です。そのための条件が T/N = tan α です。</figcaption>
+</figure>
+<h3>(1) まったく滑らない条件 tan α ≤ μ</h3>
+<table>
+<tr><th class="num">壁に対する脚の角度 α</th><th class="num">必要な μ = tan α</th><th>μ = 0.8 のとき</th><th>μ = 0.6 のとき</th></tr>
+<tr><td class="num">31</td><td class="num">0.60</td><td>可</td><td>不可</td></tr>
+<tr><td class="num">35</td><td class="num">0.70</td><td>可</td><td>不可</td></tr>
+<tr><td class="num">39</td><td class="num">0.81</td><td>不可</td><td>不可</td></tr>
+<tr><td class="num">45</td><td class="num">1.00</td><td>不可</td><td>不可</td></tr>
+<tr><td class="num">50</td><td class="num">1.19</td><td>不可</td><td>不可</td></tr>
+</table>
+<p>α は壁に触れたときの脚の角度(水平から下向き)です。基準の置き方では、機体座標 20° のストッパに機体の前傾が足されて α ≈ 39° になります(04 の 8 章)。ゴム面が壁と平行になる 35° では μ ≥ 0.70(CAD の記載と一致)、39° では μ ≥ 0.81 が「反力が脚の軸に沿い、まったく滑らない」条件です。</p>
+<p>ただし、これは<b>蹴りが成立する条件ではありません</b>。実際の反力は脚の軸より水平に寝ているからです((2))。シミュレーション(rev.2、固いストッパ)では μ = 0.4 でも垂直跳びより 26 mm、μ = 0.5 で 50 mm、μ = 0.8 で 70 mm 高くなりました。最終シミュレーション(438.5 g、たわむストッパ、ストッパ 25.8°)では μ = 0.4 で +37 mm、0.5 で +40 mm、0.6 以上で +41 mm で、摩擦使用率の最大は μ 0.8 で 0.50 です。最終の基準では接触時の α ≈ 43° です。ゴムと壁の μ は未測定なので、試験で測る項目です。</p>
+<h3>(2) 蹴りの力積の照合 — 反力はどちらを向くか</h3>
+<p>シミュレーション(RESULTS_REV2、固いストッパ、401.7 g)の到達速度 (+1.03, +1.76) m/s と離壁速度 (−1.61, +2.16) m/s から、力積を手計算しました。最終シミュレーション(438.5 g)では到達 (+1.00, +1.48) → 離壁 (−1.52, +1.80) m/s、Δv<sub>z</sub> +0.33 m/s、壁反力の最大 149 N(水平から 13°)です。</p>
+<table>
+<tr><th>項目</th><th class="num">手計算</th><th>式・備考</th></tr>
+<tr><td>壁に直角な力積 J<sub>n</sub></td><td class="num">1.06 N·s</td><td>0.4017 × (1.03 + 1.61)</td></tr>
+<tr><td>壁に沿う上向きの力積 J<sub>t</sub></td><td class="num">0.26 N·s</td><td>0.4017 × (2.16 − 1.76 + 9.81 × 0.025)</td></tr>
+<tr><td>反力の向き(水平から)</td><td class="num">14°</td><td>tan⁻¹(J<sub>t</sub>/J<sub>n</sub>)。RESULTS_REV2 は 14° で一致</td></tr>
+<tr><td>平均の直角な力(接触 25 ms)</td><td class="num">42 N</td><td>最大は 149 N(シミュレーション、当たった瞬間)</td></tr>
+<tr><td>機体が受け取ったエネルギー</td><td class="num">0.85 J</td><td>運動 0.62 + 位置 0.19 + 回転 0.04。ばね 1.547 J の 55 %</td></tr>
+</table>
+<p>ばねより多いエネルギーを受け取っておらず、向きも合うので、シミュレーションの蹴りは力学的に矛盾がありません。大事なのは<b>反力の向き 14° と脚の角度 39〜46° が 25° 以上ずれている</b>ことです。このずれの分だけ、壁の力は脚を「もっと下へ」回そうとします。基準方式では、それを股のストッパが受けます。</p>
+<h3>(3) ずれた反力を支えるトルク</h3>
+<p>静的な目安です。摩擦いっぱいで反力が脚の軸から (α − φ)(φ = tan⁻¹μ)ずれたとき、股まわりのトルクは F·L·tan(α − φ) です(F = 68 N、L = 108 mm)。</p>
+<table>
+<tr><th class="num">μ</th><th class="num">α</th><th class="num">α − φ</th><th class="num">股まわりのトルク N·mm</th><th class="num">サーボ定格比 %</th><th>サーボだけで支える場合</th></tr>
+<tr><td class="num">0.8</td><td class="num">31</td><td class="num">-7.7</td><td class="num">0</td><td class="num">0</td><td>摩擦だけで脚の軸に沿う</td></tr>
+<tr><td class="num">0.8</td><td class="num">35</td><td class="num">-3.7</td><td class="num">0</td><td class="num">0</td><td>摩擦だけで脚の軸に沿う</td></tr>
+<tr><td class="num">0.8</td><td class="num">39</td><td class="num">+0.3</td><td class="num">44</td><td class="num">3</td><td>定格の内側</td></tr>
+<tr><td class="num">0.8</td><td class="num">45</td><td class="num">+6.3</td><td class="num">814</td><td class="num">60</td><td>定格の内側</td></tr>
+<tr><td class="num">0.8</td><td class="num">50</td><td class="num">+11.3</td><td class="num">1470</td><td class="num">108</td><td>定格超過。脚が下へ逃げる</td></tr>
+<tr><td class="num">0.6</td><td class="num">31</td><td class="num">+0.0</td><td class="num">5</td><td class="num">0</td><td>定格の内側</td></tr>
+<tr><td class="num">0.6</td><td class="num">35</td><td class="num">+4.0</td><td class="num">517</td><td class="num">38</td><td>定格の内側</td></tr>
+<tr><td class="num">0.6</td><td class="num">39</td><td class="num">+8.0</td><td class="num">1035</td><td class="num">76</td><td>定格の内側</td></tr>
+<tr><td class="num">0.6</td><td class="num">45</td><td class="num">+14.0</td><td class="num">1832</td><td class="num">134</td><td>定格超過。脚が下へ逃げる</td></tr>
+<tr><td class="num">0.6</td><td class="num">50</td><td class="num">+19.0</td><td class="num">2528</td><td class="num">186</td><td>定格超過。脚が下へ逃げる</td></tr>
+<tr><td class="num">0.4</td><td class="num">31</td><td class="num">+9.2</td><td class="num">1187</td><td class="num">87</td><td>定格の内側</td></tr>
+<tr><td class="num">0.4</td><td class="num">35</td><td class="num">+13.2</td><td class="num">1719</td><td class="num">126</td><td>定格超過。脚が下へ逃げる</td></tr>
+<tr><td class="num">0.4</td><td class="num">39</td><td class="num">+17.2</td><td class="num">2268</td><td class="num">166</td><td>定格超過。脚が下へ逃げる</td></tr>
+<tr><td class="num">0.4</td><td class="num">45</td><td class="num">+23.2</td><td class="num">3141</td><td class="num">230</td><td>定格超過。脚が下へ逃げる</td></tr>
+<tr><td class="num">0.4</td><td class="num">50</td><td class="num">+28.2</td><td class="num">3929</td><td class="num">288</td><td>定格超過。脚が下へ逃げる</td></tr>
+</table>
+<p>サーボだけで支える方式では、この表の大きい側は支えきれず、脚が下へ逃げます(シミュレーションでも股サーボは蹴りの間 1.36 N·m で頭打ち)。固いストッパならサーボは 0.02 N·m で済みますが、その代わり<b>力がストッパとガイドパイプに入ります</b>。大きさは C5 の (4)(5) で計算します。</p>
+
+<h2 id="c4">C4. ラッチの保持、解除、トリガ</h2>
+<p>rev.2 のラッチは、ラッチ軸のベアリング(外径 8 mm)が、爪に接着した鋼ナットの平らな面に載る形です(04 の図5-1)。支点はナットの面から 13.5 mm 上、ベアリングの中心から 9.5 mm 上にあります。</p>
+<h3>(1) 保持トルクと解除トルク(CAD の検算)</h3>
+<p>保持トルクは F·e。解除に要るトルクは F·(e + μ·r<sub>p</sub> + f) + 戻しばね 10 N·mm です。r<sub>p</sub> = 1.5 mm は支点ピンの半径、f = 0.05 mm は転がり抵抗を腕の長さに直した値、戻しばねは仮定値です(CAD と同じ式)。</p>
+<table class="w">
+<tr><th class="num">μ</th><th class="num">床: 解除トルク N·mm</th><th class="num">クランクピンの力 N</th><th class="num">S1 のトルク N·mm</th><th class="num">S1 の余裕(倍)</th><th class="num">壁: 解除トルク N·mm</th><th class="num">棒の力 N</th><th class="num">ノーズの力 N(戻しばね 1.5 N 込み)</th></tr>
+<tr><td class="num">0.10</td><td class="num">167</td><td class="num">10.8</td><td class="num">65</td><td class="num">21.0</td><td class="num">64</td><td class="num">4.0</td><td class="num">5.5</td></tr>
+<tr><td class="num">0.20</td><td class="num">184</td><td class="num">11.9</td><td class="num">71</td><td class="num">19.1</td><td class="num">75</td><td class="num">4.6</td><td class="num">6.1</td></tr>
+<tr><td class="num">0.30</td><td class="num">201</td><td class="num">13.0</td><td class="num">78</td><td class="num">17.5</td><td class="num">85</td><td class="num">5.3</td><td class="num">6.8</td></tr>
+<tr><td class="num">0.40</td><td class="num">218</td><td class="num">14.1</td><td class="num">84</td><td class="num">16.1</td><td class="num">95</td><td class="num">5.9</td><td class="num">7.4</td></tr>
+</table>
+<p>μ = 0.20 で、ノーズの力 6.1 N、S1 のトルク 71 N·mm、クランクピンの力 11.9 N。CAD の記載(6.1 N、71 N·mm、11.9 N)と一致しました。μ が 0.40 でもノーズの力は 7.4 N です。</p>
+<h3>(2) 解除角と行程 — CAD の値を再現できなかった点</h3>
+<figure>
+<svg viewBox="0 0 980 340" xmlns="http://www.w3.org/2000/svg">
+<text x="20" y="26" class="h">図C4-1 爪を回したときの当たり点の動き(壁脚、14 px = 1 mm)</text>
+<text x="60" y="56" class="b">(a) 掛かった状態</text>
+<line x1="291.6" y1="279" x2="336.1" y2="279" stroke="#555" stroke-width="6"/>
+<line x1="300" y1="90" x2="300" y2="279" stroke="#a33" stroke-width="1.5" stroke-dasharray="5 3"/>
+<circle cx="308.4" cy="223" r="56" fill="#e3e5ea" stroke="#333" stroke-width="1.5"/>
+<circle cx="308.4" cy="223" r="3" fill="#333"/>
+<circle cx="300" cy="90" r="9" fill="#5fd0d8" stroke="#333"/>
+<line x1="308.4" y1="223" x2="308.4" y2="279" stroke="#c0392b" stroke-width="1.5"/>
+<text x="318" y="86">支点</text>
+<text x="380" y="150">支点 → ベアリング中心 9.5 mm</text>
+<text x="380" y="172">支点 → ナットの面 13.5 mm</text>
+<text x="380" y="228">ベアリング(半径 4 mm)</text>
+<line x1="376" y1="224" x2="366" y2="224" stroke="#777"/>
+<text x="380" y="284">ナットの面(太線)</text>
+<text x="60" y="300" class="r">つま先まで 1.2 mm</text>
+<line x1="200" y1="296" x2="290" y2="282" stroke="#c0392b"/>
+<text x="60" y="130" class="s">ベアリングは脚のガイドで</text>
+<text x="60" y="148" class="s">左右には動けない</text>
+<text x="560" y="56" class="b">(b) 7.2° 回したところ(外れる瞬間)</text>
+<line x1="715.5" y1="278.6" x2="759.6" y2="273" stroke="#555" stroke-width="6"/>
+<line x1="700" y1="90" x2="723.8" y2="277.5" stroke="#a33" stroke-width="1.5" stroke-dasharray="5 3"/>
+<circle cx="708.4" cy="223" r="56" fill="#e3e5ea" stroke="#333" stroke-width="1.5"/>
+<circle cx="708.4" cy="223" r="3" fill="#333"/>
+<circle cx="700" cy="90" r="9" fill="#5fd0d8" stroke="#333"/>
+<line x1="708.4" y1="223" x2="715.5" y2="278.6" stroke="#c0392b" stroke-width="1.5"/>
+<circle cx="715.5" cy="278.6" r="4" fill="#c0392b"/>
+<text x="790" y="150">面が支点まわりに回ると、</text>
+<text x="790" y="172">当たり点は面の上を</text>
+<text x="790" y="194">9.5 mm × 角度 だけ動く</text>
+<text x="790" y="250" class="r">当たり点がつま先(赤丸)</text>
+<text x="790" y="272" class="r">に来たら外れる</text>
+<text x="440" y="322" class="s">1.2 mm ÷ 9.5 mm = 0.126 rad = 7.2°(CAD は 1.2 ÷ 13.5 = 5.1° としている)</text>
+</svg>
+<figcaption>図C4-1 ベアリングは脚のガイドで左右に動けないので、爪が回るとナットの面がベアリングの下を滑って(転がって)いきます。当たり点は「ベアリングの中心の真下」にあり、面の上を動く量は 支点からベアリング中心までの距離 9.5 mm × 回転角 です。面そのものは 13.5 mm × 回転角 だけ動きますが、面が傾く分だけ当たり点も同じ向きに 4 mm × 回転角 ずれるので、差し引き 9.5 mm 分になります。</figcaption>
+</figure>
+<p>CAD(params.py の SEAR_REL_DEG)は解除角を 掛かり代 ÷ 13.5 mm で計算しています。これは rev.1 の「ピンが面を滑る」形の式で、ころを載せた rev.2 では上の図のとおり 9.5 mm で割るのが正しいと考えます。この違いで、必要な行程が次のように変わります。</p>
+<table>
+<tr><th>項目</th><th class="num">CAD の記載</th><th class="num">本書(幾何で外れる角)</th><th class="num">本書(ばね力が自分で爪を開き始める角)</th><th>備考</th></tr>
+<tr><td>壁脚の解除角</td><td class="num">5.1°</td><td class="num">7.2°</td><td class="num">6.6°</td><td>掛かり代 1.2 mm</td></tr>
+<tr><td>ノーズの必要行程(すきま 0.6 mm 込み)</td><td class="num">2.03 mm</td><td class="num">2.64 mm</td><td class="num">2.46 mm</td><td>てこ 16.1 mm × tan(解除角)+ 0.6</td></tr>
+<tr><td>ノーズの行程の余裕(突出 4 mm)</td><td class="num">1.97 mm</td><td class="num"><b>1.36 mm</b></td><td class="num">1.54 mm</td><td>目標 1 mm 以上。満たすが CAD の記載より小さい</td></tr>
+<tr><td>床脚の解除角</td><td class="num">7.6°</td><td class="num">10.9°</td><td class="num">9.8°</td><td>掛かり代 1.8 mm</td></tr>
+<tr><td>クランクピンの必要行程(すきま 0.5 mm 込み)</td><td class="num">2.57 mm</td><td class="num">3.47 mm</td><td class="num">3.17 mm</td><td>てこ 15.46 mm</td></tr>
+<tr><td>クランクピンの行程の余裕(行程 4.10 mm)</td><td class="num">1.53 mm</td><td class="num"><b>0.64 mm</b></td><td class="num">0.94 mm</td><td>目標 1 mm 以上。<span class="st-ng">不足</span></td></tr>
+</table>
+<p>「ばね力が自分で爪を開き始める角」について。爪が θ 回ると面が傾くので、ばね力が爪を閉じるトルクは F·(e − 9.5·tan θ) に減ります。壁脚では θ = 3.6°、床脚では 7.2° でゼロになり、それより先は摩擦と戻しばねだけが爪を止めています(μ = 0.20 の仮定で、壁 6.6°、床 9.8° から先は自分で開く)。摩擦が仮定より大きければ幾何の角まで押す必要があるので、設計の判定には幾何の角を使いました。</p>
+<div class="danger"><b>S1 のクランクピンは行程が足りません。</b>余裕は 0.64 mm(摩擦が仮定どおりなら 0.94 mm)で、目標の 1 mm を下回ります。CAD の自己検査は「余裕 1 mm 以上」を合格としていますが、解除角を 7.6° で計算しているためです。ホーンの振り角を −20° → +24°(合計 44°)にすれば 1 mm の余裕になります。その角度でクランクピンがほかの部品に当たらないかは、CAD で確認が要ります。</div>
+<div class="note"><b>rev.2.2 での対応。</b>CAD は解除角を 9.5 mm の腕で計算し直し(壁 7.2°・床 10.9°、本書と一致)、ホーンの振りを −20° → +30°(合計 50°)に広げました。行程は 6 × (sin 20° + sin 30°) = 5.05 mm、必要 3.47 mm に対し<b>余裕 1.58 mm</b>(CAD 1.59 mm)で、目標 1 mm を満たします。干渉は CAD の掃引(ノーズ全押し、爪全開の 9 位置)で 0 件。ピンが下死点を越えると横の動きは戻り始めますが、+30° でもまだ尾を押す側にあります。<span class="st-ok">解決(計算上)</span></div>
+<h3>(3) 偏心 e の誤差の影響(壁脚)</h3>
+<p>e は支点穴の位置で決まります。穴が 0.15 mm、0.3 mm ずれた場合です。床発射の衝撃で爪にかかる慣性トルクは最大 7.5 N·mm((4) で計算)で、これに対する保持トルクの比を「衝撃への余裕」としました。</p>
+<table class="w">
+<tr><th class="num">e mm</th><th class="num">保持トルク F·e N·mm</th><th class="num">衝撃への余裕(摩擦なし)</th><th class="num">同(戻しばね 10 N·mm 込み)</th><th class="num">ノーズの力 N</th><th class="num">解除角 °</th><th class="num">ノーズの必要行程 mm</th><th class="num">行程の余裕 mm</th></tr>
+<tr><td class="num">0.30</td><td class="num">20.4</td><td class="num">2.7</td><td class="num">4.0</td><td class="num">4.9</td><td class="num">5.4</td><td class="num">2.13</td><td class="num">1.87</td></tr>
+<tr><td class="num">0.45</td><td class="num">30.6</td><td class="num">4.1</td><td class="num">5.4</td><td class="num">5.5</td><td class="num">6.3</td><td class="num">2.38</td><td class="num">1.62</td></tr>
+<tr><td class="num">0.60</td><td class="num">40.8</td><td class="num">5.4</td><td class="num">6.7</td><td class="num">6.1</td><td class="num">7.2</td><td class="num">2.64</td><td class="num">1.36</td></tr>
+<tr><td class="num">0.75</td><td class="num">51.0</td><td class="num">6.8</td><td class="num">8.1</td><td class="num">6.8</td><td class="num">8.1</td><td class="num">2.90</td><td class="num">1.10</td></tr>
+<tr><td class="num">0.90</td><td class="num">61.2</td><td class="num">8.1</td><td class="num">9.4</td><td class="num">7.4</td><td class="num">9.0</td><td class="num">3.16</td><td class="num">0.84</td></tr>
+</table>
+<p>e が大きく刷れると行程の余裕が減り(+0.3 mm で 0.84 mm、目標 1 mm を下回る)、小さく刷れると衝撃への余裕が減ります(2.7 倍)。<b>e = 0.6 mm に対して穴位置の誤差 ±0.15 mm 以内</b>が、両方を満たす目安です。</p>
+<h3>(4) 床発射の衝撃で壁脚の爪が開かないか</h3>
+<p>床発射の加速度は 112.2 N ÷ (432.9 − 46.7) g = 291 m/s²(29.6 g。rev.2.1 の質量。rev.2.2 の 438.5 g では 286 m/s²で、結論は同じ)。爪とナットは合わせて 2.54 g で、重心は支点から (7.4, -7.1) mm、距離 10.2 mm です(mass_items_A.csv の床脚の爪・ナット・支点ピンの座標から計算。CAD の記載 (+7.4, −7.1) と一致)。慣性力が支点まわりに作るトルクは、向きが最悪でも 2.54×10⁻³ × 291 × 10.2 = 7.5 N·mm です。保持トルク 40.8 N·mm に対して 5.4 倍で、CAD の「5 倍」と一致しました(CAD は狙い角ごとの向きで計算し、実際には閉じる向きに最大 7.5 N·mm としています)。</p>
+<p>床脚が伸び切って止まるときは逆向きの衝撃が来ます。床脚 46.7 g が相対速度 3.41 m/s から 1 mm で止まると仮定すると、胴体の加速度は約 72 g(粗い見積り。CAD は 75 g)。このとき爪の慣性トルクは 18.2 N·mm(保持の 1/2.2)、トリガ棒とノーズ(4.6 g)が爪へ向かう力は 1.9 N(ノーズの力 6.1 N の約 1/3)です。止まる距離が半分ならどちらも 2 倍になるので、余裕は大きくありません。</p>
+<h3>(5) ベアリングとナットの接触、ナットの接着</h3>
+<p>鋼の円筒(半径 4 mm)と鋼の平面の線接触として、ヘルツの式 p₀ = √(q·E*/(π·R))、E* = E/(2(1−ν²)) で計算しました(q は幅あたりの荷重)。当たり幅はナットの厚さ 2.4 mm と、面取りを引いた 2.0 mm の 2 通りです。</p>
+<table>
+<tr><th>脚</th><th class="num">当たり幅 mm</th><th class="num">最大接触圧 MPa</th><th class="num">接触の幅 mm</th><th class="num">降伏開始に対する比(耐力 245 MPa)</th><th class="num">同(耐力 320 MPa)</th></tr>
+<tr><td>床 112.2 N</td><td class="num">2.4</td><td class="num">649</td><td class="num">0.09</td><td class="num">0.63</td><td class="num">0.82</td></tr>
+<tr><td>床 112.2 N</td><td class="num">2.0</td><td class="num">711</td><td class="num">0.10</td><td class="num">0.58</td><td class="num">0.75</td></tr>
+<tr><td>壁 68.0 N</td><td class="num">2.4</td><td class="num">505</td><td class="num">0.07</td><td class="num">0.81</td><td class="num">1.06</td></tr>
+<tr><td>壁 68.0 N</td><td class="num">2.0</td><td class="num">553</td><td class="num">0.08</td><td class="num">0.74</td><td class="num">0.97</td></tr>
+</table>
+<p>CAD の記載(床 649、壁 505 MPa)と一致しました。線接触では、最大接触圧が耐力の約 1.67 倍を超えると表面の下で降伏が始まります。耐力 245 MPa の軟鋼ナットだと、床脚は降伏開始の 1.6 倍の圧力になり、<b>最初の数回の仕込みで小さな圧痕が付く</b>見込みです。すぐに壊れるものではありませんが、圧痕は e と掛かり代を変えるので、試射のたびに面を見てください。ベアリング側は、693ZZ の静定格荷重 約 200 N(未確認)に対して床 112 N で、余裕は 1.8 です。</p>
+<p>ナットの座(PETG)の面圧は 床 14.7 / 壁 8.9 MPa(CAD と一致)。ナットは六角穴からつま先の側へ 1.6 mm はみ出しており、その向きには接着だけで保持されます。ベアリングが転がっていればナットを横へ押す力は 1.4 N 程度ですが、ベアリングが固着して滑る(鋼どうしの μ を 0.2 と仮定)と 22 N になります。奥の面(21 mm²)だけで受けるとせん断 1.05 MPa、樹脂への接着の強さを 2 MPa(一般値・要確認)とすると余裕は 1.9 です。接着面の脱脂と、引きはがしの試験が必要です。</p>
+<h3>(6) トリガに要る仕事と壁向きの速度</h3>
+<p>ノーズを 6.1 N で 2.64 mm 押す仕事は 16 mJ(上限の見積り)。0.43 kg の機体なら、壁向きの速度 0.27 m/s 以上で足ります(機体が回る分を無視)。シミュレーションは、回転と上向きの速度も入れて 0.23〜0.41 m/s が下限で、公称の到達速度 1.03 m/s に対して 2.5 倍以上としています。シミュレーションの行程は CAD の 2.03 mm です。行程を本書の 2.64 mm にすると仕事は 1.30 倍、速度の下限は √ で 1.14 倍(0.41 → 0.47 m/s)ですが、余裕は 2.2 倍あり、公称の条件では問題になりません(行程 2.64 mm で本書が回した公称の計算でも作動し、頂点は変わりませんでした)。</p>
+
+<h2 id="c5">C5. 各部の応力</h2>
+<h3>(1) ラッチまわり(CAD の検算)</h3>
+<p>ばねの最大荷重(床 112.2 N、壁 68.0 N)が静かにかかるとした値です。印刷物は、強さの一般値に充填の係数 0.8 を掛けて比べました。</p>
+<table class="w">
+<tr><th>箇所</th><th class="num">床 MPa</th><th class="num">壁 MPa</th><th>比べる強さ MPa</th><th class="num">余裕(床)</th><th class="num">余裕(壁)</th></tr>
+<tr><td>舌の正味断面(二股 2×3.5×4 = 35 mm²)の引張。床足は層間方向</td><td class="num">3.2</td><td class="num">1.9</td><td>層間 15×0.8</td><td class="num">3.7</td><td class="num">6.2</td></tr>
+<tr><td>舌の穴の面圧(2×φ3×3.5)</td><td class="num">5.3</td><td class="num">3.2</td><td>45×0.8</td><td class="num">6.7</td><td class="num">11.1</td></tr>
+<tr><td>舌の穴上のせん断抜け(56 mm²)</td><td class="num">2.0</td><td class="num">1.2</td><td>層間せん断 7.5×0.8</td><td class="num">3.0</td><td class="num">4.9</td></tr>
+<tr><td>シアの首(幅 8.2 × 厚 4.6)引張+曲げ</td><td class="num">23.2</td><td class="num">14.1</td><td>45×0.8</td><td class="num">1.6</td><td class="num">2.6</td></tr>
+<tr><td>シアのつま先(ナットの下、高さ 5.4)の曲げ</td><td class="num">17.6</td><td class="num">10.7</td><td>45×0.8</td><td class="num">2.0</td><td class="num">3.4</td></tr>
+<tr><td>ナットの座面(PETG、7.6 mm²)の面圧</td><td class="num">14.7</td><td class="num">8.9</td><td>45×0.8</td><td class="num">2.4</td><td class="num">4.0</td></tr>
+<tr><td>シアの支点穴の面圧(φ3×4.6)</td><td class="num">8.1</td><td class="num">4.9</td><td>45×0.8</td><td class="num">4.4</td><td class="num">7.3</td></tr>
+<tr><td>支点ピンの受け(床: 胴体 4 mm 座×2、壁: 頬 2 mm×2)</td><td class="num">4.7</td><td class="num">5.7</td><td>45×0.8</td><td class="num">7.7</td><td class="num">6.4</td></tr>
+<tr><td>ラッチ軸 φ3 の曲げ(二股の間 5.5 mm、中央荷重)</td><td class="num">58.2</td><td class="num">35.3</td><td>S45C 345</td><td class="num">5.9</td><td class="num">9.8</td></tr>
+<tr><td>支点ピン φ3 の曲げ(受けの間 16 mm、単純支持)</td><td class="num">169.3</td><td class="num">102.6</td><td>S45C 345</td><td class="num">2.0</td><td class="num">3.4</td></tr>
+</table>
+<p>CAD の設計メモ 4 章の値(舌 3.2 / 1.9、首 23 / 14、つま先 18 / 11、ナット座 14.7 / 8.9、ラッチ軸 58 / 35、支点ピン 169 / 103 MPa)は、すべて再現できました。支点ピンは S45C の平行ピンが前提です。SUS304 の丸棒で代用すると、床脚の余裕は 1.21 に下がります。</p>
+<h3>(2) 床脚のガイドピン(舌のずれ 13 mm による曲げ)</h3>
+<figure>
+<svg viewBox="0 0 960 400" xmlns="http://www.w3.org/2000/svg">
+<defs>
+<marker id="c5r" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0,0 L10,4 L0,8 z" fill="#c0392b"/></marker>
+<marker id="c5b" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0,0 L10,4 L0,8 z" fill="#1f6fb5"/></marker>
+</defs>
+<text x="20" y="26" class="h">図C5-1 仕込み中に床足とピンにかかる力(前後方向の断面)</text>
+<rect x="250" y="60" width="90" height="130" fill="#f3a93c" opacity="0.45" stroke="#b87a1c"/>
+<text x="110" y="84">胴体(ガイド筒)</text>
+<rect x="287" y="50" width="16" height="290" fill="#b8bac0" stroke="#333"/>
+<rect x="275" y="72" width="40" height="20" fill="#f2e2a0" stroke="#333"/>
+<rect x="275" y="164" width="40" height="20" fill="#f2e2a0" stroke="#333"/>
+<rect x="210" y="340" width="280" height="16" fill="#1fa97a" stroke="#333"/>
+<rect x="408" y="140" width="26" height="200" fill="#1fa97a" opacity="0.85" stroke="#333"/>
+<circle cx="421" cy="152" r="9" fill="#e5c21a" stroke="#333"/>
+<line x1="421" y1="136" x2="421" y2="76" stroke="#c0392b" stroke-width="4" marker-end="url(#c5r)"/>
+<text x="436" y="84" class="r b">ラッチが引き留める力 112.2 N</text>
+<line x1="270" y1="276" x2="270" y2="334" stroke="#c0392b" stroke-width="4" marker-end="url(#c5r)"/>
+<text x="40" y="290" class="r b">ばねが足を押す力</text>
+<text x="40" y="308" class="s">3 本の合計 112.2 N</text>
+<line x1="200" y1="82" x2="268" y2="82" stroke="#1f6fb5" stroke-width="3.5" marker-end="url(#c5b)"/>
+<line x1="392" y1="174" x2="322" y2="174" stroke="#1f6fb5" stroke-width="3.5" marker-end="url(#c5b)"/>
+<text x="40" y="130" class="bl b">ブッシュの横力</text>
+<text x="40" y="148" class="s">上下の偶力で合計 52 N</text>
+<text x="40" y="166" class="s">(1 か所 17 N)</text>
+<line x1="295" y1="376" x2="421" y2="376" stroke="#333"/><line x1="295" y1="360" x2="295" y2="382" stroke="#333"/><line x1="421" y1="360" x2="421" y2="382" stroke="#333"/>
+<text x="334" y="394">13 mm</text>
+<text x="560" y="150">モーメント</text>
+<text x="560" y="172">112.2 N × 13 mm = 1459 N·mm</text>
+<text x="560" y="206">ピン 1 本(3 本で均等): 113 MPa</text>
+<text x="560" y="228">中央の 1 本だけが受ける: 340 MPa</text>
+<text x="560" y="250">SUS304 の耐力: 205 MPa(一般値)</text>
+</svg>
+<figcaption>図C5-1 ばねは足の中央を押し下げ、ラッチは 13 mm 前にずれた舌を引き留めます。この食い違いのモーメント 1459 N·mm を、ガイドピンと上下のブッシュ(中心間 28 mm)が受けます。</figcaption>
+</figure>
+<p>パイプ φ4×t0.5 の断面係数は 4.30 mm³。3 本が均等に受ければ 113 MPa(余裕 1.81、CAD と一致)ですが、中央の 1 本だけなら 340 MPa で耐力を超えます。床足の板は 2 mm と薄く、実際はこの間です。床脚の偏心 e は、パイプのたわみで約 0.5 mm 減って 0.74 mm になります(CAD が e を 1.2 mm と大きくした理由で、保持は 83 N·mm 残ります)。</p>
+<h3>(3) 壁脚の片当たり(左右どちらかの端から当たる)</h3>
+<p>ゴムの幅を 30 mm に絞ったので、力の作用点は脚の軸から左右に最大 15 mm です。68 N × 15 mm = 1020 N·mm を 2 本で受けます。rev.2 のパイプ(断面係数 4.30 mm³)では 119 MPa で、CAD の 119 MPa と一致しました。rev.2.1 の中実丸棒(6.28 mm³)では <b>81 MPa</b> です。rev.1(幅 100 mm)は 396 MPa でした。</p>
+<h3>(4) 壁を蹴るとき脚を折るモーメント — 壁脚のガイドピン(これまでのどのシートにも無かった荷重)</h3>
+<div class="danger"><b>前回までの計算書も、rev.2 の CAD の計算(119 MPa)も、この荷重を見落としていました。</b>「壁の反力は脚の軸に沿う」と考えていたためです。実際の反力は水平から約 14° で、脚の角度 39〜46° より寝ています。その差が、脚を股から下向きに折ろうとします。</div>
+<h4>自由体図 — 足と突き出したピンを切り出す</h4>
+<figure>
+<svg viewBox="0 0 960 470" xmlns="http://www.w3.org/2000/svg">
+<defs>
+<marker id="k1" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0,0 L10,4 L0,8 z" fill="#c0392b"/></marker>
+<marker id="k2" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0,0 L10,4 L0,8 z" fill="#1f6fb5"/></marker>
+</defs>
+<text x="20" y="26" class="h">図C5-2 壁脚の自由体図(蹴り始めの約 10 ms 後、α ≈ 41°)</text>
+<rect x="640" y="50" width="16" height="400" fill="#d9cfbf" stroke="#8a7f6c"/>
+<text x="664" y="70">壁</text>
+<line x1="246" y1="80" x2="397" y2="211" stroke="#2f7fe0" stroke-width="30" opacity="0.5"/>
+<line x1="390" y1="205" x2="504" y2="304" stroke="#2f7fe0" stroke-width="15" opacity="0.6"/>
+<line x1="378" y1="195" x2="630" y2="414" stroke="#8d929c" stroke-width="7"/>
+<rect x="622" y="388" width="16" height="50" fill="#111"/>
+<circle cx="246" cy="80" r="9" fill="#fff" stroke="#333" stroke-width="2"/>
+<text x="150" y="70">股の軸</text>
+<path d="M 206 120 A 56 56 0 0 0 262 134" fill="none" stroke="#1f6fb5" stroke-width="4" marker-end="url(#k2)"/>
+<text x="30" y="160" class="bl b">M = ストッパ + S2</text>
+<text x="30" y="178" class="s">脚を上向きに押し返すモーメント</text>
+<line x1="470" y1="332" x2="524" y2="270" stroke="#c0392b" stroke-width="1.5" stroke-dasharray="5 3"/>
+<text x="290" y="342" class="r">切り口: 下のブッシュ</text>
+<text x="290" y="360" class="s">曲げが最大になる所</text>
+<line x1="430" y1="338" x2="468" y2="334" stroke="#c0392b"/>
+<text x="150" y="262">ばねの中へ伸ばした筒</text>
+<line x1="298" y1="258" x2="430" y2="244" stroke="#777"/>
+<line x1="622" y1="414" x2="498" y2="414" stroke="#c0392b" stroke-width="4" marker-end="url(#k1)"/>
+<text x="396" y="436" class="r b">N(壁が押す)</text>
+<line x1="622" y1="414" x2="622" y2="356" stroke="#c0392b" stroke-width="4" marker-end="url(#k1)"/>
+<text x="664" y="372" class="r b">T(摩擦、上向き)</text>
+<line x1="572" y1="360" x2="566" y2="300" stroke="#777"/>
+<text x="520" y="290">ガイドピン 2 本</text>
+<text x="690" y="130">脚に直角な力(横力)</text>
+<text x="690" y="154" class="b">F = N sin α − T cos α</text>
+<text x="690" y="186">股まわりのつり合い(軽い脚)</text>
+<text x="690" y="210" class="b">F × L = M</text>
+<text x="690" y="242">切り口の曲げ(2 本で分ける)</text>
+<text x="690" y="266" class="b">M曲げ = F × (L − 79 mm)</text>
+<text x="690" y="298" class="s">L: 股 → ゴム面</text>
+<text x="690" y="316" class="s">仕込み 108 mm、伸び切り 143 mm</text>
+</svg>
+<figcaption>図C5-2 足に働く力は、壁が直角に押す N と摩擦 T だけです。合力が脚の軸に沿うには T/N = tan α(41° で 0.87)が要りますが、実際の T/N は 0.2〜0.4 しかありません。余った横力 F が脚を下へ折ろうとし、股のストッパと S2 がモーメント M で支えます。その間で、ブッシュから突き出たピンが曲がります。</figcaption>
+</figure>
+<h4>横力の検算 — 壁の側と股の側の 2 通り</h4>
+<p>sim/model.py の写しに、KRS_FACTS §14 と同じ「たわむストッパ」を入れて回し、横からの曲げが最大になる瞬間の値を取り出しました(基準条件: 傾き 19°、壁 290 mm、20°。S2 の保持ゲイン 15 N·m/rad)。</p>
+<table>
+<tr><th>ストッパのばね定数 N·m/rad</th><th class="num">N [N]</th><th class="num">T [N]</th><th class="num">α °</th><th class="num">壁の側から F = N sin α − T cos α</th><th class="num">M(ストッパ+S2)N·m</th><th class="num">L mm</th><th class="num">股の側から F = M/L</th></tr>
+<tr><td>15</td><td class="num">49</td><td class="num">18</td><td class="num">44</td><td class="num">21.0</td><td class="num">2.80</td><td class="num">118</td><td class="num">23.8</td></tr>
+<tr><td>20</td><td class="num">52</td><td class="num">18</td><td class="num">44</td><td class="num">22.4</td><td class="num">2.94</td><td class="num">116</td><td class="num">25.3</td></tr>
+<tr><td>40</td><td class="num">59</td><td class="num">18</td><td class="num">42</td><td class="num">26.7</td><td class="num">3.41</td><td class="num">114</td><td class="num">30.0</td></tr>
+<tr><td>80</td><td class="num">67</td><td class="num">15</td><td class="num">41</td><td class="num">32.7</td><td class="num">3.92</td><td class="num">112</td><td class="num">34.9</td></tr>
+</table>
+<p>2 つの F は 13 % 以内で合いました。差は、式で省いた脚の慣性の分です。以下は大きい方(股の側)を使います。</p>
+<div class="warn"><b>最終シミュレーションでの注意(要再確認)。</b>この表は「股のモーメントが最大の瞬間」の横力(27〜35 N)です。最終シミュレーション(438.5 g)は、足先の横力の最大を <b>102 N</b> と出しました(壁に当たった直後の短い山と考えられる)。CAD 2d 章の設計横力 49.8 N の約 2 倍で、下のピンの曲げの表はこの山を含んでいません。詳しくは <a href="#simcheck">12b</a>。</div>
+<h4>ピンの曲げ — rev.2 のままと rev.2.1</h4>
+<p>rev.2 のまま(φ4×t0.5 のパイプ、下のブッシュは股から 39 mm)では、設計範囲(15〜80)のどのばね定数でも耐力 205 MPa を超えました。rev.2.1 は、(a) 壁脚だけ中実の SUS304 丸棒 φ4 に替え、(b) ばねの中へ筒を 39 mm 伸ばして下のブッシュを股から 79 mm まで前に出し、突き出しの腕を短くしています。</p>
+<table class="w">
+<tr><th>ストッパのばね定数 N·m/rad</th><th class="num">頂点 mm(rev.2 のシミュレーション、垂直跳び 636)</th><th class="num">ストッパの最大 N·m</th><th class="num">S2 の最大 N·m</th><th class="num">rev.2 のまま MPa</th><th class="num">合計 N·m(rev.2.1 で最大の瞬間)</th><th class="num">そのときの L mm</th><th class="num">横力 F N</th><th class="num">rev.2.1 の曲げ MPa</th><th class="num">余裕(耐力 205)</th></tr>
+<tr><td>ストッパなし(S2 だけ)</td><td class="num">700</td><td class="num">0.0</td><td class="num">1.4</td><td class="num">115</td><td class="num">1.4</td><td class="num">143</td><td class="num">10</td><td class="num">48</td><td class="num">4.2</td></tr>
+<tr><td>10</td><td class="num">690</td><td class="num">1.3</td><td class="num">1.4</td><td class="num">204</td><td class="num">2.4</td><td class="num">128</td><td class="num">19</td><td class="num">73</td><td class="num">2.8</td></tr>
+<tr><td>15</td><td class="num">688</td><td class="num">1.6</td><td class="num">1.3</td><td class="num">219</td><td class="num">2.7</td><td class="num">121</td><td class="num">22</td><td class="num">75</td><td class="num">2.7</td></tr>
+<tr><td>20</td><td class="num">687</td><td class="num">1.8</td><td class="num">1.2</td><td class="num">228</td><td class="num">2.9</td><td class="num">119</td><td class="num">24</td><td class="num">76</td><td class="num">2.7</td></tr>
+<tr><td>40</td><td class="num">692</td><td class="num">2.5</td><td class="num">0.9</td><td class="num">260</td><td class="num">3.4</td><td class="num">114</td><td class="num">29</td><td class="num">83</td><td class="num">2.5</td></tr>
+<tr><td>80</td><td class="num">701</td><td class="num">3.3</td><td class="num">0.6</td><td class="num">298</td><td class="num">3.9</td><td class="num">113</td><td class="num">35</td><td class="num">93</td><td class="num">2.2</td></tr>
+<tr><td>120</td><td class="num">708</td><td class="num">3.7</td><td class="num">0.5</td><td class="num">323</td><td class="num">4.3</td><td class="num">112</td><td class="num">38</td><td class="num">100</td><td class="num">2.1</td></tr>
+<tr><td>200</td><td class="num">712</td><td class="num">4.3</td><td class="num">0.4</td><td class="num">353</td><td class="num">4.7</td><td class="num">111</td><td class="num">42</td><td class="num">108</td><td class="num">1.9</td></tr>
+</table>
+<p>頂点とストッパのモーメントは KRS_FACTS §14 の表と一致しました。設計範囲(15〜80)で、rev.2 のままなら 219〜298 MPa、<b>rev.2.1 なら 75〜93 MPa(余裕 2 以上)</b>です。対策は効いています。</p>
+<p>次に、設計モーメント 4 N·m と S2 の停動トルク 1.36 N·m が同時に、片当たりも重なってかかるという、いちばん不利な置き方です(CAD の 2d 章と同じ条件)。</p>
+<table class="w">
+<tr><th>脚の長さ</th><th class="num">股 → ゴム面 mm</th><th class="num">横力 N</th><th class="num">腕 mm(rev.2)</th><th class="num">rev.2 のまま MPa</th><th class="num">腕 mm(rev.2.1)</th><th class="num">前出しだけ(パイプ)MPa</th><th class="num">rev.2.1 MPa</th><th class="num">片当たりも重ねて MPa</th><th class="num">余裕</th><th class="num">ブッシュの反力 下/上 N(1 本)</th><th class="num">摩擦 N(μ 0.15)</th></tr>
+<tr><td>仕込みの長さ</td><td class="num">107.8</td><td class="num">49.8</td><td class="num">68.8</td><td class="num">398</td><td class="num">28.8</td><td class="num">167</td><td class="num">114</td><td class="num">140</td><td class="num">1.47</td><td class="num">36 / 11</td><td class="num">14</td></tr><tr><td>伸び切りの長さ</td><td class="num">142.8</td><td class="num">37.6</td><td class="num">103.8</td><td class="num">454</td><td class="num">63.8</td><td class="num">279</td><td class="num">191</td><td class="num">192</td><td class="num">1.07</td><td class="num">37 / 18</td><td class="num">16</td></tr>
+</table>
+<p>最大は 192 MPa、余裕 1.07 です。CAD の 2d 章(192 MPa、余裕 1.07)と一致しました。伸び切りまで満額のモーメントが続くという上限の置き方なので、上の時刻歴(93 MPa)との間に実際の値があると見ています。丸棒が SUS304 の冷間引抜き材なら耐力は 205 MPa より高いのが普通ですが、調査表の品物の強さは未確認です。</p>
+<p><b>残る心配は摩擦です。</b>横力を受けたままピンが滑るので、μ = 0.15(仮定)で伸び切り間際に 16 N の摩擦が出ます。そのときのばね力は 20 N しかないので、脚が伸び切る手前で止まる可能性があります。シミュレーションの効率 70 % にこの摩擦は入っていません。前に出した筒の付け根の曲げは 24 MPa(許容 36 MPa)です。</p>
+<div class="note"><b>rev.2.2 での対応。</b>壁脚ピンを焼入れシャフト(SUJ2 φ4×138)に替えました。断面と腕は同じなので応力は 192 MPa のままで、許容 500 MPa(仮定)に対し<b>余裕 2.60</b>です(本書の計算でも 500 ÷ 192 = 2.60)。注意: リニアシャフトは表面だけ焼きが入っていることが多く(φ4 で硬化層 0.5 mm 以上と書く販売元がある)、曲げの最大応力は表面に出るので仮定は不利側ではありません。ただし焼入れ鋼は曲がる前に折れることがあり、折れたピンは飛ぶので、試射は保護めがねで。摩擦(伸び切り間際 16 N)の心配は残ります。<span class="st-ok">余裕は解決</span>、<span class="st-un">摩擦は試験で確認</span></div>
+<h3>(5) 股のたわむストッパ(rev.2.1、本書で追加)</h3>
+<p>横棒は φ4×t0.5 のパイプ 84 mm で、胴体の左右の板(間隔 73 mm)の穴に差します。壁脚ハウジングの背板の左右 2 か所に貼ったゴム(t4 を 2 枚重ね、12×15.5 mm)が、股から 27 mm のところで横棒に載ります。力は「股のモーメント ÷ 27 mm」です。</p>
+<table class="w">
+<tr><th>場面</th><th class="num">ストッパのモーメント N·m</th><th class="num">横棒の力 N</th><th class="num">横棒の曲げ MPa</th><th class="num">余裕(耐力 205)</th><th class="num">板の穴の面圧 MPa(許容 36)</th><th class="num">ゴムの面圧 MPa</th><th class="num">股の軸 1 か所の力 N</th></tr>
+<tr><td>床発射(慣性、手計算)</td><td class="num">1.15</td><td class="num">42</td><td class="num">49</td><td class="num">4.17</td><td class="num">2.2</td><td class="num">0.3</td><td class="num">27</td></tr>
+<tr><td>壁蹴り、ばね定数 15</td><td class="num">1.57</td><td class="num">58</td><td class="num">67</td><td class="num">3.04</td><td class="num">3.0</td><td class="num">0.5</td><td class="num">55</td></tr>
+<tr><td>壁蹴り、ばね定数 80</td><td class="num">3.29</td><td class="num">122</td><td class="num">141</td><td class="num">1.45</td><td class="num">6.3</td><td class="num">1.0</td><td class="num">89</td></tr>
+<tr><td>設計モーメント</td><td class="num">4.00</td><td class="num">148</td><td class="num">172</td><td class="num">1.19</td><td class="num">7.7</td><td class="num">1.2</td><td class="num">105</td></tr>
+<tr><td>参考: 固いストッパの最大</td><td class="num">7.72</td><td class="num">286</td><td class="num">331</td><td class="num">0.62</td><td class="num">14.9</td><td class="num">2.3</td><td class="num">188</td></tr>
+</table>
+<p>設計モーメント 4 N·m で横棒の曲げは 172 MPa、余裕 1.19 です(左右均等。板の中心とゴムの中心の距離で計算。CAD は 167 MPa で、板の中心の取り方の差)。床発射の慣性(1.15 N·m)には 4.2 倍の余裕があります。<b>設計荷重を決めるのは床発射ではなく壁蹴り</b>です。片側のゴムだけに載ると曲げは 2 倍になって耐力を超えるので、左右のゴムが同時に当たるかを組立時に確かめてください。</p>
+<p>股の軸には 1 か所 105 N かかり、片側はサーボ S2 の出力軸が受けます。<b>KRS-3304R2 の許容ラジアル荷重は資料が無く、未確認</b>です。</p>
+<h4>ゴムのばね定数 — CAD の見積りと別の式で大きく違う点</h4>
+<p>CAD は、ゴムを独立した柱の並び(ウィンクラー模型)とみなしています。横へふくらむのを周りのゴムが妨げる効果が入らないので、柔らかめに出ます。本書は、弾性体と円筒の線接触の式 δ = (F/L)/(πE*)·(2 ln(2h/a) − 1)(ν = 0.5、h はゴムの厚さ、a は接触の半幅)でも計算しました。</p>
+<table class="w">
+<tr><th class="num">ゴムのヤング率 MPa(仮定)</th><th class="num">柱の模型: 沈み mm</th><th class="num">角度 °</th><th class="num">ばね定数 N·m/rad</th><th class="num">線接触の式: 沈み mm</th><th class="num">角度 °</th><th class="num">ばね定数 N·m/rad</th></tr>
+<tr><td class="num">3</td><td class="num">3.61</td><td class="num">7.7</td><td class="num">30</td><td class="num">1.31</td><td class="num">2.8</td><td class="num">83</td></tr>
+<tr><td class="num">5</td><td class="num">2.34</td><td class="num">5.0</td><td class="num">46</td><td class="num">0.90</td><td class="num">1.9</td><td class="num">120</td></tr>
+<tr><td class="num">8</td><td class="num">1.62</td><td class="num">3.4</td><td class="num">67</td><td class="num">0.63</td><td class="num">1.3</td><td class="num">172</td></tr>
+</table>
+<p>柱の模型では 46 N·m/rad(CAD と同じ式。目標 15〜80 の中)ですが、線接触の式では <b>120 N·m/rad で目標の上限 80 を超えます</b>。実物は 2 つの間か、硬い側になると予想します。硬くても、ばね定数 120 の計算でストッパは 3.7 N·m、ピンは 100 MPa、頂点は 708 mm なので、すぐに壊れるわけではありません。<b>ゴムは貼ってから、足先におもりを吊って角度を測って決めてください</b>(股から 100 mm の所に 1 kg で約 1 N·m。ばね定数 80 なら 0.7°、15 なら 3.8° 沈む)。硬すぎるときは、幅を狭くするか、柔らかいスポンジゴムに替えます。</p>
+<div class="note"><b>rev.2.2 での対応。</b>CAD は本書の線接触の式を「実物に近い」として採り、ゴムを柔らかい NBR(硬さ 50 程度、E 2.2 MPa と仮定)に替えました。柱の模型 23・線接触 67 N·m/rad で、<b>どちらの式でも目標 15〜80 の中</b>です(4 N·m で 3.4〜10.1°)。上の表の傾き(E 3 → 5 で 83 → 120)から外挿しても E 2.2 で 65〜70 程度で、CAD の 67 と矛盾しません。E 1.5 なら 16〜52、E 3 なら 30〜83 で、E が 3 を超えると線接触側が上限を超えます。<b>ゴムの硬さは仮定のまま</b>なので、おもりで角度を測って決める手順は変わりません。横棒の曲げ(172 MPa、余裕 1.19)は変わりません。<span class="st-ok">解決(計算上)</span></div>
+
+<h3>(6) 足の板の曲げ(仕込み中)</h3>
+<p>床足は、外側 2 本のばね(37.4 N ずつ)の荷重を中央の舌まで運ぶので、板とリブが曲がります。舌のすぐ外の断面で 32 MPa、余裕 1.13(単純なはりとした概算)。舌の根元の前後方向の曲げは 24 MPa、余裕 1.49(全幅が効くとした楽観値)です。rev.1 から形は変わっていません。壁足は、ばねの座と舌の間を板の帯 2 本(3×4 mm)でつないでいて、曲げは 9 MPa(余裕 4.0)です。</p>
+<h3>(7) 伸び切りの衝撃</h3>
+<table>
+<tr><th>場面</th><th class="num">止めるエネルギー J</th><th>受ける所</th><th class="num">受けられる量 J(止まる距離 2 mm の仮定)</th><th class="num">余裕</th></tr>
+<tr><td>壁を蹴った後(効率 70 %)</td><td class="num">0.13</td><td>ラッチ軸の両端 → 印刷の棚(ゴム t4)</td><td class="num">0.42</td><td class="num"><span class="st-ok">3.18</span></td></tr>
+<tr><td>壁を蹴った後(摩擦ゼロ)</td><td class="num">0.19</td><td>同上</td><td class="num">0.42</td><td class="num"><span class="st-ok">2.23</span></td></tr>
+<tr><td>壁脚の空撃ち</td><td class="num">1.55</td><td>同上</td><td class="num">0.42</td><td class="num"><span class="st-ng">0.27</span></td></tr>
+<tr><td>床から跳んだとき(効率 70 %)</td><td class="num">0.24</td><td>ピン後端のプッシュナット 3 個</td><td class="num">不明</td><td class="num"><span class="st-un">未確認</span></td></tr>
+</table>
+<p>壁脚の「受けられる量」は、いちばん弱い所(舌の正味断面の層間引張 420 N。棚の曲げは 455 N、枠の脚は 864 N)の力が、2 mm で直線的に立ち上がるとして ½ × 420 N × 2 mm としました。蹴った後は足りますが、<b>空撃ちはエネルギーが約 4 倍</b>で、舌か棚が割れる見込みです。床脚は 3.4 m/s の速度差で 0.24 J。1 mm で止まるならプッシュナット 1 個に 161 N かかりますが、パイプに対する保持力の資料が無く、判定できません。</p>
+<div class="note"><b>rev.2.2 での対応。</b>伸び切りの止めを、ピンの上端に硬いゴムの円板 φ12/φ4.2×t4 を 4 枚重ねてプッシュナットで押さえる形に変え、上ブッシュのつばで受けるようにしました。棚は 9.5 mm 下へ下げて予備です。CAD は空撃ち 1.55 J を 6.3 mm で受けて<b>余裕 1.63</b>(E 5 MPa)としています。<br><b>本書の簡易検算:</b> 1 枚の受け面積 π/4 × (12² − 4.2²) = 99.2 mm²、積層 16 mm、E 5 MPa の単純な柱とすると 1 本 31 N/mm、2 本 62 N/mm。空撃ちでは 7.1 mm(ひずみ 44 %)沈み、最大 438 N。ひずみ 50 %(8 mm)まで受けられる量は 1.98 J で、<b>余裕 1.28</b>です。CAD の 79 N/mm・余裕 1.63 との差は、薄い円板が横へふくらみにくい効果(形状係数)を CAD が入れているためと見ています。どちらでも 1 を超えますが、<b>E 3 MPa の柔らかいゴムだと簡易式で 0.77</b> になるので、積層は必ず硬い方(硬さ 65 以上)で作ります。最大 440〜490 N を 2 個のプッシュナットで受けますが、その保持力と、焼入れ軸(HRC60 以上)に爪が食い込むかは<b>未確認</b>です。床脚はそのまま(未確認)。<span class="st-ok">空撃ちは解決(計算上)</span>、<span class="st-un">プッシュナットは要試験</span></div>
+
+<h2 id="c6">C6. 股サーボとストッパ(床発射のとき)</h2>
+<p>床発射の間、胴体は 291 m/s² で持ち上がります。壁脚モジュール(89.9 g、重心は股から 46.3 mm)は置いていかれようとして、脚を下へ回します。加速度は機体の縦方向なので、腕は機体座標の角度だけで決まります。</p>
+<h3>(1) 支えが無いとき、サーボが受けるトルク</h3>
+<table>
+<tr><th>構成</th><th class="num">機体座標の角度 °</th><th class="num">水平の腕 mm</th><th class="num">加速度 m/s²</th><th class="num">トルク N·mm</th><th class="num">定格比 %</th><th class="num">余裕</th></tr>
+<tr><td>A</td><td class="num">0</td><td class="num">46.3</td><td class="num">291</td><td class="num">1209</td><td class="num">89</td><td class="num">1.13</td></tr>
+<tr><td>A</td><td class="num">20</td><td class="num">43.9</td><td class="num">291</td><td class="num">1146</td><td class="num">84</td><td class="num">1.19</td></tr>
+<tr><td>A</td><td class="num">35</td><td class="num">38.6</td><td class="num">291</td><td class="num">1007</td><td class="num">74</td><td class="num">1.35</td></tr>
+<tr><td>A</td><td class="num">45</td><td class="num">33.5</td><td class="num">291</td><td class="num">875</td><td class="num">64</td><td class="num">1.56</td></tr>
+<tr><td>A</td><td class="num">60</td><td class="num">24.1</td><td class="num">291</td><td class="num">629</td><td class="num">46</td><td class="num">2.17</td></tr>
+<tr><td>B</td><td class="num">0</td><td class="num">46.3</td><td class="num">228</td><td class="num">951</td><td class="num">70</td><td class="num">1.43</td></tr>
+<tr><td>B</td><td class="num">20</td><td class="num">43.9</td><td class="num">228</td><td class="num">901</td><td class="num">66</td><td class="num">1.51</td></tr>
+<tr><td>B</td><td class="num">35</td><td class="num">38.6</td><td class="num">228</td><td class="num">792</td><td class="num">58</td><td class="num">1.72</td></tr>
+<tr><td>B</td><td class="num">45</td><td class="num">33.5</td><td class="num">228</td><td class="num">688</td><td class="num">50</td><td class="num">1.98</td></tr>
+<tr><td>B</td><td class="num">60</td><td class="num">24.1</td><td class="num">228</td><td class="num">495</td><td class="num">36</td><td class="num">2.76</td></tr>
+</table>
+<p>rev.2 の質量(壁脚 69.7 g)で計算すると 35° で 916 N·mm となり、CAD の rev.2 の値と一致しました。シミュレーション(rev.2)は 0.87 N·m(35°)、1.03 N·m(15°)で、同じ桁です。表は rev.2.1(壁脚 89.9 g)の値で、脚が重くなった分だけ大きくなっています。<b>基準の 20° では 1146 N·mm(定格の 84 %)</b>で、35° より大きくなります。浅い角度ほど腕が長いためです。KRS_FACTS の「0.87 → 約 0.1 N·m」は 35° の値との比較なので、20° で比べるなら「約 1.0 → 約 0.1」です。</p>
+<h3>(2) ストッパに預けたとき</h3>
+<p>固いストッパなら、1.15 N·m をストッパが受け、サーボに残るのは「押し付けておくトルク」だけです。シミュレーションのサーボ(15 N·m/rad)で指令とのずれが 0.5° なら 15 × 0.5 × π/180 = 0.13 N·m で、RESULTS_REV2 の 0.13〜0.14 N·m と合います。<b>たわむストッパでは、沈んだ分だけ S2 も押す</b>ので、サーボの負担は増えます。本書の計算(rev.2 の質量)では、床発射のとき S2 は 0.24 N·m(ばね定数 80)〜0.48 N·m(15)、壁を蹴るとき 0.6〜1.3 N·m です。「約 0.1 N·m」は固いストッパの値で、<b>たわむストッパでは成り立ちません</b>。それでも、支えなし(約 1.0 N·m)よりは小さくなります。</p>
+<div class="note"><b>最終シミュレーション(438.5 g、ばね定数 40、S2 は「ストッパ角 + 2°」を保持ゲイン 5 N·m/rad で押す仮定)。</b>ストッパのモーメントは床発射 1.2 N·m、壁蹴り 3.0 N·m。S2 のトルクは床発射 0.17 N·m、壁蹴り 0.38 N·m(停動 1.363 N·m の 28 %)で、上の「0.6〜1.3 N·m」(ゲイン 15)より小さくなりました。ゲインを 0 にしても得は +36 mm、15 なら +40 mm で、低いゲインで足ります。IMU 方式(世界角を保持)では S2 は壁蹴りで 1.36 N·m(停動)まで使われます。</div>
+<p>S2 の指令をストッパの角度より深くすると、その差の分だけ押し続けて発熱します。指令角はストッパの角度 +0〜1° に合わせ、待機中のサーボの温度で確かめてください。</p>
+<h3>(3) ストッパは S2 を不要にするか</h3>
+<p>脚の重さによるトルクは静止時で 39 N·mm しかなく、脚は自重でストッパに載ります。力の上では、輪ゴムで押さえれば S2 は無くても成り立ちそうです。約 34 g 軽くなりますが、重心と股の支え(S2 は軸受も兼ねる)を計算し直していないので、<b>簡略化の候補</b>とだけ書いておきます。</p>
+
+<h2 id="c7">C7. 発射の衝撃と搭載品の固定</h2>
+<table>
+<tr><th>対象</th><th class="num">質量 g</th><th class="num">力 N(30 g のとき)</th><th>受ける所と応力</th></tr>
+<tr><td>電池(78 g)</td><td class="num">78</td><td class="num">22.7</td><td>トレーの板 → 腕 2 本。腕の曲げ 9 MPa(余裕 4)</td></tr>
+<tr><td>電池トレー全体</td><td class="num">95</td><td class="num">27.5</td><td>M3 ねじ 4 本。片側の上下 2 本(間隔 48 mm)に 20 N ずつ、穴の面圧 2.8 MPa</td></tr>
+<tr><td>UNO R4</td><td class="num">22</td><td class="num">6.4</td><td>M3 タッピングねじ 4 本</td></tr>
+<tr><td>サーボ 1 個</td><td class="num">33.7</td><td class="num">9.8</td><td>受けの床。発射の向きは受けに押し付ける向き</td></tr>
+</table>
+<p>どれも静的な応力は小さい値です。気を付けるのは逆向きの衝撃です。床脚が伸び切ると胴体が急に止められ(約 72 g、止まる距離 1 mm の粗い仮定)、電池はトレーから 55 N で浮き上がろうとします。<b>面ファスナーのバンドが外れないこと</b>を、手で 7 kgf 程度引いて確かめてください。サーボの結束バンドは、停動トルクの反力で 1 本 42 N です。</p>
+
+<h2 id="c8">C8. 着地</h2>
+<p>シミュレーション(基準方式)の着地は 3.9 m/s、最初に当たるのは胴体、場所は壁から約 1.1 m です。エネルギーは 3.29 J で、高さ 775 mm からそのまま落とすのと同じです。足からは着地しないので、床脚のばねには頼れません(もし足から落ちても、ばねは 39 mm 縮み、行程 40 mm をほぼ使い切ります)。</p>
+<table>
+<tr><th class="num">許す減速度</th><th class="num">要るつぶれ量 mm</th><th class="num">機体が受ける力 N</th><th class="num">電池が固定具を引く力 N</th></tr>
+<tr><td class="num">10</td><td class="num">78</td><td class="num">42</td><td class="num">8</td></tr>
+<tr><td class="num">25</td><td class="num">31</td><td class="num">106</td><td class="num">19</td></tr>
+<tr><td class="num">50</td><td class="num">16</td><td class="num">212</td><td class="num">38</td></tr>
+<tr><td class="num">100</td><td class="num">8</td><td class="num">425</td><td class="num">77</td></tr>
+</table>
+<p>厚さ 10 mm の EVA 6 か所だけでは、つぶれ量が 6 mm 程度しか取れず、100 g を超えます。<b>柔らかいもの(布団やクッション)を、壁から 0.5〜1.6 m の範囲に厚さ 50 mm 以上</b>敷く前提です。後ろへ張り出した電池トレーには緩衝材がまだありません。</p>
+
+<h2 id="c9">C9. 自立と発射台の上での安定</h2>
+<figure>
+<svg viewBox="0 -175 960 615" xmlns="http://www.w3.org/2000/svg">
+<text x="20" y="-149" class="h">図C9-1 前傾 20° の発射台と機体(側面、右が壁の側。2.6 px = 1 mm)</text>
+<line x1="40" y1="400" x2="920" y2="400" stroke="#666" stroke-width="2"/>
+<polygon points="640.0,400.0 351.7,295.1 369.5,246.2 657.8,351.1" fill="#c9c9cf" stroke="#333" stroke-width="1" opacity="1.0"/>
+<polygon points="557.5,314.6 537.9,307.5 610.0,109.6 629.5,116.7" fill="#a9a9b3" stroke="#333" stroke-width="1" opacity="1.0"/>
+<polygon points="435.6,270.3 416.0,263.1 488.1,65.2 507.6,72.4" fill="#a9a9b3" stroke="#333" stroke-width="1" opacity="1.0"/>
+<polygon points="535.6,306.7 437.9,271.1 443.2,256.4 541.0,292.0" fill="#1fa97a" stroke="#333" stroke-width="1" opacity="1.0"/>
+<polygon points="501.9,277.8 482.3,270.7 522.3,160.7 541.9,167.8" fill="#9aa0aa" stroke="#333" stroke-width="1" opacity="1.0"/>
+<polygon points="692.8,222.8 371.5,105.8 458.6,-133.6 779.9,-16.7" fill="#f3a93c" stroke="#333" stroke-width="1" opacity="0.55"/>
+<polygon points="397.6,77.7 216.8,11.9 227.8,-18.4 408.6,47.4" fill="#2f7fe0" stroke="#333" stroke-width="1" opacity="0.8"/>
+<polygon points="342.1,50.9 288.3,31.3 317.2,-48.1 371.0,-28.6" fill="#4b5fd6" stroke="#333" stroke-width="1" opacity="0.9"/>
+<line x1="721.0" y1="55.9" x2="936.1" y2="236.4" stroke="#2f7fe0" stroke-width="9" opacity="0.8"/>
+<circle cx="721.0" cy="55.9" r="5" fill="#fff" stroke="#333"/>
+<line x1="368.8" y1="301.3" x2="368.8" y2="400" stroke="#555" stroke-width="4"/>
+<circle cx="561.4" cy="82.8" r="7" fill="#c0392b"/>
+<line x1="561.4" y1="82.8" x2="561.4" y2="400" stroke="#c0392b" stroke-width="1.5" stroke-dasharray="6 3"/>
+<line x1="486.8" y1="288.9" x2="446.3" y2="400" stroke="#1f6fb5" stroke-width="1.5" stroke-dasharray="6 3"/>
+<text x="575" y="88" class="r b">重心</text>
+<text x="218" y="-78">電池トレー</text>
+<text x="916" y="262">壁脚(簡略)</text>
+<text x="660" y="424">前縁(支点)</text>
+<text x="300" y="424">ジャッキねじ</text>
+<text x="30" y="250" class="r">赤の破線: 重心から下ろした鉛直線</text>
+<text x="30" y="270" class="s">前縁の 30 mm 後ろに落ちる</text>
+<text x="30" y="300" class="bl">青の破線: 発射の反力の向き</text>
+<text x="30" y="320" class="s">支点とジャッキの間に入る</text>
+</svg>
+<figcaption>図C9-1 最大前傾 20° のときの重心と台の位置関係。灰 = 発射台と案内柱 2 本、緑 = 床足、橙 = 胴体(外形だけ)、青 = 電池トレーと壁脚。台ごと倒れるのは、赤い鉛直線が前縁を越えたときです。基準の前傾は 19° で、少し余裕が増えます。</figcaption>
+</figure>
+<table class="w">
+<tr><th>条件</th><th class="num">重心 x mm</th><th class="num">足裏からの高さ mm</th><th class="num">足だけで前へ °</th><th class="num">足だけで後ろへ °</th><th class="num">台ごと前へ °</th><th class="num">20° での前縁までの余裕 mm</th><th class="num">柱の力 N(20°)</th><th class="num">台ごと横へ °</th></tr>
+<tr><td>構成A</td><td class="num">-0.14</td><td class="num">84.3</td><td class="num">13.4</td><td class="num">13.3</td><td class="num">33.9</td><td class="num">30</td><td class="num">0.64</td><td class="num">30.7</td></tr>
+<tr><td>構成A 電池を前端</td><td class="num">+9.21</td><td class="num">84.3</td><td class="num">7.3</td><td class="num">19.1</td><td class="num">30.2</td><td class="num">21</td><td class="num">1.20</td><td class="num">30.7</td></tr>
+<tr><td>構成A 電池を後端</td><td class="num">-3.40</td><td class="num">84.3</td><td class="num">15.5</td><td class="num">11.1</td><td class="num">35.1</td><td class="num">33</td><td class="num">0.44</td><td class="num">30.7</td></tr>
+<tr><td>構成B</td><td class="num">-2.56</td><td class="num">91.1</td><td class="num">13.9</td><td class="num">10.8</td><td class="num">33.1</td><td class="num">30</td><td class="num">0.80</td><td class="num">29.2</td></tr>
+</table>
+<p>CAD の値(足だけ 13.4°、台ごと 33.9°、前縁まで 30 mm、柱 0.64 N、横 31°)と一致しました。床足だけでは前傾 19° を保てないので、案内柱は必須です。</p>
+<h3>案内柱の強さ</h3>
+<p>静かに立っているときの柱の力は 1 N 未満で、柱(8×5 mm、根元から平均 66 mm の高さで受ける)の曲げは 0.8 MPa です。発射中は、ばねの押す線と重心のずれが柱に入ります。ずれを 5 mm と大きめに置いても 8.5 N、11 MPa(許容 36 MPa)で、折れません。柱 1 本が耐える横力は約 29 N です。<b>持ち運びで柱をつかまない</b>ことの方が大事です。</p>
+<h3>発射の反力で台が滑る・後ろへ倒れるか(本書で追加)</h3>
+<p>前傾 20° で発射すると、床足は台を 112.2 N で斜め後ろ下へ押します。水平成分は 112.2 × sin 20° = 38.4 N、鉛直は機体と台の重さを足して 110 N なので、<b>台が滑らないには地面との μ ≥ 0.35</b> が要ります。PETG や鋼ねじを床に直置きすると 0.2〜0.3 程度(一般値)で足りません。反力の線は前縁から 74 mm 後ろで地面を通り、ジャッキねじ(104 mm 後ろ)より内側なので、台が後ろへ倒れることはありません(余裕 30 mm)。台の裏とねじ先にゴムを貼ってください。</p>
+
+<h2 id="c10">C10. はめあいと過拘束</h2>
+<table>
+<tr><th>場所</th><th>設計寸法</th><th class="num">すきま・しめしろ mm</th><th>見立て</th></tr>
+<tr><td>ガイドピン φ4.0 × ブッシュ内径 4.0</td><td>すべり</td><td class="num">実物次第</td><td>ブッシュの内径公差は未確認。先に 1 組買って確かめる</td></tr>
+<tr><td>ブッシュ外径 5.5 × 印刷穴 5.5</td><td>圧入</td><td class="num">0</td><td>FDM の穴は小さめに出る。試し刷りで補正</td></tr>
+<tr><td>ベアリング幅 4.0 × 二股 5.5</td><td>すきま</td><td class="num">合計 1.5</td><td>片側 0.75。壁足は傾けて刷るので反りに注意</td></tr>
+<tr><td>支点ピン φ3.0 × 爪の穴 3.1</td><td>すべり</td><td class="num">0.10</td><td>がたで e が ±0.05 mm 動く</td></tr>
+<tr><td>M3 ナット × 六角穴</td><td>すきま+接着</td><td class="num">片側 0.05</td><td>ナットの面は印刷面より 0.3 mm 出る</td></tr>
+<tr><td>ラッチ軸 φ3 × 受け棚の溝 4.0</td><td>すきま</td><td class="num">片側 0.5</td><td>伸び切る直前まで触れない</td></tr>
+<tr><td>案内柱 × 胴体の壁</td><td>すきま</td><td class="num">前後 各 0.3</td><td>この分だけ機体は 0.5° 前後に揺れる</td></tr>
+<tr><td>床足 × 発射台の枠</td><td>すきま</td><td class="num">四方 0.6</td><td></td></tr>
+</table>
+<p>床脚は 3 本のピンを 6 個のブッシュで受けるので、必要以上に拘束されています(1 本で向きが決まり、残り 2 本は平行でないと渋る)。上下のブッシュの間 28 mm で 0.1 mm のずれは、40 mm 動く間に 0.14 mm の食い違いになります。<b>ピンを足に接着するのは、胴体に通した状態で動きを確かめてから</b>にすると、ずれを接着のすきまで逃がせます。摩擦は効率に直結します(C2)。</p>
+
+<h2 id="c11">C11. 質量・重心・慣性</h2>
+<p>部品ごとの質量と位置(mass_items_A.csv、_B.csv)を足し直した結果です。<b>下の 2 つの表は rev.2.1 の値です。</b>rev.2.2 は構成A 438.5 g、重心 x −0.08 / y −0.61 / z +13.88 mm、ピッチ慣性 0.002971 kg·m²、構成B 549.0 g(CAD の集計。本書では足し直していません)。</p>
+<table>
+<tr><th>項目</th><th class="num">構成A(検算)</th><th class="num">構成A(CAD)</th><th class="num">構成B(検算)</th><th class="num">構成B(CAD)</th></tr>
+<tr><td>質量 g</td><td class="num">432.9</td><td class="num">432.9</td><td class="num">537.7</td><td class="num">537.7</td></tr>
+<tr><td>重心 x mm</td><td class="num">-0.14</td><td class="num">-0.14</td><td class="num">-2.56</td><td class="num">-2.56</td></tr>
+<tr><td>重心 y mm</td><td class="num">-0.57</td><td class="num">-0.57</td><td class="num">-0.08</td><td class="num">-0.08</td></tr>
+<tr><td>重心 z mm</td><td class="num">+13.29</td><td class="num">+13.29</td><td class="num">+20.11</td><td class="num">+20.11</td></tr>
+<tr><td>ピッチ慣性 kg·m²</td><td class="num">0.002946</td><td class="num">0.002946</td><td class="num">0.002690</td><td class="num">0.002690</td></tr>
+</table>
+<h3>電池のスライドで合わせられる範囲</h3>
+<p>電池以外は 354.9 g、重心 x = +27.3 mm です。電池 78 g を -143 〜 -73 mm の間で動かすと、機体の重心は -3.40 〜 +9.21 mm 動きます。つり合う位置は -124.1 mm で、CAD が使った -124.9 mm と合います。電池が軽いときの位置です。</p>
+<table>
+<tr><th class="num">電池 g</th><th class="num">機体 g</th><th class="num">つり合う位置 mm</th><th>トレーの範囲</th><th class="num">範囲内で最も近づけた重心 x mm</th></tr>
+<tr><td class="num">55</td><td class="num">409.9</td><td class="num">-176.0</td><td>範囲外</td><td class="num">+4.43</td></tr>
+<tr><td class="num">65</td><td class="num">419.9</td><td class="num">-148.9</td><td>範囲外</td><td class="num">+0.92</td></tr>
+<tr><td class="num">78</td><td class="num">432.9</td><td class="num">-124.1</td><td>可</td><td class="num">+0.00</td></tr>
+<tr><td class="num">90</td><td class="num">444.9</td><td class="num">-107.6</td><td>可</td><td class="num">+0.00</td></tr>
+</table>
+<h3>重心ずれによる離床時の回転</h3>
+<table>
+<tr><th class="num">重心のずれ mm</th><th class="num">モーメント N·mm</th><th class="num">手計算の上限 rad/s</th><th class="num">シミュレーション rad/s</th></tr>
+<tr><td class="num">1</td><td class="num">112</td><td class="num">0.45</td><td>―</td></tr>
+<tr><td class="num">2</td><td class="num">224</td><td class="num">0.89</td><td>+0.33</td></tr>
+<tr><td class="num">5</td><td class="num">561</td><td class="num">2.23</td><td>+0.91</td></tr>
+</table>
+<p>手計算は「床脚が機体を押す線が、ずれたまま最後まで変わらない」とした上限です。実際は幅 40 mm の足裏が床を踏んでいて、床の力の中心が足の中で動いて回転を抑えるので、シミュレーションの値は約 1/3 になります。どちらを使うかで判定が変わります。許容は ±1 rad/s(基準方式)なので、シミュレーションどおりなら重心は ±5 mm、手計算の上限なら ±2.2 mm に合わせる必要があります。<b>目標は ±1 mm</b> としておき、T-07 で実際の回転を測ってください。</p>
+
+<h2 id="c12">C12. 電気</h2>
+<table>
+<tr><th>項目</th><th class="num">値</th><th>根拠・備考</th></tr>
+<tr><td>サーボの最大電流</td><td class="num">約 2.2 A/個(7.4 V)</td><td>近藤科学の総合マニュアル(KRS_FACTS §11)</td></tr>
+<tr><td>構成A の最大(2 個)</td><td class="num">4.4 A</td><td>ヒューズ 5 A、スイッチ DC 5 A 以上。余裕は 1.14 倍で、UNO の分を足すとさらに小さい</td></tr>
+<tr><td>構成B の最大(3 個)</td><td class="num">6.6 A</td><td>ヒューズ 7.5 A</td></tr>
+<tr><td>実際の使い方</td><td class="num">1 A 未満の見込み</td><td>S1 は一瞬だけ定格の 5 %、S2 はストッパへの押し付け(発射と蹴りの一瞬だけ 0.2〜1.3 N·m)。2 個が同時に停動するのは異常時だけ</td></tr>
+<tr><td>信号</td><td class="num">PWM 700〜2300 µs</td><td>ICS 変換基板は使わない。UNO R4 の I/O は 5 V</td></tr>
+</table>
+<p>S2 を深く指令しすぎてストッパに押し続けると、電流が流れ続けてサーボが発熱します(C6 の (2))。待機中は S2 の指令をストッパの角度に合わせてください。</p>
+
+<h2 id="simcheck">12b. シミュレーションの結果と、本書で再計算した部分</h2>
+<figure><img src="img/sim_r2_robustness.png" alt="rev.2 のモンテカルロの結果"><figcaption>図12b-1 外乱を入れて 300 回ずつ計算した成功の割合(sim/RESULTS_REV2.md)。緑が基準方式(IMU なし・ストッパ=狙い角)。左の組から順に、外乱小、外乱大、外乱大+離床時ピッチ ±3 rad/s。外乱の幅は仮定で、実機の成功率の予測ではありません。<b>緑は「固いストッパ」の値</b>で、たわむストッパでは外乱大で 96〜97 %(KRS_FACTS §14)です。いずれも rev.2(401.7 g)の記録で、最終計算(438.5 g)では基準方式 99 / 96 / 31 %、IMU あり 100 / 99 / 73 % です。</figcaption></figure>
+<table>
+<tr><th>確かめたこと</th><th>結果</th></tr>
+<tr><td>離床速度、上昇量、頂点(C2)</td><td>手計算と 1 % 以内で一致</td></tr>
+<tr><td>蹴りの力積の向き、エネルギー(C3)</td><td>一致。ばねの 55 % を機体が受け取る</td></tr>
+<tr><td>床発射のストッパの反力(C6)</td><td>rev.2 の質量で、手計算 1.17 N·m(慣性 1.04 + 押し付け 0.13)、モデル 1.23 N·m</td></tr>
+<tr><td>壁を蹴るときのストッパの反力(C5 の (4))</td><td>固いストッパで最大 7.7 N·m、たわむストッパで 1.6〜3.3 N·m。sim/results/stop_*.json と本書の計算が一致。本書は S2 の分とパイプの曲げを足した</td></tr>
+<tr><td>トリガの行程を 2.64 mm にした場合</td><td>頂点 717 mm で、715 mm と変わらない(rev.2)</td></tr>
+</table>
+<div class="note"><b>最終シミュレーション(sim/RESULTS_FINAL.md、CAD rev.2.2 の 438.5 g・ピッチ慣性 0.002971 kg·m²)。</b>下の rev.2.1 の試算と違い、発射条件も選び直しています(ストッパ 25.8° = 穴 30° + シム 2 mm、傾き 20°、壁 300 mm)。<br>垂直跳び <b>604 mm</b> → 壁蹴り後 <b>645 mm(+41 mm)</b>、Δv<sub>z</sub> +0.33 m/s。CAD の標準(穴 20°、19°、290 mm)では 640 mm(+35 mm)。「垂直跳びより高い」は外乱小 / 大 / 大+離床ピッチ ±3 rad/s で 99 / 96 / 31 %、IMU ありで 100 / 99 / 73 %。ストッパのモーメント最大 3.0 N·m(設計 4)。下の試算の「+29〜41 mm よりわずかに小さい」という推測は外れ、置き方を選び直したことで +41 mm になりました。<br><b>足先の横力(脚軸に直角)は最大 102 N</b>(外乱を入れた 90 % 点で 117〜127 N)で、CAD 2d 章の設計横力 49.8 N(仕込み)/ 37.6 N(伸長)の約 2 倍、C5 の (4) で股のモーメントから出した 27〜35 N の約 3 倍です。C5 は「股のモーメントが最大の瞬間」の値で、102 N は壁に当たった直後(壁反力 149 N)の短い山と考えられます。そのとき股のモーメントは脚の慣性が受け持つので、股のモーメントから横力を出す方法では捉えられません。ピンが実際にどれだけ受けるか(動く足の慣性で受ける分、山の時の脚の伸び)は結果に無く、<b>要再確認</b>です。単純に比例させると、ピンの最大応力 192 MPa は 192 × 102 ÷ 49.8 ≈ 393 MPa になり、許容 500 MPa(SUJ2 焼入れの仮定)に対する余裕は 2.60 から約 1.27 に下がります。1 は超えているので成り立つ見込みですが、余裕は小さくなりました。動く足の慣性で受ける分があれば小さくなり、最大が伸び切りに近い位置で出れば大きくなるので、最大の時刻と脚の伸びを確かめて計算し直します(12 の B-8)。</div>
+<figure><img src="img/sim_f_robustness.png" alt="最終シミュレーションのモンテカルロ"><figcaption>図12b-2 最終シミュレーション(CAD rev.2.2)で外乱を入れて 300 回ずつ計算した割合。基準方式は外乱小・大で 99〜100 % が垂直跳びより高いが、離床時に ±3 rad/s の回転を足すと 31 % に落ちます。IMU ありでは 73 %。外乱の幅は仮定で、実機の成功率の予測ではありません。</figcaption></figure>
+
+<h3>rev.2.1 で増えた質量を入れた試算(本書)</h3>
+<p>KRS_FACTS §14 の「垂直跳び 636 mm → 約 690〜700 mm(+50〜65 mm)」は、<b>質量 401.7 g の rev.2 での計算</b>です。rev.2.1 は、中実ピン、筒、ストッパ、延ばしたトレーで 432.9 g になり、壁脚モジュールも 69.7 → 89.9 g に重くなりました。同じモデル・同じ置き方(傾き 19°、壁 290 mm、20°)で、質量・慣性・重心だけを入れ替えて回しました。</p>
+<table>
+<tr><th>機体</th><th class="num">ストッパのばね定数 N·m/rad</th><th class="num">垂直跳び mm</th><th class="num">壁蹴り後 mm</th><th class="num">差 mm</th><th class="num">ストッパの最大 N·m</th><th class="num">接触時の角度 α °</th></tr>
+<tr><td>401.7 g(rev.2)</td><td class="num">15</td><td class="num">641</td><td class="num">688</td><td class="num">+47</td><td class="num">1.6</td><td class="num">38</td></tr>
+<tr><td>401.7 g(rev.2)</td><td class="num">46</td><td class="num">643</td><td class="num">694</td><td class="num">+51</td><td class="num">2.7</td><td class="num">38</td></tr>
+<tr><td>401.7 g(rev.2)</td><td class="num">80</td><td class="num">644</td><td class="num">701</td><td class="num">+58</td><td class="num">3.3</td><td class="num">38</td></tr>
+<tr><td>401.7 g(rev.2)</td><td class="num">120</td><td class="num">644</td><td class="num">708</td><td class="num">+64</td><td class="num">3.8</td><td class="num">39</td></tr>
+<tr><td>432.9 g(rev.2.1)</td><td class="num">15</td><td class="num">610</td><td class="num">640</td><td class="num">+29</td><td class="num">1.7</td><td class="num">37</td></tr>
+<tr><td>432.9 g(rev.2.1)</td><td class="num">46</td><td class="num">613</td><td class="num">646</td><td class="num">+33</td><td class="num">2.8</td><td class="num">37</td></tr>
+<tr><td>432.9 g(rev.2.1)</td><td class="num">80</td><td class="num">614</td><td class="num">655</td><td class="num">+41</td><td class="num">3.6</td><td class="num">37</td></tr>
+<tr><td>432.9 g(rev.2.1)</td><td class="num">120</td><td class="num">615</td><td class="num">662</td><td class="num">+47</td><td class="num">4.1</td><td class="num">38</td></tr>
+</table>
+<p>rev.2.1 では垂直跳び 610〜614 mm、壁蹴り後 640〜655 mm で、<b>差は +29〜41 mm に縮みます</b>。発射条件(傾き、壁までの距離)を rev.2.1 に合わせて選び直していないので、選び直せば少し戻る可能性があります。モンテカルロは回していません。「垂直跳びより高い」ことは公称では保たれますが、余裕が減ったので、軽量化と再シミュレーションが必要です。表の 636 mm は、垂直跳びの間も S2 だけで脚を支えた場合の値で、ストッパに載せると 641〜644 mm です。</p>
+<div class="note"><b>rev.2.2 での対応。</b>CAD rev.2.2 は 438.5 g(壁脚モジュール 95.5 g、ピッチ慣性 0.002971 kg·m²)で、rev.2.1 よりさらに 5.6 g 重くなりました。ストッパのばね定数は 23〜67 N·m/rad の範囲になります。この質量・慣性での<b>最終シミュレーションは済み</b>(この章の最初の囲み): 置き方を選び直して 604 → 645 mm(+41 mm)。本書の上の表は rev.2.1 の記録として残しています。</div>
+
+<h2 id="prev">13. 前回の指摘と結果</h2>
+<table class="w">
+<tr><th>前回(rev.1)の指摘</th><th class="num">前回の余裕</th><th>今回(rev.2)</th><th>結果</th></tr>
+<tr><td>構成A の重心 +17.4 mm</td><td class="num">0.10</td><td>重心 -0.14 mm。台ごと倒れる角 33.9°(÷ 20° = 1.70)</td><td><span class="st-ok">解決</span></td></tr>
+<tr><td>片当たりのパイプ曲げ 396 MPa</td><td class="num">0.52</td><td>片当たりだけなら 81 MPa。新しく見つかった横力も重ねて 192 MPa(余裕 1.07)</td><td><span class="st-un">解決。ただし余裕は小さい</span></td></tr>
+<tr><td>発射台に前の押さえが無い</td><td class="num">0.77</td><td>案内柱 2 本。柱の力 1 N 未満</td><td><span class="st-ok">解決</span>(台の滑りは残る)</td></tr>
+<tr><td>狙い角 44° で必要な μ 0.97</td><td class="num">0.83</td><td>39° で 0.81。ただし蹴りは μ ≥ 0.4 で成立</td><td><span class="st-ok">条件を見直して解決</span>(μ は要測定)</td></tr>
+<tr><td>α > 15° でゴムより先に樹脂が当たる</td><td class="num">―</td><td>31〜50° でノーズ → ゴムの順</td><td><span class="st-ok">解決</span></td></tr>
+<tr><td>トリガ 16.4 N で不発</td><td class="num">0.84</td><td>6.1 N。到達速度は下限の 2 倍以上</td><td><span class="st-ok">解決</span></td></tr>
+<tr><td>爪の面圧 109 MPa(PETG)</td><td class="num">0.41</td><td>鋼ナットの座 14.7 MPa</td><td><span class="st-ok">解決</span>(ナットの面に圧痕の見込み)</td></tr>
+<tr><td>股サーボ 1118 N·mm(格納)</td><td class="num">1.22</td><td>たわむストッパに預けて 0.24〜0.48 N·m(床発射)</td><td><span class="st-ok">解決</span></td></tr>
+<tr><td>伸び切りのプッシュナット</td><td class="num">不明</td><td>壁脚は棚で受ける。床脚はそのまま</td><td><span class="st-un">半分</span></td></tr>
+</table>
+
+<h2 id="rev22">13b. rev.2.2 での対応(本書の指摘と CAD の回答)</h2>
+<p>本書(rev.2.1 の検算)で CAD と食い違った点、CAD に無かった点と、CAD rev.2.2(cad/DESIGN_NOTES.md の「rev.2.2 変更点」)の対応です。「本書の再確認」は、rev.2.2 の値を本書でもう一度計算した結果です。元の計算は各シートにそのまま残しています。</p>
+<table class="w">
+<tr><th>#</th><th>本書の指摘(rev.2.1)</th><th class="num">rev.2.1 の値</th><th>rev.2.2 の対応</th><th class="num">rev.2.2 の値(CAD)</th><th>本書の再確認</th><th>状態</th></tr>
+<tr><td>1</td><td>解除角は 9.5 mm の腕で割る(C4)。S1 の行程の余裕が足りない</td><td class="num">S1 余裕 0.64 mm<br>ノーズ 1.36 mm(CAD 記載 1.97)</td><td>解除角を直し、S1 の振りを +30° まで広げた。ノーズの形はそのまま</td><td class="num">壁 7.2° / 床 10.9°<br>S1 1.59 mm、ノーズ 1.36 mm</td><td>一致(S1 1.58 mm)</td><td><span class="st-ok">解決</span></td></tr>
+<tr><td>2</td><td>股ストッパ: 線接触の式で 120 N·m/rad(C5 (5))</td><td class="num">46〜120</td><td>柔らかい NBR(硬さ 50、E 2.2 MPa 仮定)に替えた</td><td class="num">23〜67</td><td>表からの外挿と矛盾なし。E は仮定のまま</td><td><span class="st-ok">解決</span>(実物で測る)</td></tr>
+<tr><td>3</td><td>壁脚の空撃ち(C5 (7))</td><td class="num">余裕 0.27</td><td>ピン上端のゴム積層(φ12×t4 ×4、プッシュナット)で受ける。棚は予備</td><td class="num">余裕 1.63</td><td>単純な柱の式で 1.28(形状係数なし)。どちらも 1 以上</td><td><span class="st-ok">解決</span>(プッシュナットは要試験)</td></tr>
+<tr><td>4</td><td>床脚に安全ピンが無い(C4、10 FMEA)</td><td class="num">―</td><td>φ3×50 を +Y のレールの窓から両ウェブへ</td><td class="num">爪は 2.25° で止まる(解除 10.9°)</td><td>2.25° は解除角の約 1/5。爪が少し開いても掛かりは残る</td><td><span class="st-ok">解決</span></td></tr>
+<tr><td>5</td><td>壁脚ピンの余裕が小さい(C5 (4))</td><td class="num">192 MPa、余裕 1.07</td><td>焼入れシャフト SUJ2 φ4×138</td><td class="num">192 MPa、余裕 2.60(許容 500 仮定)</td><td>一致。折れ方が脆くなる点は注意</td><td><span class="st-ok">解決</span></td></tr>
+<tr><td>6</td><td>L02 のサポートの記載が図と文で違う</td><td class="num">―</td><td>「ばねに入る筒 2 本の下だけ」にそろえた</td><td class="num">―</td><td>06 の図 WKL-L05 と一致</td><td><span class="st-ok">解決</span></td></tr>
+<tr><td>7</td><td>質量が目標を超えた(C11)</td><td class="num">432.9 g(余裕 0.97)</td><td>電池位置を取り直した。只で減らせる所は無いとした</td><td class="num">438.5 g(余裕 0.96)</td><td>420 ÷ 438.5 = 0.96</td><td><span class="st-ng">残る</span>(最終シミュレーションは 438.5 g で +41 mm。質量は超過のまま)</td></tr>
+</table>
+<div class="warn"><b>rev.2.2 で新しく出た心配(本書)。</b>(a) プッシュナットは軸に爪を食い込ませて止まる部品で、焼入れ軸(HRC60 以上)では保持力が大きく下がる恐れがあります。空撃ちでは 1 個に 220〜250 N。組立のときに手で引いて確かめ、抜けるなら溝+E リングにする(焼入れ鋼の溝入れはオーダー品の追加工)。(b) 伸び切りの積層を柔らかいゴムで作ると余裕が 1 を切る(簡易式で 0.77)。股のゴムと取り違えないこと。(c) 焼入れピンは曲がらずに折れることがある。</div>
+
+<h2 id="summary">14. 余裕のまとめ(悪い順)</h2>
+<p>1 未満は赤、1.5 未満は黄です。「目標 1 mm」のような設計目標に対する比も混ぜてあるので、式の列を必ず見てください。<b>この表は rev.2.1 の値です。</b>rev.2.2 で変わった行は備考に「→ rev.2.2」と書きました(13b 章)。</p>
+<table class="w">
+<tr><th class="num">順</th><th>シート</th><th>項目</th><th>式</th><th class="num">余裕</th><th>備考</th></tr>
+<tr><td class="num">1</td><td>C5</td><td>壁脚の空撃ち(壁なしで発射)を伸び切りの受け棚で止める</td><td>吸収できる 0.42 J ÷ ばね 1.55 J</td><td class="num"><span class="st-ng">0.27</span></td><td>止まる距離 2 mm の仮定。空撃ちは禁止事項にする。<b>→ rev.2.2: ゴム積層で 1.63(本書の簡易式 1.28)</b></td></tr>
+<tr><td class="num">2</td><td>C5</td><td>床脚ガイドパイプ(舌のずれ 13 mm)。中央の 1 本だけが受ける場合</td><td>205 ÷ 340 MPa</td><td class="num"><span class="st-ng">0.60</span></td><td>3 本が均等なら 1.81。実際はこの間</td></tr>
+<tr><td class="num">3</td><td>C4</td><td>ベアリング×鋼ナット面の接触(床 112 N、当たり幅 2.4 mm)</td><td>降伏開始 1.67×245 ÷ 649 MPa</td><td class="num"><span class="st-ng">0.63</span></td><td>軟鋼ナットの耐力 245 MPa は一般値(要確認)。小さな圧痕が残る見込み。壁脚は 0.81</td></tr>
+<tr><td class="num">4</td><td>C4</td><td>S1 クランクピンの行程の余裕(目標 1 mm 以上)</td><td>余裕 0.64 mm ÷ 目標 1 mm</td><td class="num"><span class="st-ng">0.64</span></td><td>CAD の値 1.53 mm は再現できず。振り角を −20°→+24° にすれば 1 mm。<b>→ rev.2.2: +30° で 1.59 mm(余裕 1.59)</b></td></tr>
+<tr><td class="num">5</td><td>C5</td><td>股のストッパのばね定数(目標の上限 80 N·m/rad)</td><td>80 ÷ 120(線接触の式)</td><td class="num"><span class="st-ng">0.67</span></td><td>CAD の式では 46 で目標内。実物で測って決める。<b>→ rev.2.2: 柔らかいゴムで 67(80 ÷ 67 = 1.19)</b></td></tr>
+<tr><td class="num">6</td><td>C11</td><td>飛行質量(構成A)</td><td>目標 420 ÷ 432.9 g</td><td class="num"><span class="st-ng">0.97</span></td><td>rev.2 の 401.7 g から増えた。跳躍高さは質量に反比例して下がる。<b>→ rev.2.2: 438.5 g(0.96)</b></td></tr>
+<tr><td class="num">7</td><td>C1</td><td>床ばねのたわみ(行き過ぎ 0.5 mm 込み 55.5 mm)</td><td>推奨上限 55.9 ÷ 55.5</td><td class="num"><span class="st-un">1.01</span></td><td>全たわみ 69.9 mm に対しては 1.26</td></tr>
+<tr><td class="num">8</td><td>C5</td><td>壁脚ガイドピン: 脚を折るモーメント(4 N·m + S2 停動)+片当たり、伸び切りの長さ</td><td>SUS304 耐力 205 ÷ 192 MPa</td><td class="num"><span class="st-un">1.07</span></td><td>いちばん不利な置き方。公称の蹴りでは 75〜93 MPa。<b>→ rev.2.2: 焼入れで 500 ÷ 192 = 2.60。ただし最終シミュレーションの足先の横力 102 N はこの計算の前提(49.8 N)の約 2 倍で、要再確認(12b)</b></td></tr>
+<tr><td class="num">9</td><td>C5</td><td>床足の板(仕込み中、外側ばねの荷重を舌へ運ぶ曲げ)</td><td>45×0.8 ÷ 31.9 MPa</td><td class="num"><span class="st-un">1.13</span></td><td>単純梁の概算。rev.1 から形は変わっていない</td></tr>
+<tr><td class="num">10</td><td>C12</td><td>ヒューズ 5 A(構成A、サーボ 2 個の最大 4.4 A)</td><td>5 ÷ 4.4 A</td><td class="num"><span class="st-un">1.14</span></td><td>UNO の分を入れると余裕はさらに小さい</td></tr>
+<tr><td class="num">11</td><td>C9</td><td>発射台が地面を滑らない条件(前傾 20°、地面との μ = 0.4 の場合)</td><td>μ 0.4 ÷ 必要 0.35</td><td class="num"><span class="st-un">1.15</span></td><td>ジャッキねじ先端が鋼のままだと μ 0.2〜0.3 で滑る</td></tr>
+<tr><td class="num">12</td><td>C6</td><td>股サーボ: ストッパに預けなかった場合の床発射トルク(機体座標 20°)</td><td>1363 ÷ 1146 N·mm</td><td class="num"><span class="st-un">1.19</span></td><td>たわむストッパに預ければ 0.24〜0.48 N·m(最終シミュレーションでは 0.17 N·m)。ストッパが外れた・緩んだときの値</td></tr>
+<tr><td class="num">13</td><td>C5</td><td>股のストッパの横棒: 設計モーメント 4 N·m</td><td>SUS304 耐力 205 ÷ 172 MPa</td><td class="num"><span class="st-un">1.19</span></td><td>左右均等の場合。片側だけに載ると半分になる</td></tr>
+<tr><td class="num">14</td><td>C5</td><td>支点ピン φ3 を SUS304 丸棒で代用した場合(床)</td><td>205 ÷ 169 MPa</td><td class="num"><span class="st-un">1.21</span></td><td>S45C 平行ピンなら 2.04</td></tr>
+<tr><td class="num">15</td><td>C5</td><td>壁脚の伸び切り間際: ばね力と横力による摩擦</td><td>ばね 20 N ÷ 摩擦 16 N(μ 0.15)</td><td class="num"><span class="st-un">1.25</span></td><td>満額のモーメントが伸び切りまで続く場合。公称ではもっと小さい</td></tr>
+<tr><td class="num">16</td><td>C1</td><td>ばね 1 本の荷重(床 37.4 N)</td><td>最大荷重 47.9 ÷ 37.4</td><td class="num"><span class="st-un">1.28</span></td><td>壁は 1.41</td></tr>
+<tr><td class="num">17</td><td>C4</td><td>ノーズの行程の余裕(目標 1 mm 以上)</td><td>余裕 1.36 mm ÷ 目標 1 mm</td><td class="num"><span class="st-un">1.36</span></td><td>CAD の値 1.97 mm は再現できず(解除角 7.2° で計算)。<b>→ rev.2.2: CAD も 1.36 mm に直った</b></td></tr>
+<tr><td class="num">18</td><td>C5</td><td>床足の舌の根元(舌のずれ 13 mm の曲げ)</td><td>45×0.8 ÷ 24.1 MPa</td><td class="num"><span class="st-un">1.49</span></td><td>全幅が有効と仮定した楽観値</td></tr>
+<tr><td class="num">19</td><td>C3</td><td>蹴りが成立する最低の摩擦(ゴムと壁の μ = 0.6 の場合)</td><td>μ 0.6 ÷ 0.4(RESULTS_REV2)</td><td class="num"><span class="st-un">1.50</span></td><td>調べた下限が 0.4。μ は未測定。「まったく滑らない」条件なら 39° で 0.81 が要る</td></tr>
+<tr><td class="num">20</td><td>C5</td><td>シアの首(床 112 N、引張+曲げ)</td><td>45×0.8 ÷ 23.2 MPa</td><td class="num"><span class="st-ok">1.55</span></td><td>クリープあり。仕込んだまま放置しない</td></tr>
+<tr><td class="num">21</td><td>C9</td><td>発射台の上で前傾 20°(台ごと前に倒れる角 ÷ 20°)</td><td>33.9° ÷ 20°</td><td class="num"><span class="st-ok">1.70</span></td><td>CAD の 33.9° と一致。足だけでは 13.4°(柱が必要)</td></tr>
+<tr><td class="num">22</td><td>C4</td><td>ベアリング 693ZZ の静荷重(床)</td><td>静定格 約 200 N(未確認)÷ 112 N</td><td class="num"><span class="st-ok">1.78</span></td><td>衝撃ではなく静かにかかる荷重</td></tr>
+<tr><td class="num">23</td><td>C5</td><td>床脚ガイドパイプ(3 本均等)</td><td>205 ÷ 113 MPa</td><td class="num"><span class="st-ok">1.81</span></td><td>CAD と同じ仮定</td></tr>
+<tr><td class="num">24</td><td>C4</td><td>ナットの接着(ベアリングが固着して滑った場合のせん断)</td><td>2 MPa(一般値・要確認)÷ 1.05 MPa</td><td class="num"><span class="st-ok">1.90</span></td><td>転がっていれば 0.07 MPa</td></tr>
+<tr><td class="num">25</td><td>C11</td><td>離床時の回転(重心を ±1 mm に合わせた場合の手計算の上限)</td><td>許容 1.0 ÷ 0.45 rad/s</td><td class="num"><span class="st-ok">2.24</span></td><td>重心 5 mm ずれはシミュレーションで 0.91 rad/s(余裕 1.1)</td></tr>
+<tr><td class="num">26</td><td>C4</td><td>床脚が伸び切って止まる衝撃(約 72 g の粗い見積り)で壁脚の爪が開かない</td><td>保持 40.8 ÷ 18.2 N·mm</td><td class="num"><span class="st-ok">2.24</span></td><td>止まる距離 1 mm の仮定に比例して変わる</td></tr>
+<tr><td class="num">27</td><td>C5</td><td>壁脚の伸び切り(壁を蹴った後、効率 70 %)を受け棚で止める</td><td>吸収できる 0.42 J ÷ 0.132 J</td><td class="num"><span class="st-ok">3.18</span></td><td>止まる距離 2 mm の仮定。→ rev.2.2 では棚は予備で、ゴム積層が受ける(0.13 J で約 2 mm)</td></tr>
+<tr><td class="num">28</td><td>C4</td><td>床発射の衝撃(30 g)で壁脚の爪が開かない</td><td>保持 40.8 ÷ 慣性 7.5 N·mm</td><td class="num"><span class="st-ok">5.41</span></td><td>CAD の「5 倍」と一致。e が 0.3 mm 小さく刷れると 2.7</td></tr>
+<tr><td class="num">29</td><td>C4</td><td>S1 の解除トルク(μ = 0.20)</td><td>1363 ÷ 71 N·mm</td><td class="num"><span class="st-ok">19.10</span></td><td>μ = 0.40 でも 16</td></tr>
+</table>
+<h3>数字にできなかった弱点</h3>
+<table>
+<tr><th>項目</th><th>分からない理由</th><th>確かめ方</th></tr>
+<tr><td>床脚のプッシュナットの保持力</td><td>パイプに対する資料が無い</td><td>パイプに付けて、ばねばかりで引く</td></tr>
+<tr><td>壁脚のプッシュナットが焼入れ軸で止まるか(rev.2.2)</td><td>焼入れ軸に対する資料が無い。空撃ちで 1 個 220〜250 N</td><td>軸に付けてばねばかりで引く(少なくとも 25 kgf で抜けないこと)</td></tr>
+<tr><td>ベアリング 693ZZ の衝撃寿命</td><td>静定格も未確認</td><td>試射ごとに手で回して、ざらつきを見る</td></tr>
+<tr><td>爪のクリープ(床脚の首 23 MPa)</td><td>PETG の長時間のデータが無い</td><td>仕込んだまま 1 時間置いて、掛かり代の変化を測る</td></tr>
+<tr><td>サーボの固定(結束バンド)</td><td>ケースのねじ穴の位置が未確認</td><td>借用品を測る</td></tr>
+<tr><td>サーボのギヤの衝撃強度</td><td>資料が無い</td><td>S2 の保持ゲインを低くし、試射ごとにがたを確かめる</td></tr>
+<tr><td>ストッパのゴムの硬さ(ばね定数 15〜80 N·m/rad に入るか)</td><td>ゴムの硬さは品物で大きく変わる</td><td>壁脚におもりを吊って沈む角度を測る(1 N·m で 0.7〜3.8°)</td></tr>
+</table>
+<h3>最も弱い 5 点</h3>
+<ol>
+<li><b>壁脚の空撃ち(壁なしで発射)を伸び切りの受け棚で止める</b>(C5): 吸収できる 0.42 J ÷ ばね 1.55 J = 0.27。止まる距離 2 mm の仮定。空撃ちは禁止事項にする</li>
+<li><b>床脚ガイドパイプ(舌のずれ 13 mm)。中央の 1 本だけが受ける場合</b>(C5): 205 ÷ 340 MPa = 0.60。3 本が均等なら 1.81。実際はこの間</li>
+<li><b>ベアリング×鋼ナット面の接触(床 112 N、当たり幅 2.4 mm)</b>(C4): 降伏開始 1.67×245 ÷ 649 MPa = 0.63。軟鋼ナットの耐力 245 MPa は一般値(要確認)。小さな圧痕が残る見込み。壁脚は 0.81</li>
+<li><b>S1 クランクピンの行程の余裕(目標 1 mm 以上)</b>(C4): 余裕 0.64 mm ÷ 目標 1 mm = 0.64。CAD の値 1.53 mm は再現できず。振り角を −20°→+24° にすれば 1 mm</li>
+<li><b>股のストッパのばね定数(目標の上限 80 N·m/rad)</b>(C5): 80 ÷ 120(線接触の式) = 0.67。CAD の式では 46 で目標内。実物で測って決める</li>
+</ol>
+<div class="note"><b>rev.2.2 のあとの最も弱い点(本書)。</b>上の 5 点のうち 1・4・5 は rev.2.2 で 1 以上になりました。残るのは、(1) 床脚ガイドパイプの中央 1 本受け 0.60(3 本均等なら 1.81)、(2) ベアリング×鋼ナットの接触 0.63(圧痕の見込み)、(3) 飛行質量 0.96(438.5 g)、(4) 床ばねのたわみ 1.01、(5) 空撃ちの積層の余裕 1.28(簡易式。プッシュナットの保持力は未確認)です。</div>
+
+</main>
+</body>
+</html>

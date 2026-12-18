@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WK-L 図面・CADデータ</title>
+<link rel="stylesheet" href="style.css">
+<style>
+svg text{font-family:"Yu Gothic","YuGothic",Meiryo,sans-serif;font-size:13px;fill:#1c2430}
+svg .s{font-size:12px;fill:#5b6675}
+svg .b{font-weight:700}
+svg .h{font-size:14.5px;font-weight:700}
+svg .r{fill:#c0392b}
+svg .bl{fill:#1f6fb5}
+svg .o{fill:#d9661a}
+.st-ok{color:#1f8a4c;font-weight:700}
+.st-ng{color:#c0392b;font-weight:700}
+.st-un{color:#b7791f;font-weight:700}
+.g4{grid-template-columns:repeat(4,minmax(0,1fr))}
+@media(max-width:900px){.g4{grid-template-columns:1fr 1fr}}
+ol.strip{list-style:none;padding:0;margin:14px 0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;counter-reset:st}
+ol.strip>li{background:#fff;border:1px solid var(--line);border-radius:10px;padding:12px;counter-increment:st}
+ol.strip>li h4{margin:0 0 6px}
+ol.strip>li h4::before{content:counter(st);display:inline-block;width:24px;height:24px;line-height:24px;text-align:center;border-radius:50%;background:var(--acc);color:#fff;margin-right:8px;font-size:13px}
+ol.strip>li img{max-width:100%;max-height:230px;display:block;margin:0 auto 6px}
+ol.strip>li p{font-size:13.5px;margin:4px 0}
+@media(max-width:900px){ol.strip{grid-template-columns:1fr}}
+.partcard{display:grid;grid-template-columns:330px minmax(0,1fr);gap:18px;align-items:start}
+.partcard figure{margin:0}
+.partcard h3{margin-top:0}
+@media(max-width:900px){.partcard{grid-template-columns:1fr}}
+table.kv td:first-child{white-space:nowrap;font-weight:700;background:#f7f8fa;width:9.5em}
+figure.tall img{max-height:520px}
+figure.mid img{max-height:380px}
+td.c{text-align:center}
+table.w th,table.w td{font-size:12.5px;padding:5px 6px}
+table.w td:first-child{white-space:nowrap}
+table.w th{white-space:normal}
+</style>
+</head>
+<body>
+<header class="top">
+  <h1>WK-L(KRSサーボ+Arduino UNO R4 案) 図面・CADデータ</h1>
+  <p>CAD rev.2.2 の STEP/STL の一覧、開き方、作り直し方、図面 7 枚、主要寸法、未確認の取合い寸法、造形姿勢、レンダリング画像。</p>
+</header>
+<nav class="toc">
+  <a href="index.html">概要</a><a href="01_requirements.html">要求仕様</a><a href="02_concepts.html">機構案</a><a href="03_selection.html">選定</a><a href="04_design.html">詳細設計</a><a href="05_calculations.html">設計計算書</a><a class="here" href="06_drawings.html">図面・CAD</a><a href="07_bom_cost.html">部品表・見積</a><a href="08_assembly.html">組立手順</a><a href="09_control_electrical.html">制御・電装</a><a href="10_fmea_safety.html">FMEA・安全</a><a href="11_test_plan.html">試験計画</a><a href="12_plan_review.html">開発計画・DR</a><a href="https://github.com/kazuumi-fuwa/jumpbot/blob/1a1d99c7241d0675ba1b79dd56a34640675f9a07/WallKick_QDD/docs/index.html">前案WK-1(QDD)</a>
+</nav>
+<main>
+<h2 id="intro">1. この文書について</h2>
+<p>WK-L の CAD データと図面の置き場所、開き方、作り直し方をまとめます。形状は Python の CadQuery スクリプト(cad/params.py、parts.py、assembly.py)で作ってあり、STEP、STL、図面、レンダリング画像、質量表はすべてスクリプトの出力です。機構の説明は <a href="04_design.html">04 詳細設計</a>、計算は <a href="05_calculations.html">05 設計計算書</a> を見てください。</p>
+<div class="danger"><b>このまま印刷しないでください。</b> (1) CAD には実物を測っていない寸法(サーボの出力軸位置、ブッシュの外径、ばねの内径など)が入っています(<a href="#unverified">6 章</a>)。(2) <a href="04_design.html#open">04 の 17 章</a>に未解決の課題が 19 件あります。特に、股のストッパのゴムの硬さと S1 の指令角は、作りながら合わせ込む必要があります(rev.2.2 で計算上の余裕は 1 以上になりました)。(3) SolidWorks での STEP の読み込みは<b>試していません</b>。</div>
+<div class="kpi">
+  <div><b>rev.2.2</b><span>この文書が扱う CAD の版(05 の検算への回答。<a href="#rev22">1.1 節</a>)</span></div>
+  <div><b>8 種</b><span>印刷部品の STEP と STL(L01〜L08)</span></div>
+  <div><b>9 姿勢</b><span>アセンブリ STEP(各 約 5〜6 MB)</span></div>
+  <div><b>7 枚</b><span>図面(SVG と PNG)</span></div>
+  <div><b>252 状態・干渉 0</b><span>干渉確認(cad/out/clearance_sweep.csv、94574 組の部品対)</span></div>
+  <div><b>81 / 82</b><span>図面スクリプトの自己点検の合格数(不合格の 1 件は「飛行質量 ≤ 420 g」)</span></div>
+</div>
+
+<h3 id="rev22">1.1 rev.2.2 で変わったこと(図面と CAD)</h3>
+<p>rev.2.2 は、05 設計計算書の独立検算が CAD と食い違った点に答えた版です(12 開発計画・DR の A-8)。図面 7 枚、レンダリング画像、STEP/STL はすべて rev.2.2 で出し直してあります。</p>
+<table>
+<tr><th>変わった所</th><th>内容</th><th>図面・画像</th></tr>
+<tr><td>解除角</td><td>掛かり代 1.2 mm ÷ 支点→ベアリング中心 9.5 mm で計算し直した(壁 7.2°、床 10.9°)。ノーズ余裕 1.36 mm</td><td>WKL-L03 の表</td></tr>
+<tr><td>S1 のクランクの振り</td><td>下死点の手前 20° から先 30° まで(行程 4.10 → 5.05 mm、余裕 1.59 mm)</td><td>WKL-L03 中央</td></tr>
+<tr><td>股ストッパのゴム</td><td>柔らかい NBR(硬さ 50 程度)。回転ばね 23〜67 N·m/rad(形は同じ)</td><td>WKL-L04 右下、<a href="img/cad_closeup_hip_stop.png">股ストッパの拡大</a></td></tr>
+<tr><td>壁脚の伸び切りストッパ</td><td>ピンの上端にゴム円板 φ12/φ4.2×t4 を 4 枚+プッシュナット。上ブッシュのつばで受ける。棚は 9.5 mm 下の予備。空撃ち余裕 1.63</td><td>WKL-L02 の伸長断面、<a href="img/cad_section_wall_leg_extended.png">断面画像</a></td></tr>
+<tr><td>壁脚ガイドピン</td><td>焼入れシャフト(SUJ2)φ4×138(床脚は φ4×t0.5×125 パイプのまま)。余裕 2.60</td><td>WKL-L06</td></tr>
+<tr><td>床脚の安全ピン</td><td>φ3×50 を +Y のレールの窓から両ウェブへ。爪は 2.25° で止まる(解除 10.9°)</td><td>WKL-L04、<a href="img/cad_pose_cocked_safe_side.png">安全ピン付きの姿</a></td></tr>
+<tr><td>股のピボット</td><td>M4×8 ボタンボルトをラグに直接ねじ込み(薄ナット廃止)</td><td>WKL-L06</td></tr>
+<tr><td>L02 のサポート</td><td>図 WKL-L05 の表を「ばねに入る筒 2 本の下だけ」にそろえた</td><td>WKL-L05 右下</td></tr>
+<tr><td>仕込み治具</td><td>押し棒はハウジングの背板の上端を押す(つばはゴム積層が使うため)</td><td>WKL-L07</td></tr>
+<tr><td>質量</td><td>構成A 438.5 g(目標 420 g を超える)、重心 x = −0.08 mm、電池中心 x = −125.6、調整幅 −3.2 / +9.3 mm。構成B 549.0 g</td><td>WKL-L01 の注記</td></tr>
+</table>
+<div class="grid g3">
+<figure><img src="img/cad_section_wall_leg_extended.png" alt="壁脚の断面(伸長)"><figcaption>壁脚の伸び切り。ピン上端のゴム積層が上ブッシュのつばに当たる。</figcaption></figure>
+<figure><img src="img/cad_closeup_floor_latch_iso.png" alt="床脚ラッチ"><figcaption>床脚のラッチ。+Y のレールの窓から安全ピンを差す。</figcaption></figure>
+<figure><img src="img/cad_exploded_wall_leg.png" alt="壁脚の分解図"><figcaption>壁脚の分解図(焼入れシャフト 2 本、ゴム円板、プッシュナット)。</figcaption></figure>
+</div>
+
+<h2 id="files">2. ファイル一覧</h2>
+<h3>印刷部品(cad/out/parts と cad/out/stl)</h3>
+<table>
+<tr><th>部品</th><th class="num">個数 A</th><th class="num">個数 B</th><th class="num">外形 mm</th><th class="num">体積 cm³</th><th class="num">質量 g(1 個)</th><th>STEP</th><th>STL</th></tr>
+<tr><td>L01 胴体</td><td class="num">1</td><td class="num">1</td><td class="num">145.8×145.0×98.0</td><td class="num">61.16</td><td class="num">62.14</td><td><a href="https://github.com/kazuumi-fuwa/jumpbot/blob/1a1d99c7241d0675ba1b79dd56a34640675f9a07/WallKick_KRS/cad/out/parts/L01_body.step">step</a>(1.73 MB)</td><td><a href="https://github.com/kazuumi-fuwa/jumpbot/blob/1a1d99c7241d0675ba1b79dd56a34640675f9a07/WallKick_KRS/cad/out/stl/L01_body.stl">stl</a>(1.49 MB)</td></tr>
+<tr><td>L02 壁脚ハウジング</td><td class="num">1</td><td class="num">2</td><td class="num">34.0×72.0×94.5</td><td class="num">19.29</td><td class="num">19.60</td><td><a href="https://github.com/kazuumi-fuwa/jumpbot/blob/1a1d99c7241d0675ba1b79dd56a34640675f9a07/WallKick_KRS/cad/out/parts/L02_wall_housing.step">step</a>(544 kB)</td><td><a href="https://github.com/kazuumi-fuwa/jumpbot/blob/1a1d99c7241d0675ba1b79dd56a34640675f9a07/WallKick_KRS/cad/out/stl/L02_wall_housing.stl">stl</a>(609 kB)</td></tr>
+<tr><td>L03 床足</td><td class="num">1</td><td class="num">1</td><td class="num">40.0×100.0×62.5</td><td class="num">13.40</td><td class="num">13.62</td><td><a href="https://github.com/kazuumi-fuwa/jumpbot/blob/1a1d99c7241d0675ba1b79dd56a34640675f9a07/WallKick_KRS/cad/out/parts/L03_floor_foot.step">step</a>(387 kB)</td><td><a href="https://github.com/kazuumi-fuwa/jumpbot/blob/1a1d99c7241d0675ba1b79dd56a34640675f9a07/WallKick_KRS/cad/out/stl/L03_floor_foot.stl">stl</a>(254 kB)</td></tr>
+<tr><td>L04 壁足</td><td class="num">1</td><td class="num">2</td><td class="num">32.8×63.0×80.5</td><td class="num">12.90</td><td class="num">13.10</td><td><a href="https://github.com/kazuumi-fuwa/jumpbot/blob/1a1d99c7241d0675ba1b79dd56a34640675f9a07/WallKick_KRS/cad/out/parts/L04_wall_foot.step">step</a>(225 kB)</td><td><a href="https://github.com/kazuumi-fuwa/jumpbot/blob/1a1d99c7241d0675ba1b79dd56a34640675f9a07/WallKick_KRS/cad/out/stl/L04_wall_foot.stl">stl</a>(299 kB)</td></tr>
+<tr><td>L05 シア(爪)</td><td class="num">2</td><td class="num">3</td><td class="num">28.6×9.5×43.3</td><td class="num">2.10</td><td class="num">2.14</td><td><a href="https://github.com/kazuumi-fuwa/jumpbot/blob/1a1d99c7241d0675ba1b79dd56a34640675f9a07/WallKick_KRS/cad/out/parts/L05_sear.step">step</a>(113 kB)</td><td><a href="https://github.com/kazuumi-fuwa/jumpbot/blob/1a1d99c7241d0675ba1b79dd56a34640675f9a07/WallKick_KRS/cad/out/stl/L05_sear.stl">stl</a>(45 kB)</td></tr>
+<tr><td>L06 接触ノーズ</td><td class="num">1</td><td class="num">2</td><td class="num">8.0×8.0×16.0</td><td class="num">0.68</td><td class="num">0.69</td><td><a href="https://github.com/kazuumi-fuwa/jumpbot/blob/1a1d99c7241d0675ba1b79dd56a34640675f9a07/WallKick_KRS/cad/out/parts/L06_trigger_nose.step">step</a>(14 kB)</td><td><a href="https://github.com/kazuumi-fuwa/jumpbot/blob/1a1d99c7241d0675ba1b79dd56a34640675f9a07/WallKick_KRS/cad/out/stl/L06_trigger_nose.stl">stl</a>(339 kB)</td></tr>
+<tr><td>L07 発射台(地上側)</td><td class="num">1</td><td class="num">1</td><td class="num">118.0×124.0×101.0</td><td class="num">71.75</td><td class="num">72.90</td><td><a href="https://github.com/kazuumi-fuwa/jumpbot/blob/1a1d99c7241d0675ba1b79dd56a34640675f9a07/WallKick_KRS/cad/out/parts/L07_tilt_base.step">step</a>(347 kB)</td><td><a href="https://github.com/kazuumi-fuwa/jumpbot/blob/1a1d99c7241d0675ba1b79dd56a34640675f9a07/WallKick_KRS/cad/out/stl/L07_tilt_base.stl">stl</a>(119 kB)</td></tr>
+<tr><td>L08 電池トレー</td><td class="num">1</td><td class="num">0</td><td class="num">110.4×72.6×56.0</td><td class="num">16.44</td><td class="num">16.70</td><td><a href="https://github.com/kazuumi-fuwa/jumpbot/blob/1a1d99c7241d0675ba1b79dd56a34640675f9a07/WallKick_KRS/cad/out/parts/L08_battery_tray.step">step</a>(371 kB)</td><td><a href="https://github.com/kazuumi-fuwa/jumpbot/blob/1a1d99c7241d0675ba1b79dd56a34640675f9a07/WallKick_KRS/cad/out/stl/L08_battery_tray.stl">stl</a>(173 kB)</td></tr>
+</table>
+<p><small class="src">外形と質量は cad/out/check_parts.log。質量 = 体積 × PETG 1.27 g/cm³ × 充填係数 0.8(仮定)。L07 は地上側で、飛行質量に入りません。STL は印刷する向きではなく、各部品の設計座標のまま出力されています。スライサーで <a href="#orient">7 章</a> の向きに置き直してください。</small></p>
+<h3>購入品の参照形状(cad/out/parts)</h3>
+<table>
+<tr><th>ファイル</th><th class="num">サイズ</th><th>内容</th></tr>
+<tr><td><a href="https://github.com/kazuumi-fuwa/jumpbot/blob/1a1d99c7241d0675ba1b79dd56a34640675f9a07/WallKick_KRS/cad/out/parts/REF_servo.step">REF_servo.step</a></td><td class="num">45 kB</td><td>KRS-3304R2 の外形(寸法図PDFの読み取り値。出力軸位置は未確認)</td></tr>
+<tr><td><a href="https://github.com/kazuumi-fuwa/jumpbot/blob/1a1d99c7241d0675ba1b79dd56a34640675f9a07/WallKick_KRS/cad/out/parts/REF_guide_pin.step">REF_guide_pin.step</a></td><td class="num">11 kB</td><td>ガイドピン(SUS パイプ φ4×t0.5×125)</td></tr>
+<tr><td><a href="https://github.com/kazuumi-fuwa/jumpbot/blob/1a1d99c7241d0675ba1b79dd56a34640675f9a07/WallKick_KRS/cad/out/parts/REF_bushing.step">REF_bushing.step</a></td><td class="num">14 kB</td><td>フランジ付きブッシュ(寸法未確認)</td></tr>
+<tr><td><a href="https://github.com/kazuumi-fuwa/jumpbot/blob/1a1d99c7241d0675ba1b79dd56a34640675f9a07/WallKick_KRS/cad/out/parts/REF_bearing.step">REF_bearing.step</a></td><td class="num">11 kB</td><td>ミニチュアベアリング 693ZZ(3×8×4)</td></tr>
+<tr><td><a href="https://github.com/kazuumi-fuwa/jumpbot/blob/1a1d99c7241d0675ba1b79dd56a34640675f9a07/WallKick_KRS/cad/out/parts/REF_sear_nut.step">REF_sear_nut.step</a></td><td class="num">23 kB</td><td>M3 六角ナット(二面幅 5.5、厚 2.4)。爪の掛かり面</td></tr>
+<tr><td><a href="https://github.com/kazuumi-fuwa/jumpbot/blob/1a1d99c7241d0675ba1b79dd56a34640675f9a07/WallKick_KRS/cad/out/parts/REF_dowel.step">REF_dowel.step</a></td><td class="num">6 kB</td><td>ラッチ軸 φ3(平行ピン)</td></tr>
+<tr><td><a href="https://github.com/kazuumi-fuwa/jumpbot/blob/1a1d99c7241d0675ba1b79dd56a34640675f9a07/WallKick_KRS/cad/out/parts/REF_pivot_pin.step">REF_pivot_pin.step</a></td><td class="num">6 kB</td><td>支点ピン φ3×20</td></tr>
+<tr><td><a href="https://github.com/kazuumi-fuwa/jumpbot/blob/1a1d99c7241d0675ba1b79dd56a34640675f9a07/WallKick_KRS/cad/out/parts/REF_trigger_rod.step">REF_trigger_rod.step</a></td><td class="num">6 kB</td><td>トリガ棒 M3 寸切り(73 mm)</td></tr>
+<tr><td><a href="https://github.com/kazuumi-fuwa/jumpbot/blob/1a1d99c7241d0675ba1b79dd56a34640675f9a07/WallKick_KRS/cad/out/parts/REF_safety_pin.step">REF_safety_pin.step</a></td><td class="num">21 kB</td><td>安全ピン φ3×30+輪(床脚の φ3×50 は同じ型で長さ違い。アセンブリで確認)</td></tr>
+<tr><td><a href="https://github.com/kazuumi-fuwa/jumpbot/blob/1a1d99c7241d0675ba1b79dd56a34640675f9a07/WallKick_KRS/cad/out/parts/REF_shoulder_screw.step">REF_shoulder_screw.step</a></td><td class="num">36 kB</td><td>股ピボット M4×8 ボタンボルト(rev.2.2 で薄ナット廃止。ファイル名はそのまま)</td></tr>
+<tr><td><a href="https://github.com/kazuumi-fuwa/jumpbot/blob/1a1d99c7241d0675ba1b79dd56a34640675f9a07/WallKick_KRS/cad/out/parts/REF_uno.step">REF_uno.step</a></td><td class="num">81 kB</td><td>UNO R4 Minima の外形</td></tr>
+<tr><td><a href="https://github.com/kazuumi-fuwa/jumpbot/blob/1a1d99c7241d0675ba1b79dd56a34640675f9a07/WallKick_KRS/cad/out/parts/REF_hip_stop.step">REF_hip_stop.step</a></td><td class="num">11 kB</td><td>股のストッパの横棒(φ4 パイプ 84 mm。20° の穴の位置)</td></tr>
+</table>
+<p><small class="src">参照形状は外形だけの簡略モデルです。サーボの正確な形はメーカーの STEP で確認してください(部品調査メモ 1.3)。ガイドピンの STEP は床脚用の中空(パイプ)です。壁脚用は焼入れシャフト φ4×138(中実、rev.2.2)で、上端のゴム円板とプッシュナットと一緒にアセンブリの STEP で確認してください。</small></p>
+<h3>アセンブリ(cad/out)</h3>
+<table>
+<tr><th>ファイル</th><th class="num">サイズ</th><th>姿勢</th></tr>
+<tr><td><a href="https://github.com/kazuumi-fuwa/jumpbot/blob/1a1d99c7241d0675ba1b79dd56a34640675f9a07/WallKick_KRS/cad/out/WKL_assembly_cocked_stand.step">WKL_assembly_cocked_stand.step</a></td><td class="num">5.08 MB</td><td>全脚仕込み、壁脚は機体に対して下向き 20°(ストッパに載る)、発射台(水平)付き。基準姿勢(構成A)</td></tr>
+<tr><td><a href="https://github.com/kazuumi-fuwa/jumpbot/blob/1a1d99c7241d0675ba1b79dd56a34640675f9a07/WallKick_KRS/cad/out/WKL_assembly_cocked_safe.step">WKL_assembly_cocked_safe.step</a></td><td class="num">5.10 MB</td><td>同上+安全ピン 2 本(壁脚 φ3×30、床脚 φ3×50)</td></tr>
+<tr><td><a href="https://github.com/kazuumi-fuwa/jumpbot/blob/1a1d99c7241d0675ba1b79dd56a34640675f9a07/WallKick_KRS/cad/out/WKL_assembly_floor_fired.step">WKL_assembly_floor_fired.step</a></td><td class="num">5.08 MB</td><td>床脚だけ伸長(離床直後の形)</td></tr>
+<tr><td><a href="https://github.com/kazuumi-fuwa/jumpbot/blob/1a1d99c7241d0675ba1b79dd56a34640675f9a07/WallKick_KRS/cad/out/WKL_assembly_wall_contact.step">WKL_assembly_wall_contact.step</a></td><td class="num">4.89 MB</td><td>床脚伸長、壁脚仕込み、19° 前傾、発射台なし(壁に届く瞬間の形)</td></tr>
+<tr><td><a href="https://github.com/kazuumi-fuwa/jumpbot/blob/1a1d99c7241d0675ba1b79dd56a34640675f9a07/WallKick_KRS/cad/out/WKL_assembly_all_extended.step">WKL_assembly_all_extended.step</a></td><td class="num">5.08 MB</td><td>全脚伸長(撃ち終わり。組立時の形)</td></tr>
+<tr><td><a href="https://github.com/kazuumi-fuwa/jumpbot/blob/1a1d99c7241d0675ba1b79dd56a34640675f9a07/WallKick_KRS/cad/out/WKL_assembly_aim_0.step">WKL_assembly_aim_0.step</a></td><td class="num">5.02 MB</td><td>壁脚 0°(水平。干渉確認用)</td></tr>
+<tr><td><a href="https://github.com/kazuumi-fuwa/jumpbot/blob/1a1d99c7241d0675ba1b79dd56a34640675f9a07/WallKick_KRS/cad/out/WKL_assembly_aim_60.step">WKL_assembly_aim_60.step</a></td><td class="num">5.04 MB</td><td>壁脚 下向き 60°(横棒を抜いた姿勢。干渉確認用)</td></tr>
+<tr><td><a href="https://github.com/kazuumi-fuwa/jumpbot/blob/1a1d99c7241d0675ba1b79dd56a34640675f9a07/WallKick_KRS/cad/out/WKL_assembly_lean_19.step">WKL_assembly_lean_19.step</a></td><td class="num">5.30 MB</td><td>発射台で前傾 19°、安全ピン付き(基準の発射姿勢。発射台の最大は 20°)</td></tr>
+<tr><td><a href="https://github.com/kazuumi-fuwa/jumpbot/blob/1a1d99c7241d0675ba1b79dd56a34640675f9a07/WallKick_KRS/cad/out/WKL_assembly_B_cocked_stand.step">WKL_assembly_B_cocked_stand.step</a></td><td class="num">6.15 MB</td><td>構成B(後壁脚+S3 を追加、電池は後棚、トレーなし)の基準姿勢</td></tr>
+</table>
+<p><small class="src">姿勢は assembly.py の POSES。ばねは筒、ねじりばねは輪で代用してあります。ねじ類、配線、結束バンドは入っていません。</small></p>
+<h3>数値データとログ(cad/out)</h3>
+<table>
+<tr><th>ファイル</th><th class="num">サイズ</th><th>内容</th></tr>
+<tr><td><a href="https://github.com/kazuumi-fuwa/jumpbot/blob/1a1d99c7241d0675ba1b79dd56a34640675f9a07/WallKick_KRS/cad/out/mass_summary.json">mass_summary.json</a></td><td class="num">4 kB</td><td>構成A・B、仕込み・伸長の質量、重心、ピッチ慣性、電池スライドの調整幅</td></tr>
+<tr><td><a href="https://github.com/kazuumi-fuwa/jumpbot/blob/1a1d99c7241d0675ba1b79dd56a34640675f9a07/WallKick_KRS/cad/out/mass_items_A.csv">mass_items_A.csv</a></td><td class="num">4 kB</td><td>構成A の部品ごとの質量・重心(本書の計算書はこの表から重心を検算)</td></tr>
+<tr><td><a href="https://github.com/kazuumi-fuwa/jumpbot/blob/1a1d99c7241d0675ba1b79dd56a34640675f9a07/WallKick_KRS/cad/out/mass_items_B.csv">mass_items_B.csv</a></td><td class="num">6 kB</td><td>構成B の同じ表</td></tr>
+<tr><td><a href="https://github.com/kazuumi-fuwa/jumpbot/blob/1a1d99c7241d0675ba1b79dd56a34640675f9a07/WallKick_KRS/cad/out/clearance_sweep.csv">clearance_sweep.csv</a></td><td class="num">7 kB</td><td>干渉確認 252 状態の結果</td></tr>
+<tr><td><a href="https://github.com/kazuumi-fuwa/jumpbot/blob/1a1d99c7241d0675ba1b79dd56a34640675f9a07/WallKick_KRS/cad/out/clearance_sweep.json">clearance_sweep.json</a></td><td class="num">4 kB</td><td>同上+地面すきま+壁への当たり方の表</td></tr>
+<tr><td><a href="https://github.com/kazuumi-fuwa/jumpbot/blob/1a1d99c7241d0675ba1b79dd56a34640675f9a07/WallKick_KRS/cad/out/clearance.log">clearance.log</a></td><td class="num">17 kB</td><td>干渉確認のログ</td></tr>
+<tr><td><a href="https://github.com/kazuumi-fuwa/jumpbot/blob/1a1d99c7241d0675ba1b79dd56a34640675f9a07/WallKick_KRS/cad/out/check_parts.log">check_parts.log</a></td><td class="num">1 kB</td><td>印刷部品の外形・体積・質量・ソリッドの健全性</td></tr>
+<tr><td><a href="https://github.com/kazuumi-fuwa/jumpbot/blob/1a1d99c7241d0675ba1b79dd56a34640675f9a07/WallKick_KRS/cad/out/drawings.log">drawings.log</a></td><td class="num">7 kB</td><td>図面生成と自己検査</td></tr>
+<tr><td><a href="https://github.com/kazuumi-fuwa/jumpbot/blob/1a1d99c7241d0675ba1b79dd56a34640675f9a07/WallKick_KRS/cad/out/mass.log">mass.log</a></td><td class="num">4 kB</td><td>質量集計のログ</td></tr>
+</table>
+<h3>スクリプト(cad)</h3>
+<table>
+<tr><th>ファイル</th><th class="num">サイズ</th><th>役割</th></tr>
+<tr><td><a href="https://github.com/kazuumi-fuwa/jumpbot/blob/1a1d99c7241d0675ba1b79dd56a34640675f9a07/WallKick_KRS/cad/params.py">cad/params.py</a></td><td class="num">13 kB</td><td>寸法の一元管理(ここを直す)</td></tr>
+<tr><td><a href="https://github.com/kazuumi-fuwa/jumpbot/blob/1a1d99c7241d0675ba1b79dd56a34640675f9a07/WallKick_KRS/cad/parts.py">cad/parts.py</a></td><td class="num">37 kB</td><td>印刷部品と購入品の形状</td></tr>
+<tr><td><a href="https://github.com/kazuumi-fuwa/jumpbot/blob/1a1d99c7241d0675ba1b79dd56a34640675f9a07/WallKick_KRS/cad/assembly.py">cad/assembly.py</a></td><td class="num">13 kB</td><td>姿勢の定義と STEP/STL 出力</td></tr>
+<tr><td><a href="https://github.com/kazuumi-fuwa/jumpbot/blob/1a1d99c7241d0675ba1b79dd56a34640675f9a07/WallKick_KRS/cad/mass.py">cad/mass.py</a></td><td class="num">5 kB</td><td>質量・重心・慣性、電池位置の決定</td></tr>
+<tr><td><a href="https://github.com/kazuumi-fuwa/jumpbot/blob/1a1d99c7241d0675ba1b79dd56a34640675f9a07/WallKick_KRS/cad/check_parts.py">cad/check_parts.py</a></td><td class="num">1 kB</td><td>部品の健全性と外形</td></tr>
+<tr><td><a href="https://github.com/kazuumi-fuwa/jumpbot/blob/1a1d99c7241d0675ba1b79dd56a34640675f9a07/WallKick_KRS/cad/check_clearance.py">cad/check_clearance.py</a></td><td class="num">13 kB</td><td>干渉・地面すきま・壁への当たり方</td></tr>
+<tr><td><a href="https://github.com/kazuumi-fuwa/jumpbot/blob/1a1d99c7241d0675ba1b79dd56a34640675f9a07/WallKick_KRS/cad/render_all.py">cad/render_all.py</a></td><td class="num">10 kB</td><td>レンダリング画像</td></tr>
+<tr><td><a href="https://github.com/kazuumi-fuwa/jumpbot/blob/1a1d99c7241d0675ba1b79dd56a34640675f9a07/WallKick_KRS/cad/drawings.py">cad/drawings.py</a></td><td class="num">87 kB</td><td>図面 7 枚と自己検査</td></tr>
+<tr><td><a href="https://github.com/kazuumi-fuwa/jumpbot/blob/1a1d99c7241d0675ba1b79dd56a34640675f9a07/WallKick_KRS/cad/jig.py">cad/jig.py</a></td><td class="num">7 kB</td><td>仕込み治具(木工)の形と確認</td></tr>
+<tr><td><a href="https://github.com/kazuumi-fuwa/jumpbot/blob/1a1d99c7241d0675ba1b79dd56a34640675f9a07/WallKick_KRS/cad/design_notes.py">cad/design_notes.py</a></td><td class="num">49 kB</td><td>DESIGN_NOTES.md の生成</td></tr>
+<tr><td><a href="https://github.com/kazuumi-fuwa/jumpbot/blob/1a1d99c7241d0675ba1b79dd56a34640675f9a07/WallKick_KRS/cad/run_all.sh">cad/run_all.sh</a></td><td class="num">1 kB</td><td>上を順に実行</td></tr>
+<tr><td><a href="https://github.com/kazuumi-fuwa/jumpbot/blob/1a1d99c7241d0675ba1b79dd56a34640675f9a07/WallKick_KRS/cad/DESIGN_NOTES.md">cad/DESIGN_NOTES.md</a></td><td class="num">―</td><td>CAD 担当の設計メモ(数値はスクリプトが差し込む)</td></tr>
+</table>
+
+<h2 id="open">3. SolidWorks での開き方</h2>
+<ol class="steps">
+<li><b>ファイル → 開く</b>で、ファイルの種類を「STEP AP203/214/242(*.step)」にして、cad/out/WKL_assembly_cocked_stand.step を選びます。</li>
+<li>「オプション」で「アセンブリ構造をマップ」を選んで開くと、部品ごとに分かれたアセンブリになります(読み込みに数分かかる場合があります)。</li>
+<li>読み込んだ形状は「インポートボディ」で、寸法を変えられるフィーチャはありません。形を変えるときは、4 章の方法で params.py を直して作り直す方が確実です。SolidWorks 側で直す場合は、該当部品の STEP(cad/out/parts)を個別に開いて、押し出しカットなどを足してください。</li>
+<li>単位は mm、原点は胴体の中心(床脚の軸上、股軸の高さ)、X が前(壁側)、Y が左、Z が上です。</li>
+<li>印刷用の STL は cad/out/stl にそのままあります。SolidWorks から書き出す必要はありません。</li>
+</ol>
+<div class="warn"><b>未検証:</b> SolidWorks での STEP の読み込みは試していません。CadQuery(OpenCASCADE)が出した STEP が、色や部品名を保って開けるか、面の欠けがないかは、最初に確認してください。開けない場合は、部品ごとの STEP を 1 個ずつ読み、アセンブリは自分で組むことになります(合わせ位置は図面 WKL-L01 と assembly.py)。</div>
+
+<h2 id="regen">4. 作り直し方</h2>
+<p>寸法は cad/params.py の 1 か所にまとめてあります。値を変えたら、次の順でスクリプトを実行します。cad フォルダで実行してください。Python は CadQuery が入った環境が必要です。</p>
+<table>
+<tr><th>順</th><th>コマンド</th><th>すること</th><th>出力</th></tr>
+<tr><td class="num">0</td><td><code>bash run_all.sh</code></td><td>下の 1〜7 を順に全部実行(Python の場所は環境変数 PY で指定)</td><td>cad/out/*.log、最後に run_all.done</td></tr>
+<tr><td class="num">1</td><td><code>python check_parts.py [部品名…]</code></td><td>各部品が 1 個のソリッドか、外形、体積、質量、ベッドに入るかを確認</td><td>画面(check_parts.log)</td></tr>
+<tr><td class="num">2</td><td><code>python assembly.py out</code></td><td>部品とアセンブリの STEP、STL を書き出す</td><td>out/parts、out/stl、out/WKL_assembly_*.step</td></tr>
+<tr><td class="num">3</td><td><code>python mass.py out</code></td><td>質量、重心、慣性の集計</td><td>out/mass_summary.json、mass_items_A.csv、mass_items_B.csv</td></tr>
+<tr><td class="num">4</td><td><code>python check_clearance.py [out/clearance_sweep.csv]</code></td><td>脚の行程 × 股角の組合せで干渉を確認。地面とのすきま、壁への当たり方も計算</td><td>out/clearance_sweep.csv、.json</td></tr>
+<tr><td class="num">5</td><td><code>python render_all.py [../docs/img] [絞り込み…]</code></td><td>レンダリング画像(cad_*.png)</td><td>docs/img</td></tr>
+<tr><td class="num">6</td><td><code>python drawings.py [L01 L04 … | CHECK]</code></td><td>図面 7 枚(SVG と PNG)と自己点検。引数で図番を選べる</td><td>docs/img/dwg_*.svg、.png</td></tr>
+<tr><td class="num">7</td><td><code>python design_notes.py</code></td><td>設計メモを数値入りで作り直す</td><td>cad/DESIGN_NOTES.md</td></tr>
+</table>
+<p>例: ブッシュの外径が 5.0 mm だった場合は、params.py の <code>BUSH_OD</code> を 5.0 に直して <code>bash run_all.sh</code> を実行します。L01 と L02 の圧入穴 10 か所、図面、質量表が一度に変わります。印刷穴の補正(試し刷りで決めた値)は、今のスクリプトには入っていません。スライサーの「穴の補正」で与えるか、parts.py の該当する穴径に足してください。</p>
+
+<h2 id="drawings">5. 図面(7 枚)</h2>
+<p>図面は第三角法、単位 mm です。寸法は「記入した値が優先」で、尺度は任意です。印刷部品は STL から直接造形するので、図面は確認用(組立の前に寸法を当たる、穴の位置を調べる)として使います。画像をクリックすると SVG(拡大しても文字がつぶれない)が開きます。</p>
+<figure><a href="img/dwg_L01_overall.svg"><img src="img/dwg_L01_overall.png" alt="WKL-L01 全体三面図"></a><figcaption>WKL-L01 全体三面図(構成A、仕込み、壁脚は機体に対して下向き 20°)。左上が上面図、左下が側面図(−Y 側から)、中央が正面図(+X 側から)。記入寸法は、全長 311.9、全幅 161、全高 149、股軸間 108、胴体 145.8、股軸高さ 115、床足 40、足幅 100。側面図に股ストッパの位置、右上の注記に質量と重心があります。<a href="img/dwg_L01_overall.svg">SVG を開く</a></figcaption></figure>
+<figure><a href="img/dwg_L02_module_section.svg"><img src="img/dwg_L02_module_section.png" alt="WKL-L02 ショットモジュール断面"></a><figcaption>WKL-L02 ショットモジュール断面(壁脚)。左の 2 つが A-A 断面(ガイドピンを通る面)の仕込みと伸長、右の 2 つが B-B 断面(ラッチ面)の仕込みと伸長。青がハウジング、緑が足、赤が爪。A-A で、青い筒がばねの中へ伸びて、その先に下のブッシュがあるのが分かります。右上は床脚と壁脚の諸元表(ブッシュ中心間は床 28、壁 67)。<a href="img/dwg_L02_module_section.svg">SVG を開く</a></figcaption></figure>
+<figure><a href="img/dwg_L03_latch_detail.svg"><img src="img/dwg_L03_latch_detail.png" alt="WKL-L03 ラッチ詳細"></a><figcaption>WKL-L03 ラッチ(爪)の詳細とトリガ連鎖。左が壁脚ラッチの拡大(約 4.5:1)、中央が床脚ラッチと S1 のホーン、右がノーズ → 棒 → 尾 のつながり。下の表は保持・解除の数値です。rev.2.1 では表の「解除角」「行程の余裕」が 05 の検算と食い違っていましたが、<b>rev.2.2 で 9.5 mm の腕に直り</b>、解除角 壁 7.2°・床 10.9°、行程の余裕 床 1.59 mm(振り −20°〜+30°)・壁 1.36 mm です(05 の C4)。<a href="img/dwg_L03_latch_detail.svg">SVG を開く</a></figcaption></figure>
+<figure><a href="img/dwg_L04_body.svg"><img src="img/dwg_L04_body.png" alt="WKL-L04 胴体"></a><figcaption>WKL-L04 胴体 L01 の部品図と取付穴表。左に上面図と側面図、中央下に背面図、右下に股ストッパの板の拡大図(10・20・30・40° の穴)。右上の表は穴・座の記号と位置です(U = UNO、H = 股の耳、S = サーボ受け、G = ガイド筒、P = 爪の支点、TR = 電池トレー、K = 発射台の柱の当たり面、HS・HT = 股ストッパ、I = IMU 用穴、W = スイッチ、M = おもり穴)。<a href="img/dwg_L04_body.svg">SVG を開く</a></figcaption></figure>
+<figure><a href="img/dwg_L05_leg_parts.svg"><img src="img/dwg_L05_leg_parts.png" alt="WKL-L05 脚部品"></a><figcaption>WKL-L05 脚部品 L02〜L08 の部品図。上段に壁脚ハウジング(2 方向)、爪(約 3:1)、ノーズ、発射台。下段に床足、壁足、電池トレー。右下は造形姿勢の表です。<a href="img/dwg_L05_leg_parts.svg">SVG を開く</a></figcaption></figure>
+<figure><a href="img/dwg_L06_purchased.svg"><img src="img/dwg_L06_purchased.png" alt="WKL-L06 購入品表"></a><figcaption>WKL-L06 購入品・借用品の表 rev.2.2(30 品目、構成A で 75 個、構成B で 29 品目 100 個)と切断長。品名、仕様、A・B の個数、使う場所、確認の状況。下は床脚ガイドピンの図(全長 125、足への圧入 9.9)。壁脚は焼入れシャフト 138 を長さ指定で買います。価格と購入先は <a href="07_bom_cost.html">07 部品表・見積</a> が正です。<a href="img/dwg_L06_purchased.svg">SVG を開く</a></figcaption></figure>
+<figure><a href="img/dwg_L07_cocking_jig.svg"><img src="img/dwg_L07_cocking_jig.png" alt="WKL-L07 仕込み治具"></a><figcaption>WKL-L07 仕込み治具(木工、印刷部品なし)。(a)(b) が壁脚用の正面と側面、(c) が足の板を受ける柱の切り欠き、(d) が押し棒の先、(e) が床脚用の押し枠。左下に手順、材料は 15×45 の角材 約 1 m。<b>図番 WKL-L07 は治具で、印刷部品の L07(発射台)とは別物</b>です。<a href="img/dwg_L07_cocking_jig.svg">SVG を開く</a></figcaption></figure>
+<h3>図面の使いどころ</h3>
+<table>
+<tr><th>図番</th><th>内容</th><th>使う場面</th></tr>
+<tr><td>WKL-L01</td><td>全体三面図</td><td>置き場所と壁までの距離の見当、試験場の準備、全体寸法の確認</td></tr>
+<tr><td>WKL-L02</td><td>ショットモジュール断面</td><td>脚の組立(ブッシュ、ばね、ラッチ軸、受け棚、ピン上端のゴム積層)、ばね長と行程の確認</td></tr>
+<tr><td>WKL-L03</td><td>ラッチ詳細、トリガ連鎖</td><td>爪の掛かり代、ナットの向き、S1 の待機角、トリガ棒のすき間 0.6 mm の調整</td></tr>
+<tr><td>WKL-L04</td><td>胴体と取付穴表</td><td>印刷後の穴位置の検査、搭載品の取付</td></tr>
+<tr><td>WKL-L05</td><td>脚部品</td><td>印刷後の寸法検査(ピン間隔 60 / 50、舌の高さ、シアの形、電池トレーの穴)</td></tr>
+<tr><td>WKL-L06</td><td>購入品表、切断長</td><td>買い物の照合(価格は 07)、床脚ガイドピンの切断(125 mm × 3 本+股ストッパ 84 mm × 1 本)。壁脚の焼入れシャフト 138 mm は切断済みを買う(A 2 本、B 4 本)</td></tr>
+<tr><td>WKL-L07</td><td>仕込み治具</td><td>治具の木取りと組立、仕込みの手順</td></tr>
+</table>
+<h3>主要寸法</h3>
+<table>
+<tr><th>項目</th><th class="num">値 mm</th><th>出典</th></tr>
+<tr><td>全長 × 全幅 × 全高(仕込み、壁脚 20°。図面の記入値)</td><td class="num">311.9 × 161 × 149</td><td>図面 WKL-L01</td></tr>
+<tr><td>股軸の位置(機体座標)</td><td class="num">x = +54、z = +44</td><td>params.py HIP_X、HIP_ZR</td></tr>
+<tr><td>股のストッパ</td><td class="num">φ4 × 84。穴 10/20/30/40°。股から 27、柔らかいゴム t4 × 2 枚(rev.2.2)</td><td>params.py STOP_HOLES、STOP_LEN</td></tr>
+<tr><td>床脚の行程 / 壁脚の行程</td><td class="num">40 / 35</td><td>params.py</td></tr>
+<tr><td>ばねの取付長(伸長 → 仕込み)</td><td class="num">床 85 → 45、壁 85 → 50</td><td>図面 WKL-L02</td></tr>
+<tr><td>ガイドピン</td><td class="num">床脚 φ4 × t0.5 パイプ × 125、壁脚 焼入れシャフト φ4 × 138(rev.2.2)</td><td>図面 WKL-L06</td></tr>
+<tr><td>ピンの位置</td><td class="num">床 Y = −30、0、+30。壁 Y = ±25</td><td>params.py</td></tr>
+<tr><td>ハウジングの長さ / ブッシュの中心間</td><td class="num">32 / 床脚 28、壁脚 67</td><td>params.py HOUS_H、BUSH_SPAN、WALL_BUSH_SPAN</td></tr>
+<tr><td>床足 / 壁足</td><td class="num">40 × 100 / 幅 62、板は 35° 傾斜</td><td>params.py</td></tr>
+<tr><td>壁脚の伸び切りストッパ(rev.2.2)</td><td class="num">ゴム円板 φ12/φ4.2 × t4 × 4 枚 × 2 本+プッシュナット。棚は 9.5 下の予備</td><td>params.py END_STACK、PUSHNUT_T</td></tr>
+<tr><td>安全ピン</td><td class="num">壁 φ3 × 30、床 φ3 × 50(rev.2.2)</td><td>params.py FLOOR_SAFETY_LEN</td></tr>
+<tr><td>壁足のゴム</td><td class="num">幅 30 × 長さ 18 × t4</td><td>params.py PAD_W、PAD_S</td></tr>
+<tr><td>ラッチ</td><td class="num">ナット面 → 支点 13.5、ベアリング中心 → 支点 9.5(解除角の腕)、e = 0.6(壁)/ 1.2(床)、掛かり代 1.2、斜面 40°</td><td>図面 WKL-L03</td></tr>
+<tr><td>ころと掛かり面</td><td class="num">693ZZ(3 × 8 × 4)、M3 ナット(5.5 × 2.4)</td><td>params.py BRG、NUT_AF</td></tr>
+<tr><td>トリガ</td><td class="num">棒 M3 × 73、位置 (x, y) = (17, -5.5)、すきま 0.6、ノーズ突出 4.0</td><td>params.py</td></tr>
+<tr><td>S1 のクランク</td><td class="num">半径 6、待機角 20°(振りは −20°〜+30°)、尾までのてこ 15.5</td><td>図面 WKL-L03</td></tr>
+<tr><td>電池トレー</td><td class="num">電池中心 x = -125.6(可動 -143〜-73)、最大 48 × 32.5 × 22</td><td>params.py BATT_X、BATT</td></tr>
+<tr><td>発射台</td><td class="num">118 × 124、台の高さ 20、柱の高さ 81。傾き 0〜20°(基準 19°)</td><td>params.py</td></tr>
+</table>
+
+<h2 id="unverified">6. 未確認の取合い寸法</h2>
+<p>下の寸法は、カタログや寸法図の読み取り、または仮定です。実物を測ってから params.py を直してください。影響の説明は <a href="04_design.html#measure">04 の 18 章</a>、はめあいは <a href="05_calculations.html#c10">05 の C10</a>、組立は <a href="08_assembly.html">08 組立手順</a> にあります。</p>
+<table>
+<tr><th>項目</th><th>params.py の名前</th><th>CAD の値</th><th>状況(DESIGN_NOTES 9 章)</th></tr>
+<tr><td>KRS-3304R2 の出力軸位置</td><td><code>SERVO_AXIS_OFF</code></td><td class="num">ケース端から 9.75 mm</td><td>寸法図の「穴列から 7.25」から推定。メーカー STEP で要確認</td></tr>
+<tr><td>サーボの外形、ボス、軸</td><td><code>SERVO_L/W/H</code>、<code>SERVO_BOSS</code>、<code>SERVO_SHAFT</code></td><td class="num">32.5 × 26 × 26、φ12.5 × 1、φ6 × 4.5</td><td>寸法図 PDF の読み取り</td></tr>
+<tr><td>サーボの固定</td><td>—</td><td class="num">受け+結束バンド+柱</td><td>ケースのねじ穴(21 × 21、φ1.6 下穴)の位置が未確認。ねじ固定に直すべき</td></tr>
+<tr><td>ホーンB</td><td><code>HORN_D</code>、<code>HORN_PCD</code>、<code>HORN_T</code></td><td class="num">φ16、PCD 12、t2</td><td>寸法図 PDF の読み取り</td></tr>
+<tr><td>ブッシュ</td><td><code>BUSH_ID/OD/FL_OD/FL_T/L</code></td><td class="num">4 / 5.5 / 9.5 / 1.0 / 6</td><td>未確認(igus JFM-0405-06 が候補。外径 5 の表記もある)</td></tr>
+<tr><td>ばねの内径</td><td><code>SPRING_ID</code>、<code>PIN_BOSS_D</code></td><td class="num">9.6(ボス φ9.2)</td><td>線径 1.2 から計算。実すきまは未確認</td></tr>
+<tr><td>ばねの質量</td><td><code>SPRING_MASS</code></td><td class="num">6 g/本</td><td>推定</td></tr>
+<tr><td>ガイドピン</td><td><code>PIN_D</code>、<code>PIN_ID</code>、<code>PIN_LEN</code></td><td class="num">床 φ4 × t0.5 × 125、壁 φ4 × 138(SUJ2)</td><td>入手先、真直度、止め輪の固定法が未確認。焼入れシャフトの型番・価格・許容応力(500 MPa と仮定)も未確認</td></tr>
+<tr><td>止め輪と座金</td><td><code>ECLIP</code>、<code>STOP_WASHER</code></td><td class="num">φ7 × 0.8、φ9 × t3</td><td>パイプには溝が切れない。プッシュナットを想定。rev.2.2 で壁脚の焼入れシャフト上端にも使う(保持力・食い付きは未確認)</td></tr>
+<tr><td>UNO R4 の質量</td><td><code>UNO_MASS</code></td><td class="num">22 g</td><td>未確認</td></tr>
+<tr><td>電池</td><td><code>BATT</code>、<code>BATT_MASS</code></td><td class="num">22 × 48 × 32.5(置いた向き)、78 g</td><td>借用品の型式が未確認。Ni-MH 6N-800 を仮定</td></tr>
+<tr><td>ベアリング 693ZZ</td><td><code>BRG</code></td><td class="num">3 × 8 × 4、0.6 g</td><td>寸法は規格値。静定格は未確認</td></tr>
+<tr><td>M3 ナット</td><td><code>NUT_AF</code>、<code>NUT_T</code></td><td class="num">5.5、2.4</td><td>1 種の規格値。実物の厚さで六角穴の深さを合わせる</td></tr>
+<tr><td>戻しばね(爪、ノーズ)</td><td>(計算の入力)</td><td class="num">10 N·mm、1.5 N</td><td>仮定。品番未定</td></tr>
+<tr><td>爪の摩擦係数</td><td>(計算の入力)</td><td class="num">0.20</td><td>仮定</td></tr>
+<tr><td>ゴムの厚さ</td><td><code>RUBBER_T</code></td><td class="num">4</td><td>入手を確認できたのは t3。t3 にするならノーズ突出を合わせる。rev.2.2 からゴムは 2 種類(硬い方 E 5 MPa、股ストッパの柔らかい方 E 2.2 MPa と仮定)</td></tr>
+<tr><td>PETG の密度と充填</td><td><code>RHO_PETG</code>、<code>PRINT_FILL</code></td><td class="num">1.27 × 0.8</td><td>Adventurer 3 の PETG 公式対応は未確認</td></tr>
+</table>
+<div class="note">資料どうしの食い違い(気づいたもの):
+(1) <s>params.py の SEAR_REL_DEG は解除角を「掛かり代 ÷ 13.5 mm」で計算している</s> → rev.2.2 で 9.5 mm の腕に直った(解決)。
+(2) <s>図面 WKL-L05 の造形姿勢の表が L02 を「サポートなし」としている</s> → rev.2.2 で「ばねに入る筒 2 本の下だけ」にそろった(解決)。図番 WKL-L07(治具)と部品番号 L07(発射台)も紛らわしいので注意してください。(3) 図面の表題欄の機種名は「ばね式3ショット壁蹴り機」のままですが、基準の構成A は 2 ショットです。
+(4) アセンブリと画像の名前 <code>lean_19</code> は基準の傾き 19° の姿勢で、発射台の上限は 20° です。
+(5) cad/stand フォルダの画像は rev.1 の古いもので、この文書では使っていません。</div>
+
+<h2 id="orient">7. 造形姿勢のまとめ</h2>
+<table>
+<tr><th>部品</th><th>ベッドに置く面</th><th>サポート</th><th>注意</th></tr>
+<tr><td>L01 胴体</td><td>z = −20 の面(ガイド筒とレールの下端)</td><td>股サーボ受けの床(36 mm の橋)が垂れる場合だけ。股ストッパの板は下縁 45° で不要</td><td>145.8 × 145.0 × 98.0 mm。150 mm ベッドで余裕は X 4 mm、Y 5 mm。ブリム(つば)を付ける余地が少ない</td></tr>
+<tr><td>L02 壁脚ハウジング</td><td>背板(モジュール座標 x = −8 の面)</td><td>ばねに入る筒 2 本の下だけ(ベッドから 3.6 mm 浮く)</td><td>ブッシュ穴が横穴になる。下へ伸びた受け棚の枠(rev.2.2 では予備の止め)が細いので、はがすときに折らない</td></tr>
+<tr><td>L03 床足</td><td>足裏</td><td>不要</td><td>舌が直立(高さ 約 60 mm)。倒れないよう速度を落とす</td></tr>
+<tr><td>L04 壁足</td><td>傾いた板の下面(ゴムを貼る面)</td><td>案内筒のタブの下 2 mm だけ</td><td>舌が 35° 傾いて立つ。反りで二股のすきまが狂いやすいので試し刷り</td></tr>
+<tr><td>L05 シア</td><td>+y の面(ナット穴と横ラグが上)</td><td>不要</td><td>この向き以外は不可。充填 100 % を推奨。予備を刷る</td></tr>
+<tr><td>L06 ノーズ</td><td>ねじ穴側</td><td>不要</td><td>小さいので複数個を同時に</td></tr>
+<tr><td>L07 発射台</td><td>下面</td><td>不要</td><td>地上側。柱が高さ 81 mm で細いので、最後の方は速度を落とす</td></tr>
+<tr><td>L08 電池トレー</td><td>板の下面</td><td>不要</td><td>腕は直立</td></tr>
+</table>
+
+<h3>STL を印刷に回す前の確認</h3>
+<ol class="steps">
+<li>6 章の未確認寸法のうち、その部品に関係するものを実物で測り、params.py を直して作り直したか。</li>
+<li>試し刷りで圧入穴とすきま穴の補正値を決めたか(05 の C10)。</li>
+<li>04 の 17 章の課題のうち、その部品の形に関わるもの(ストッパのゴムの硬さ、L05 の支点穴の位置、質量)をどう扱うか決めたか。S1 の行程は rev.2.2 で解決。</li>
+<li>スライサーで上の表の向きに置き、舌やラグなど細い部分が 1 層ごとに途切れずに塗られているかをプレビューで見たか。</li>
+<li>印刷後は 04 の 13 章の「印刷後の確認」を部品ごとに行う。</li>
+</ol>
+
+<h2 id="gallery">8. レンダリング画像</h2>
+<p>画像は cad/render_all.py の出力(docs/img/cad_*.png、60 枚)から選んだものです。色は 04 の 1 章と同じです(橙 = 胴体、青 = 壁脚ハウジングと電池トレー、緑 = 足と UNO、赤 = 爪、黄 = ノーズ、黒 = サーボとゴム、灰 = ばね・ピン・発射台、紫 = 緩衝材)。</p>
+<div class="grid g3">
+  <figure><img src="img/des_cocked_stand_iso.png" alt="仕込み 斜め前"><figcaption>構成A の仕込み姿勢、斜め前から(発射台の上、傾き 0°)。</figcaption></figure>
+  <figure><img src="img/des_cocked_stand_top.png" alt="仕込み 上面"><figcaption>上から(上が前)。前に壁脚、後ろに電池トレー。</figcaption></figure>
+  <figure><img src="img/des_cocked_stand_xray_side.png" alt="透視 側面"><figcaption>側面の透視。胴体の中のガイドピン、爪、S1、電池の位置関係。</figcaption></figure>
+  <figure><img src="img/des_pose_lean_19_iso.png" alt="19度前傾"><figcaption>基準の発射姿勢(台ごと 19° 傾けた姿)。</figcaption></figure>
+  <figure><img src="img/des_pose_wall_contact_side.png" alt="壁に届く形"><figcaption>床脚が伸び、壁脚は仕込みのまま(壁に届く瞬間の形。発射台なし)。</figcaption></figure>
+  <figure><img src="img/des_pose_floor_fired_iso.png" alt="床脚伸長 斜視"><figcaption>床脚だけが伸びた形(離床直後)。</figcaption></figure>
+  <figure><img src="img/des_pose_aim_0_side.png" alt="壁脚 0度"><figcaption>壁脚を水平(0°)にした姿。可動域の端の確認用です。</figcaption></figure>
+  <figure><img src="img/des_pose_aim_60_side.png" alt="壁脚 60度"><figcaption>壁脚を 60° にした姿。ストッパの横棒を抜いたときだけ取れる姿勢です。</figcaption></figure>
+  <figure><img src="img/des_pose_all_extended_iso.png" alt="全脚伸長"><figcaption>全脚が伸びた形(撃ち終わり。組立もこの形で行います)。</figcaption></figure>
+  <figure><img src="img/des_pose_B_cocked_stand_iso.png" alt="構成B"><figcaption>構成B(後ろの壁脚を追加、電池は後ろの棚)。</figcaption></figure>
+  <figure><img src="img/des_pose_B_cocked_stand_side.png" alt="構成B 側面"><figcaption>構成B の側面。前後対称に近い配置です。</figcaption></figure>
+  <figure><img src="img/cad_part_L02_wall_housing_b.png" alt="ハウジング 別角度"><figcaption>壁脚ハウジング L02 の単品(別の向き)。細い筒 2 本がばねの中に入り、中央の枠が伸び切りの受け棚です。</figcaption></figure>
+  <figure><img src="img/cad_part_L01_body_b.png" alt="胴体 別角度"><figcaption>胴体 L01 の単品(別の向き)。</figcaption></figure>
+  <figure><img src="img/cad_part_L05_sear_b.png" alt="シア 別角度"><figcaption>爪 L05 の単品(反対面)。</figcaption></figure>
+  <figure><img src="img/cad_part_L08_battery_tray_b.png" alt="電池トレー 別角度"><figcaption>電池トレー L08 の単品(裏から)。</figcaption></figure>
+</div>
+<p>このほかの画像(断面、ラッチと股の拡大、分解図)は <a href="04_design.html">04 詳細設計</a> の各章に載せてあります。</p>
+
+</main>
+</body>
+</html>
